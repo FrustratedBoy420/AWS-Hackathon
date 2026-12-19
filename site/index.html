@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Portfolio of Your Name, Full-Stack Developer.">
+    <meta name="color-scheme" content="light dark">
+    <!-- PLACEHOLDER: replace "Your Name" in the title and description. -->
+    <title>Your Name | Full-Stack Developer</title>
+    <style>
+      /* ---------- Theme tokens (light default, dark via prefers-color-scheme) ---------- */
+      :root {
+        --bg: #ffffff;
+        --surface: #f4f6f9;
+        --border: #d5dae1;
+        --text: #1a1d23;
+        --muted: #4a5160;
+        --accent: #1d4ed8;
+        --accent-text: #ffffff;
+        --tag-bg: #e3e9f7;
+        --tag-text: #1e3a8a;
+        --focus: #b45309;
+        --max: 72rem;
+        --radius: 0.75rem;
+        --header-h: 4rem;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --surface: #181b21;
+          --border: #2c313a;
+          --text: #e6e8eb;
+          --muted: #a3aab5;
+          --accent: #7aa2ff;
+          --accent-text: #0f1115;
+          --tag-bg: #1f2a44;
+          --tag-text: #c7d5ff;
+          --focus: #fbbf24;
+        }
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 1rem;
+        line-height: 1.6;
+        overflow-wrap: break-word;
+      }
+
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+        margin: 0 0 0.75rem;
+      }
+
+      h2 {
+        font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+      }
+
+      h3 {
+        font-size: 1.125rem;
+      }
+
+      p {
+        margin: 0 0 1rem;
+      }
+
+      a {
+        color: var(--accent);
+        text-underline-offset: 0.2em;
+      }
+
+      ul,
+      ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      /* Text for screen readers only (e.g. "Repo for Project One"). */
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+        border-radius: 0.25rem;
+      }
+
+      .container {
+        width: 100%;
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: 0 1.25rem;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: 1rem;
+        top: -3rem;
+        z-index: 100;
+        padding: 0.5rem 1rem;
+        background: var(--accent);
+        color: var(--accent-text);
+        border-radius: 0.5rem;
+      }
+
+      .skip-link:focus {
+        top: 0.5rem;
+      }
+
+      /* ---------- Header + nav ---------- */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .site-header .container {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.5rem;
+        min-height: var(--header-h);
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+      }
+
+      .brand {
+        font-weight: 700;
+        font-size: 1.125rem;
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .site-nav ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+      }
+
+      .site-nav a {
+        display: inline-block;
+        padding: 0.25rem 0;
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .site-nav a:hover {
+        color: var(--text);
+        text-decoration: underline;
+      }
+
+      /* ---------- Sections ---------- */
+      main > section {
+        padding: 4rem 0;
+        /* Keep headings visible below the sticky header (taller when nav wraps on phones). */
+        scroll-margin-top: 6rem;
+      }
+
+      main > section:nth-of-type(even) {
+        background: var(--surface);
+      }
+
+      .section-lead {
+        color: var(--muted);
+        max-width: 40rem;
+      }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        padding: 5rem 0;
+      }
+
+      .hero .container {
+        display: grid;
+        gap: 2rem;
+        align-items: center;
+      }
+
+      .hero h1 {
+        font-size: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
+        margin-bottom: 0.5rem;
+      }
+
+      .hero .title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 0.75rem;
+      }
+
+      .hero .pitch {
+        font-size: 1.125rem;
+        color: var(--muted);
+        max-width: 36rem;
+      }
+
+      .avatar {
+        width: 10rem;
+        height: 10rem;
+        justify-self: start;
+      }
+
+      @media (min-width: 768px) {
+        .hero .container {
+          grid-template-columns: 1fr auto;
+        }
+
+        .avatar {
+          width: 14rem;
+          height: 14rem;
+          justify-self: end;
+        }
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+
+      .btn {
+        display: inline-block;
+        padding: 0.75rem 1.25rem;
+        border: 2px solid var(--accent);
+        border-radius: 0.5rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-text);
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--accent);
+      }
+
+      .btn:hover {
+        text-decoration: underline;
+      }
+
+      /* ---------- Skills ---------- */
+      .skill-groups {
+        display: grid;
+        gap: 1.5rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+        margin-top: 1.5rem;
+      }
+
+      .card {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+      }
+
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .tags li {
+        background: var(--tag-bg);
+        color: var(--tag-text);
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+
+      /* ---------- Projects ---------- */
+      .project-grid {
+        display: grid;
+        gap: 1.5rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        margin-top: 1.5rem;
+      }
+
+      .project {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .project p {
+        color: var(--muted);
+      }
+
+      .project .tags {
+        margin-bottom: 1.25rem;
+      }
+
+      .project-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: auto;
+        font-weight: 600;
+      }
+
+      /* ---------- Experience timeline ---------- */
+      .timeline {
+        position: relative;
+        margin-top: 1.5rem;
+        padding-left: 1.75rem;
+        border-left: 2px solid var(--border);
+      }
+
+      .timeline li {
+        position: relative;
+        padding-bottom: 2rem;
+      }
+
+      .timeline li:last-child {
+        padding-bottom: 0;
+      }
+
+      .timeline li::before {
+        content: "";
+        position: absolute;
+        left: calc(-1.75rem - 7px);
+        top: 0.4rem;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 2px solid var(--bg);
+      }
+
+      .timeline .meta {
+        color: var(--muted);
+        font-size: 0.9375rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .timeline p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* ---------- Contact ---------- */
+      .contact-list {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        font-size: 1.0625rem;
+      }
+
+      .contact-list span {
+        display: inline-block;
+        min-width: 6rem;
+        color: var(--muted);
+      }
+
+      /* ---------- Footer ---------- */
+      .site-footer {
+        border-top: 1px solid var(--border);
+        padding: 2rem 0;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+
+      .site-footer p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container">
+        <!-- PLACEHOLDER: your name -->
+        <a class="brand" href="#home">Your Name</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="#about">About</a></li>
+            <li><a href="#skills">Skills</a></li>
+            <li><a href="#projects">Projects</a></li>
+            <li><a href="#experience">Experience</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ===== Hero ===== -->
+      <section id="home" class="hero" aria-labelledby="hero-heading">
+        <div class="container">
+          <div>
+            <!-- PLACEHOLDER: name and one-line pitch -->
+            <h1 id="hero-heading">Your Name</h1>
+            <p class="title">Full-Stack Developer</p>
+            <p class="pitch">I build fast, accessible web apps from database to UI. Replace this line with your own one-line pitch.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="#projects">View projects</a>
+              <a class="btn btn-secondary" href="#contact">Contact</a>
+            </div>
+          </div>
+          <!-- PLACEHOLDER: swap this inline SVG for <img src="photo.jpg" alt="Photo of Your Name"> if you like. -->
+          <svg class="avatar" viewBox="0 0 160 160" role="img" aria-labelledby="avatar-title">
+            <title id="avatar-title">Placeholder avatar for Your Name</title>
+            <circle cx="80" cy="80" r="80" fill="var(--tag-bg)" />
+            <circle cx="80" cy="64" r="28" fill="var(--accent)" />
+            <path d="M28 136c8-26 30-40 52-40s44 14 52 40" fill="var(--accent)" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- ===== About ===== -->
+      <section id="about" aria-labelledby="about-heading">
+        <div class="container">
+          <h2 id="about-heading">About</h2>
+          <!-- PLACEHOLDER: short bio -->
+          <p class="section-lead">I am a full-stack developer with N years of experience shipping products end to end. I enjoy turning fuzzy requirements into clear, maintainable software.</p>
+          <p class="section-lead">Replace these paragraphs with a few sentences about your background, what you care about, and what kind of work you are looking for.</p>
+        </div>
+      </section>
+
+      <!-- ===== Skills ===== -->
+      <section id="skills" aria-labelledby="skills-heading">
+        <div class="container">
+          <h2 id="skills-heading">Skills</h2>
+          <!-- PLACEHOLDER: edit the skill lists -->
+          <div class="skill-groups">
+            <div class="card">
+              <h3>Languages</h3>
+              <ul class="tags">
+                <li>JavaScript</li>
+                <li>TypeScript</li>
+                <li>Python</li>
+                <li>SQL</li>
+                <li>HTML/CSS</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Frameworks</h3>
+              <ul class="tags">
+                <li>React</li>
+                <li>Node.js</li>
+                <li>Express</li>
+                <li>Django</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Tools</h3>
+              <ul class="tags">
+                <li>Git</li>
+                <li>Docker</li>
+                <li>PostgreSQL</li>
+                <li>AWS</li>
+                <li>CI/CD</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Projects ===== -->
+      <section id="projects" aria-labelledby="projects-heading">
+        <div class="container">
+          <h2 id="projects-heading">Projects</h2>
+          <!-- PLACEHOLDER: replace titles, descriptions, tags and the repo/demo URLs -->
+          <div class="project-grid">
+            <article class="card project">
+              <h3>Project One</h3>
+              <p>A short description of what this project does and the problem it solves.</p>
+              <ul class="tags" aria-label="Technologies used">
+                <li>React</li>
+                <li>Node.js</li>
+                <li>PostgreSQL</li>
+              </ul>
+              <div class="project-links">
+                <a href="https://github.com/your-username/project-one">Repo<span class="visually-hidden"> for Project One</span></a>
+                <a href="https://example.com/project-one">Live demo<span class="visually-hidden"> for Project One</span></a>
+              </div>
+            </article>
+            <article class="card project">
+              <h3>Project Two</h3>
+              <p>A short description of what this project does and the problem it solves.</p>
+              <ul class="tags" aria-label="Technologies used">
+                <li>TypeScript</li>
+                <li>Express</li>
+                <li>Docker</li>
+              </ul>
+              <div class="project-links">
+                <a href="https://github.com/your-username/project-two">Repo<span class="visually-hidden"> for Project Two</span></a>
+                <a href="https://example.com/project-two">Live demo<span class="visually-hidden"> for Project Two</span></a>
+              </div>
+            </article>
+            <article class="card project">
+              <h3>Project Three</h3>
+              <p>A short description of what this project does and the problem it solves.</p>
+              <ul class="tags" aria-label="Technologies used">
+                <li>Python</li>
+                <li>Django</li>
+                <li>AWS</li>
+              </ul>
+              <div class="project-links">
+                <a href="https://github.com/your-username/project-three">Repo<span class="visually-hidden"> for Project Three</span></a>
+                <a href="https://example.com/project-three">Live demo<span class="visually-hidden"> for Project Three</span></a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Experience ===== -->
+      <section id="experience" aria-labelledby="experience-heading">
+        <div class="container">
+          <h2 id="experience-heading">Experience</h2>
+          <!-- PLACEHOLDER: replace roles, companies, dates and descriptions -->
+          <ol class="timeline">
+            <li>
+              <h3>Senior Full-Stack Developer, Company A</h3>
+              <p class="meta">2023 to present</p>
+              <p>Led development of customer-facing features across the stack. Describe your impact here.</p>
+            </li>
+            <li>
+              <h3>Software Engineer, Company B</h3>
+              <p class="meta">2020 to 2023</p>
+              <p>Built and maintained APIs and internal tools. Describe your impact here.</p>
+            </li>
+            <li>
+              <h3>Junior Developer, Company C</h3>
+              <p class="meta">2018 to 2020</p>
+              <p>Shipped front-end features and fixed bugs. Describe your impact here.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ===== Contact ===== -->
+      <section id="contact" aria-labelledby="contact-heading">
+        <div class="container">
+          <h2 id="contact-heading">Contact</h2>
+          <p class="section-lead">Open to new opportunities and collaborations. The fastest way to reach me is email.</p>
+          <!-- PLACEHOLDER: replace the email address and profile URLs -->
+          <ul class="contact-list">
+            <li><span>Email</span> <a href="mailto:you@example.com">you@example.com</a></li>
+            <li><span>GitHub</span> <a href="https://github.com/your-username">github.com/your-username</a></li>
+            <li><span>LinkedIn</span> <a href="https://www.linkedin.com/in/your-username">linkedin.com/in/your-username</a></li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <!-- PLACEHOLDER: your name -->
+        <p>&copy; <span id="year">2026</span> Your Name. Built with plain HTML and CSS.</p>
+      </div>
+    </footer>
+
+    <script>
+      // Keep the footer year current; the static value above is the no-JS fallback.
+      document.getElementById("year").textContent = String(new Date().getFullYear());
+    </script>
+  </body>
+</html>
