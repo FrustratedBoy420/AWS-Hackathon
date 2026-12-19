@@ -312,9 +312,11 @@ def _repair(state: SessionState, toks: list[str], raw: list[str], mk: Make) -> P
             ing = named or next((s.ingredient for s in reversed(state.steps)
                                  if s.qty is not None and s.ingredient), "ghee")
             unit = toks[nxt + 1] if nxt + 1 < len(toks) else "chamach"
+            same = [s for s in state.steps if s.ingredient == ing and s.qty is not None]
             return mk(op="clarify", clarify_text=f"Dhai {unit} {ing}, ya dahi?",
                       clarify_options=["dhai", "dahi"], ingredient=ing, qty=2.5,
-                      amount_text="dhai", unit=unit)
+                      amount_text="dhai", unit=unit,
+                      target_step_id=same[0].id if len(same) == 1 else None)
         if new is None:
             continue
         # Inline self-repair inside a new addition: "Do chamach ghee daala, nahi dhai chamach."

@@ -273,11 +273,25 @@ def create_app(
 
 
 def main() -> None:
+    """Start on 127.0.0.1:8000. MIRAAZ_FAKE=1 serves the UI-only FakePipeline instead."""
+    import os
+
     import uvicorn
 
-    from server.fake_pipeline import FakePipeline
+    pipeline: Pipeline
+    if os.environ.get("MIRAAZ_FAKE") == "1":
+        from server.fake_pipeline import FakePipeline
 
-    uvicorn.run(create_app(FakePipeline()), host="127.0.0.1", port=8000)
+        pipeline = FakePipeline()
+    else:
+        from server.pipeline import RealPipeline
+        from server.store import Store
+
+        data = Path(__file__).resolve().parent.parent / "data"
+        data.mkdir(exist_ok=True)
+        # No agent is wired yet (T09): RealPipeline then runs the labelled rules fallback.
+        pipeline = RealPipeline(Store(data / "miraaz.db"))
+    uvicorn.run(create_app(pipeline), host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":
