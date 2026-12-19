@@ -8,6 +8,8 @@ This document is self-contained. It consolidates the Miraaz discussion, includin
 
 Read this entire document before changing code. You are helping an engineer implement Miraaz. The project owner understands Indian cooking and systems engineering. His teammate owns application implementation and should be able to work independently. Use the cooking examples and fixtures below when the owner is unavailable. Bring him specific unresolved culinary distinctions with a short example and the competing interpretations.
 
+**Roles (audit L8), proposed, owner to confirm.** Project owner and culinary reviewer: Mridul (Owner in the repository README). Builder who owns application implementation: the teammate named in the service plan. The owner should replace this line with the two names once.
+
 **The product in one sentence.** Miraaz listens while someone cooks, keeps a changing model of the kitchen, and preserves the family's actual method in a recipe a first-timer can follow, with the cook's own words available at the relevant steps.
 
 **First working milestone.** Demonstrate a cook speaking naturally while the digital kitchen changes before recording stops. Show a later correction reaching back into an earlier step, a missing detail resolved by one warm question and a saved recipe with evidence. The experience must work without any photo. Add an optional finished-dish photo as a separate test.
@@ -42,13 +44,15 @@ The team explicitly prioritised these five criteria. The organiser publishes no 
 | Execution | Does one complete feature really work? | Capture a correction, resolve it, save the result and reopen it. Cut optional features before compromising this path. |
 | Demo video | Can the recorded video alone explain the person, product and AWS contribution? | Show the user, the live interaction and the outcome in under three minutes. There is no live follow-up. |
 
-Begin with AWS Free Tier where available. The brief describes up to $200 in credits for a new account. Verify actual eligibility and service costs before use. The team needs one genuine AWS contribution visible on screen. It does not need to implement every service named below.
+> DECISION NEEDED (owner): Does the official rubric really allow a local-only Strands entry with no AWS account call, and what is the exact quote from wemakedevs.org/aws/winter? (audit H2)
 
-**Event constraints as of 19 December 2026.** AWS Builder Center × WeMakeDevs, Bharat Builds Winter Hacks. Build window 17 December 08:00 through the end of Sunday 20 December, IST. Aim to submit by 21:00 IST on 20 December, leaving a buffer. Verify current details in the official links in section 14.
+Begin with AWS Free Tier where available. The brief describes up to $200 in credits for a new account. Verify actual eligibility and service costs before use. (audit L1) Read this as $100 for eligible new accounts plus up to $100 more through qualifying activities, both conditional, not an automatic $200 balance; see the service plan. The team needs one genuine AWS contribution visible on screen. It does not need to implement every service named below.
+
+**Event constraints as of 19 December 2026.** AWS Builder Center × WeMakeDevs, Bharat Builds Winter Hacks. Build window 17 December 08:00 through the end of Sunday 20 December, IST. Aim to submit by 21:00 IST on 20 December, leaving a buffer. Verify current details in the official links in section 14. (audit L2) Read "end of Sunday 20 December" as 23:59 IST on 20 December, not 00:00; confirm on the rules page.
 
 - University students in India aged 18+, solo or teams up to four. Each member registers, checks in and completes required student verification. One team per person and one submission per team. The Amazon interview path has separate verification timing. Do not assume general entry verification covers it.
 - Fresh work created during the window, public repository with honest history, licensed dependencies and assets credited, AI development tools disclosed. No old project rewrite. Keep private recordings, private logs and credentials out of the public repo.
-- Submit through the official event form with a short problem/build/AWS write-up and a public or unlisted YouTube video strictly shorter than 3:00. Check the video signed out. Show every feature that should be scored. The official prompt suggests Transcribe, Strands Agents and S3.
+- Submit through the official event form with a short problem/build/AWS write-up and a public or unlisted YouTube video strictly shorter than 3:00. Check the video signed out. Show every feature that should be scored. The official prompt suggests Transcribe, Strands Agents and S3. (audit L7) S3 is optional; local storage is acceptable for the demo, as the service plan proposes.
 - Explain the microphone-first choice directly. The official challenge mentions gestures people cannot hear. Miraaz recovers missing information by asking the cook, accepting approximations or marking the detail unresolved. It cannot see an unrecorded gesture.
 
 ## 1. Pitch, users and founder intent
@@ -386,11 +390,15 @@ Do not infer a yield, sugar quantity, heat setting, endpoint or completion from 
 
 | Order | Engineer or agent | Owner or culinary reviewer | Exit criterion |
 |---|---|---|---|
-| 1 | Implement the fixture reader, event IDs, versioned reducer and basic recipe view. In parallel, get a real Transcribe segment through the browser. | Supply a brief natural halwa narration if available. Mark what was said and what remained implicit. | A step appears while the session is active. A correction changes that step once. |
-| 2 | Add question queue, typed or spoken answer, stored recipe and evidence playback. | Check that the question sounds curious, that household units survive and that the cue would help a beginner. | A stranger can find the cue after saving and reopening the recipe. |
-| 3 | Add the temporary retriever, two active onion paths, lazy cut and replay on correction. Visualise the graph as an optional evidence view. | Review onion, garnish, cashew and timing distinctions. | A wrong mixer attribution is retracted and a late correction changes the right history. |
+| 1 | Implement the fixture reader, event IDs, versioned reducer and basic recipe view. In parallel, get a real Transcribe segment through the browser. | Supply a brief natural halwa narration if available. Mark what was said and what remained implicit. | A step appears while the session is active. A correction changes that step once. (audit H3) At least one real AWS call produces a recipe step: a live final Transcribe segment, or a Strands call with a visible event ID, and the log or trace shows that call. |
+| 2 | Add question queue, typed or spoken answer, stored recipe and evidence playback. (audit M4) Include the consent screen ("Ask permission to record, explain storage"), clip slicing by `observed_ms`, local clip storage, one recorded audio fixture and a test that plays the a8 clip after reopening. | Check that the question sounds curious, that household units survive and that the cue would help a beginner. | A stranger can find the cue after saving and reopening the recipe. |
+| 3 | Add the temporary retriever, two active onion paths, lazy cut and replay on correction. Visualise the graph as an optional evidence view. | Review onion, garnish, cashew and timing distinctions. | A wrong mixer attribution is retracted and a late correction changes the right history. (audit M3) Step 3 uses an injected sound event labelled "simulated", as Fixture B requires. The real sound detector is evaluated only in step 4. |
 | 4 | Add a final photo only if the complete voice path is stable. Evaluate one sound detector separately. | Try a family variation that contradicts the reference corpus. | No-photo flow remains intact. Weak evidence never becomes an invented fact. |
 | 5 | Run tests, record the actual interface and AWS use, prepare repository and write-up. | Review culinary claims and consent before recording the final take. | The submitted recording proves the five criteria. |
+
+> DECISION NEEDED (owner): For the step 1 AWS proof, use Amazon Transcribe Streaming (this section) or the service plan's local speech plus Strands path, given Transcribe is on the Paid Plan list for new accounts? (audit H1)
+
+**Checkpoints (audit H4), proposed, owner to confirm.** Steps 1 and 2 working by 20 December 10:00 IST. Feature freeze at 15:00 IST. Start recording the video at 17:00 IST. Submit by 21:00 IST as above. Treat step 3 and later as stretch goals.
 
 **Cut order if time is short.** Defer personalisation, branding, arbitrary web search, model training, elaborate graph animation, optional image inference and voice synthesis first. Keep live capture, live state, meaningful AWS processing, at least one real uncertainty, an answered question, correction, and a saved recipe. Use a small documented corpus and a simple two-path comparison if full retrieval is not ready. Report every fallback accurately.
 
@@ -424,7 +432,11 @@ These are synthetic test inputs for implementation. None is a complete cooking t
 ]
 ```
 
-Expected state after a3 is two spoonfuls of ghee. At a4 replace that amount with 2.5 while keeping the old claim superseded. After a6, milk quantity is unknown. The nine seconds between utterances are not a recommended cook time. After a8 associate the cue with the transition before adding milk. Link it to a8, not to the assistant's a7. Verify this works without a photo and with a delayed context result.
+Expected state after a3 is two spoonfuls of ghee. At a4 replace that amount with 2.5 while keeping the old claim superseded. After a6, milk quantity is unknown. The nine seconds between utterances are not a recommended cook time. (audit L6) These are the nine seconds between a5 (t=17) and a6 (t=26). After a8 associate the cue with the transition before adding milk. Link it to a8, not to the assistant's a7. Verify this works without a photo and with a delayed context result.
+
+> DECISION NEEDED (owner): Should the correction test use one utterance with the correction inside it (service plan: "Do chamach ghee … nahi, dhai."), the two separate events a3/a4 above, or both? (audit M2)
+
+**Proposed extra fixture (audit M2), not agreed.** Only for use if the owner accepts it. Event `a3x` replaces a3 and a4 with one final segment, `"Do chamach ghee … nahi, dhai."`. Expected state: a single 2.5-spoon claim with the two-spoon claim superseded. A second case covers the ASR error where "dhai" is heard as "do".
 
 ### Fixture B · Butter chicken, the graph demonstration
 
@@ -471,7 +483,7 @@ Compare on identical sessions. Keep synthetic replay and live end-to-end trials 
 | Does retrieval help or bias the result? | No references, matching references and conflicting family variants. |
 | Does prior experience help? | Later, compare a consented cook-specific history against the same method without personal history. |
 
-Measure ingredient recall, correct quantities among stated quantities, unsupported factual claims, action ordering, cue recovery, consequential errors judged by the cook, correction accuracy, elapsed-time errors, acoustic classification F1 where labels exist, clarification burden, peak active states, memory, cost per minute and median/p95 final-segment-to-visible-step latency. A useful end test is whether a beginner can explain when to add milk after reading the result.
+Measure ingredient recall, correct quantities among stated quantities, unsupported factual claims, action ordering, cue recovery, consequential errors judged by the cook, correction accuracy, elapsed-time errors, acoustic classification F1 where labels exist, clarification burden, peak active states, memory, cost per minute and median/p95 final-segment-to-visible-step latency. (audit M5) Proposed pass/fail target, owner to confirm: p95 final-segment-to-visible-step latency under 5 s on the demo laptop. A useful end test is whether a beginner can explain when to add milk after reading the result.
 
 Earlier discussion used a toy example with three cuts, three gravy cashew forms and two garnish possibilities. Eighteen combinations became six after one cut confirmation. Simulated photo evidence changed their ranking, a gravy answer reduced them to two and a garnish confirmation left one. A later correction could change the answer. This demonstrates bookkeeping only. It is not evidence of real perception accuracy.
 
@@ -492,6 +504,10 @@ A suggested 2 minute 50 second cut. Use real working behaviour. A short recordin
 | 1:36–2:05 | Ask for the sensory cue. Show the answer attaching to the earlier step. Skip the optional photo or show its limited contribution if implemented. | Captures knowledge the microphone could not see. |
 | 2:05–2:37 | Reopen the recipe. A different person finds the cue and plays back Dadi's voice. | Impact, sharing potential and full execution. |
 | 2:37–2:50 | Show one verified result and one honest limitation. Close on the family recipe. | Evidence over claims. |
+
+> DECISION NEEDED (owner): Shot 0:15–0:42 shows a Transcribe result; should it show Transcribe or a Strands trace, matching the H1 decision in section 10? (audit H1)
+
+> DECISION NEEDED (owner): Which storyboard is final, this 7-shot cut or the 5-shot cut in Miraaz-Comparison.md (which has no ambiguity/graph shot)? (audit M1)
 
 Do a silent usability test with someone who has not seen the interface. Watch where they hesitate. Verify the public repository runs from a clean checkout, links work signed out, project history is eligible, AI tools and third-party assets are credited, and no private data, tokens or account identifiers appear in the video. The written description should explain the problem, build, AWS contribution and what was measured. Check current form and deadline directly.
 

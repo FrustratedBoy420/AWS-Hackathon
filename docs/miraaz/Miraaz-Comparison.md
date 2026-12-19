@@ -7,6 +7,8 @@ Several products already turn family narration into recipes. Some also ask follo
 
 > Make one demonstrable promise. When the cook corrects what went into the grinder, Miraaz revises the affected steps, preserves the rest and lets the family hear the evidence.
 
+> DECISION NEEDED (owner): Is "mid-sentence" correction (one utterance) required, or are the separate a3/a4 events in handoff Fixture A enough? A proposed fixture is in handoff section 11. (audit M2)
+
 ### Products and capture methods
 
 | Product | Published approach | What Miraaz should demonstrate |
@@ -58,6 +60,8 @@ A first-time cook hears “ab doodh daalo” and cannot see how Dadi decided it 
 | 0:55–1:30 | Two spoonfuls become two and a half. Reopen the history. The carrot amount remains unchanged. | Execution and correction |
 | 1:30–2:10 | Ask what the carrots looked like before milk. Link the answer to that step. Skip the photo. | Capturing an otherwise missing cue |
 | 2:10–2:50 | Have another person reopen the recipe and play the original cue. End on a measured result or a clearly stated limitation. | Complete workflow and video clarity |
+
+> DECISION NEEDED (owner): Which storyboard is final, this 5-shot cut or the 7-shot cut in handoff section 13 (which adds an ambiguity/graph shot at 1:10–1:36)? (audit M1)
 
 ### Use butter chicken for the stress test
 
