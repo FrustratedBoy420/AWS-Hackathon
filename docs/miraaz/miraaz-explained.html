@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Miraaz, explained in plain words</title>
+<style>
+  :root {
+    --bg: #fbf8f3;
+    --surface: #ffffff;
+    --text: #2a2622;
+    --muted: #6b625a;
+    --line: #e4dcd1;
+    --accent: #b4531f;
+    --accent-soft: #fbe9dc;
+    --ok: #2f6b3d;
+    --warn: #8a5a00;
+    --warn-soft: #fff3d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1916;
+      --surface: #24211d;
+      --text: #ece6de;
+      --muted: #b0a698;
+      --line: #3b362f;
+      --accent: #f0a06b;
+      --accent-soft: #3a2a1f;
+      --ok: #8fd19e;
+      --warn: #f2c15b;
+      --warn-soft: #3a3020;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+  a { color: var(--accent); }
+  header.top {
+    padding: 2rem 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  header.top h1 { margin: 0 0 .25rem; font-size: 1.9rem; line-height: 1.2; }
+  header.top p { margin: .25rem 0; color: var(--muted); }
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.25rem 4rem;
+  }
+  nav.toc {
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  nav.toc h2 { font-size: 1rem; margin: 0 0 .5rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  nav.toc ol { margin: 0; padding-left: 1.25rem; }
+  nav.toc li { margin: .2rem 0; }
+  nav.toc a { text-decoration: none; }
+  nav.toc a:hover, nav.toc a:focus { text-decoration: underline; }
+  main { min-width: 0; }
+  section {
+    padding: 1.5rem 0 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  section:last-of-type { border-bottom: 0; }
+  h2 { font-size: 1.5rem; line-height: 1.25; margin: .5rem 0 1rem; }
+  h3 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+  p, li { max-width: 70ch; }
+  .lead { font-size: 1.1rem; }
+  .note {
+    background: var(--warn-soft);
+    border-left: 4px solid var(--warn);
+    padding: .75rem 1rem;
+    border-radius: 6px;
+    margin: 1rem 0;
+  }
+  .quote {
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    margin: 1rem 0;
+    padding: .75rem 1rem;
+    border-radius: 6px;
+  }
+  .quote p { margin: .25rem 0; }
+  .tag {
+    display: inline-block;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    white-space: nowrap;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: .75rem 0 1rem;
+    background: var(--surface);
+    font-size: .95rem;
+  }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: .55rem .65rem;
+    border: 1px solid var(--line);
+  }
+  th { background: var(--accent-soft); }
+  ol.flow { padding-left: 0; list-style: none; counter-reset: step; }
+  ol.flow > li {
+    counter-increment: step;
+    position: relative;
+    padding: .75rem 1rem .75rem 3.25rem;
+    margin: .6rem 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  ol.flow > li::before {
+    content: counter(step);
+    position: absolute;
+    left: .8rem;
+    top: .75rem;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Architecture diagram made of CSS boxes */
+  .diagram {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 1rem 0;
+    max-width: 760px;
+  }
+  .row { display: grid; grid-template-columns: 1fr; gap: .75rem; }
+  .box {
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: .75rem 1rem;
+  }
+  .box strong { display: block; font-size: 1.05rem; }
+  .box span { color: var(--muted); font-size: .95rem; }
+  .box.side { border-style: dashed; border-color: var(--muted); }
+  .box.core { background: var(--accent-soft); }
+  .box.manager { margin-top: .75rem; }
+  figure.diagram { margin: 1rem 0; }
+  figure.diagram figcaption { color: var(--muted); font-size: .95rem; margin-top: .75rem; }
+  .arrow {
+    text-align: center;
+    color: var(--accent);
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: .25rem 0;
+  }
+  .arrow small { display: block; font-size: .85rem; color: var(--muted); }
+  /* Timeline */
+  ol.timeline { list-style: none; padding: 0; margin: 1rem 0; border-left: 3px solid var(--accent); }
+  ol.timeline li { position: relative; padding: 0 0 1.1rem 1.25rem; }
+  ol.timeline li::before {
+    content: "";
+    position: absolute;
+    left: -.55rem;
+    top: .35rem;
+    width: .8rem;
+    height: .8rem;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+  .time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .shows { color: var(--muted); font-size: .95rem; display: block; }
+  /* Ghee walk-through */
+  .walk { display: grid; gap: .6rem; margin: 1rem 0; }
+  .walk div {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: .6rem .9rem;
+  }
+  .walk .said { font-style: italic; }
+  .walk .state { color: var(--ok); font-weight: 600; }
+  .struck { text-decoration: line-through; color: var(--muted); }
+  /* Checklist */
+  ul.checklist { list-style: none; padding: 0; }
+  ul.checklist li {
+    position: relative;
+    padding: .7rem 1rem .7rem 2.6rem;
+    margin: .5rem 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  ul.checklist li::before {
+    content: "";
+    position: absolute;
+    left: .9rem;
+    top: .95rem;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--accent);
+    border-radius: 3px;
+  }
+  ul.checklist .who { display: block; color: var(--muted); font-size: .95rem; }
+  ul.checklist .done-when { display: block; font-size: .95rem; }
+  dl.glossary dt { font-weight: 700; margin-top: .9rem; }
+  dl.glossary dd { margin: .15rem 0 0 0; max-width: 70ch; }
+  footer { color: var(--muted); font-size: .9rem; padding: 2rem 0 0; }
+
+  @media (min-width: 700px) {
+    .row.two { grid-template-columns: 2fr 1fr; align-items: center; }
+    .walk { grid-template-columns: 1fr 1fr; }
+  }
+  @media (min-width: 960px) {
+    .layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+    nav.toc {
+      position: sticky;
+      top: 1rem;
+      align-self: start;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+    }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="layout-head">
+    <h1>Miraaz, explained in plain words</h1>
+    <p>A readable summary of the Miraaz handoff for AWS Winter Hacks (prompt: Andaaz Se).</p>
+    <p>Source: <code>Miraaz-Agent-Handoff.md</code>, with costs from <code>Miraaz-Service-Plan.md</code> and a storyboard note from <code>Miraaz-Comparison.md</code>. All dated 19 December 2026.</p>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#one-minute">Miraaz in one minute</a></li>
+      <li><a href="#session">How a session feels</a></li>
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#stored">What gets stored</a></li>
+      <li><a href="#demo">The demo</a></li>
+      <li><a href="#cost">Services and cost</a></li>
+      <li><a href="#build">Build order and who does what</a></li>
+      <li><a href="#open">Open decisions</a></li>
+      <li><a href="#glossary">Words used here</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="one-minute">
+      <h2>Miraaz in one minute</h2>
+      <p class="lead">Miraaz listens while someone cooks, keeps a changing picture of what is happening in the kitchen, and turns it into a family recipe a first-timer can follow, with the cook's own voice available at the steps that matter.</p>
+      <p>It is for families who want to keep a grandparent's real method, including the household units, corrections, textures and small habits, and for the beginner who will cook the dish next winter. The cook just cooks and talks; there is one microphone and no camera is needed.</p>
+      <p>The demo shows a cook making gajar ka halwa: the recipe updates while she is still speaking, she corrects the ghee from two spoons to two and a half and only that step changes, Miraaz asks one warm question to learn how she knew the carrots were ready for milk, and a different person reopens the saved recipe and plays her explanation.</p>
+      <div class="quote">
+        <p>“Dadi says add milk now. Next winter, how will I know when now is?”</p>
+      </div>
+      <p class="note"><strong>Where things stand:</strong> the team has a concept and design. The handoff states there is no verified end-to-end Miraaz app, no live AWS deployment and no benchmark yet.</p>
+    </section>
+
+    <section id="session">
+      <h2>How a session feels</h2>
+      <p>What the cook experiences, start to finish.</p>
+      <ol class="flow">
+        <li><strong>Permission first.</strong> Miraaz asks to record, explains what is stored and shows how to stop. Then it asks “Aaj kya bana rahe hain?” (“What are we making today?”).</li>
+        <li><strong>She names the dish.</strong> A helper quietly starts looking up how this dish is usually made, while listening carries on without a pause.</li>
+        <li><strong>She cooks and talks at her own pace.</strong> Miraaz hears words, pauses and kitchen sounds with their times. A small screen shows what is confirmed, what is only a guess and what is missing. The cook can ignore all of it.</li>
+        <li><strong>Things said late go in the right place.</strong> If she says “Kal raat chane bhigo diye the” (the chickpeas were soaked last night) halfway through frying, the soak is placed before the cooking, not where it was mentioned.</li>
+        <li><strong>One question, at a good moment.</strong> Miraaz only asks when the answer really changes the recipe, and prefers a natural pause or the end. “Pata nahi” (“I don't know”), skipping, or correcting later are all fine.</li>
+        <li><strong>Finishing.</strong> She can take one photo of the finished dish or press Skip. A short, curious chat may follow. She is never asked to approve a diagram.</li>
+        <li><strong>The family recipe is saved.</strong> Each important step points to where it came from: her voice clip (if allowed), a “not sure” label, or her confirmation. She can edit it or delete the session.</li>
+      </ol>
+      <h3>The kind of question Miraaz asks</h3>
+      <div class="quote">
+        <p>“Dadi, jab aapne bola ‘ab doodh daalo’, tab gajar mein kya badla tha?”</p>
+        <p><em>“When you said to add milk, what had changed about the carrots?”</em></p>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <h2>How it works</h2>
+      <p>Behind the simple screen, a few helpers work together. A manager checks every change before it is accepted, so a slow helper never stops the listening.</p>
+      <figure class="diagram">
+        <div class="box">
+          <strong>1 · Listen</strong>
+          <span>The microphone is always on during a recording. Words, pauses and kitchen sounds are written down with their times. Nothing else can make it wait.</span>
+        </div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="box">
+          <strong>2 · Understand what was said</strong>
+          <span>Turns “Do chamach ghee daala” into “ghee, two spoons, added”. Notices corrections like “Nahi, dhai chamach”.</span>
+        </div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="row two">
+          <div class="box core">
+            <strong>3 · Kitchen model</strong>
+            <span>A living picture of what is in each pan, what happened to it and in what order. Keeps guesses separate from facts, and can go back and fix an earlier step.</span>
+          </div>
+          <div class="box side">
+            <strong>Recipe research (temporary)</strong>
+            <span>Looks up how others make this dish, to suggest what might be missing. It can never overrule the cook.</span>
+          </div>
+        </div>
+        <div class="box side manager">
+          <strong>Manager</strong>
+          <span>The only part allowed to change the kitchen model. Checks each proposed change, puts them in order and rejects out-of-date ones.</span>
+        </div>
+        <div class="arrow" aria-hidden="true">↓<small>only if a missing detail really matters</small></div>
+        <div class="box">
+          <strong>4 · Ask one question</strong>
+          <span>One short, warm question at a natural pause. The answer is heard by step 1 and flows back in like anything else she says.</span>
+        </div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="box core">
+          <strong>5 · Save the family recipe</strong>
+          <span>A readable method with her original words, household units, “not sure” labels and her voice clips at the right steps.</span>
+        </div>
+        <figcaption>Listen, understand, update the kitchen model (with recipe research and the manager), ask one question if needed, save the family recipe.</figcaption>
+      </figure>
+    </section>
+
+    <section id="stored">
+      <h2>What gets stored</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">In plain words</th><th scope="col">Example from the doc</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>What was heard</td><td>Everything actually said or heard, and when.</td><td>A mixer ran at 04:13. Something said at 10:07 explained why.</td></tr>
+            <tr><td>The cooking steps</td><td>Ingredients, amounts, pans and what happened to them, in order. Two pans can run at the same time and join later.</td><td>Rice and chicken come together at layering.</td></tr>
+            <tr><td>The open guesses</td><td>Things not yet known, with the possible answers and what supports each one.</td><td>The mixer could have ground onions, ginger-garlic or something else.</td></tr>
+            <tr><td>Questions asked</td><td>What was asked, when, and the answer or skip.</td><td>How she knew the carrots were ready for milk.</td></tr>
+            <tr><td>Reference recipes</td><td>Short notes from other recipes, with where they came from. Kept apart from the family's own data.</td><td>One halwa method starts carrots in milk and adds ghee later.</td></tr>
+            <tr><td>Recordings and photo</td><td>Voice clips and the optional finished-dish photo, only with consent. Private by default, and deletable.</td><td>Her voice explaining the milk cue.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A correction never erases the old entry. It is kept, marked as replaced, so you can always see what changed and why.</p>
+    </section>
+
+    <section id="demo">
+      <h2>The demo</h2>
+      <p>The suggested video cut is 2 minutes 50 seconds (the rules require strictly under 3:00). It must use real working behaviour; a staged replay must never be shown as live.</p>
+      <h3>Storyboard</h3>
+      <ol class="timeline">
+        <li><span class="time">0:00–0:15</span> “Dadi says add milk now. Next winter, how will I know when now is?”<span class="shows">Shows: a real seasonal problem and the beginner who benefits.</span></li>
+        <li><span class="time">0:15–0:42</span> Start the microphone, name the dish, describe a step. A real timestamped Transcribe result appears beside the changing recipe.<span class="shows">Shows: ease of use, and AWS doing work while recording.</span></li>
+        <li><span class="time">0:42–1:10</span> The cook corrects two spoonfuls to two and a half. One updated amount is shown with its source.<span class="shows">Shows: corrections work and are traceable.</span></li>
+        <li><span class="time">1:10–1:36</span> An uncertainty that matters, and an alternative kept on hold. Real halwa state, or a clearly labelled butter chicken replay.<span class="shows">Shows: why tracking the kitchen is useful.</span></li>
+        <li><span class="time">1:36–2:05</span> Ask for the sensory cue; the answer attaches to the earlier step. Photo skipped (or its limited role shown, if built).<span class="shows">Shows: capturing what a microphone could not see.</span></li>
+        <li><span class="time">2:05–2:37</span> Reopen the recipe. A different person finds the cue and plays Dadi's voice.<span class="shows">Shows: impact, sharing and the full path working.</span></li>
+        <li><span class="time">2:37–2:50</span> One verified result and one honest limitation. Close on the family recipe.<span class="shows">Shows: evidence over claims.</span></li>
+      </ol>
+      <p class="note"><code>Miraaz-Comparison.md</code> proposes a slightly different cut with five scenes (0:00–0:18, 0:18–0:55, 0:55–1:30, 1:30–2:10, 2:10–2:50). Which one to use is listed under <a href="#open">Open decisions</a>.</p>
+
+      <h3>The late correction, walked through</h3>
+      <p>From the halwa test script (times are seconds into the session):</p>
+      <div class="walk">
+        <div><span class="time">8 s</span> <span class="said">“Do chamach ghee daala.”</span> (Added two spoons of ghee.)</div>
+        <div class="state">Recipe: ghee, 2 spoons.</div>
+        <div><span class="time">13 s</span> <span class="said">“Nahi, dhai chamach.”</span> (No, two and a half spoons.)</div>
+        <div class="state">Recipe: ghee, 2½ spoons. <span class="struck">2 spoons</span> kept in history as replaced.</div>
+        <div><span class="time">17 s</span> <span class="said">“Gajar bhuno jab tak paani sookh jaaye.”</span> (Fry the carrots until the water dries up.)</div>
+        <div class="state">Carrot amount (1 kg) is unchanged. Only the ghee line moved.</div>
+        <div><span class="time">26 s</span> <span class="said">“Ab doodh daalo.”</span> (Now add milk.)</div>
+        <div class="state">Milk: amount unknown. The gap between lines is not a cooking time.</div>
+        <div><span class="time">34 s</span> Miraaz asks: <span class="said">“Dadi, kaise pata chala ki gajar doodh ke liye tayyar thi?”</span></div>
+        <div class="state">Question logged. Miraaz's own voice is never counted as an ingredient.</div>
+        <div><span class="time">39 s</span> <span class="said">“Chamach chalao toh beech mein paani waapas nahin aata.”</span> (Draw the spoon through and the water doesn't flow back.)</div>
+        <div class="state">Cue attached to the “add milk” step, linked to her answer, not the question.</div>
+      </div>
+      <p>The spoon size was never stated, so the saved recipe says so instead of converting to millilitres:</p>
+      <div class="quote">
+        <p><strong>Dadi’s gajar ka halwa</strong></p>
+        <p>Grate 1 kg of carrots. Dadi used two and a half spoonfuls of ghee. Spoon size was not specified.</p>
+        <p>Cook the carrots until the released water has dried up. Dadi's cue was that drawing the spoon across the pan left a clear path with no water flowing back. Play her explanation.</p>
+        <p>Add milk at that point. Amount still unknown.</p>
+      </div>
+    </section>
+
+    <section id="cost">
+      <h2>Services and cost</h2>
+      <p>Estimates in US dollars, before credits, free allowances and taxes. The example session is 30 minutes with 30 model requests averaging 1,200 input and 150 output tokens. Items marked <span class="tag">not verified</span> are flagged as unchecked in the source.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Service</th><th scope="col">What it does here</th><th scope="col">Estimated cost</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Strands Agents (AWS open source), run on the laptop</td><td>Turns what was said into a proposed recipe change</td><td>$0 in cloud charges (laptop, power and time still count)</td></tr>
+            <tr><td>Amazon Transcribe Streaming</td><td>Speech to text, live, with timestamps</td><td>$0.01/minute in AWS's N. Virginia example, so $0.30 for 30 minutes. Mumbai rate <span class="tag">not verified</span>. Possible 60 free minutes a month for 12 months for eligible accounts <span class="tag">not verified</span></td></tr>
+            <tr><td>Amazon Bedrock, Qwen3 Next 80B A3B (Mumbai)</td><td>Cloud fallback for understanding speech, if the laptop is slow</td><td>$0.18 / $1.41 per million input / output tokens, about $0.012825 per session</td></tr>
+            <tr><td>Amazon Bedrock, Nova Lite v1</td><td>Alternative model</td><td>~$0.00324 per session <span class="tag">not verified</span> (regional price check needed)</td></tr>
+            <tr><td>Amazon Bedrock, Nova Micro</td><td>Alternative model</td><td>~$0.00189 per session <span class="tag">not verified</span></td></tr>
+            <tr><td>Amazon Bedrock, Nova 2 Lite</td><td>Alternative model</td><td>~$0.02205 per session <span class="tag">not verified</span></td></tr>
+            <tr><td>Amazon S3 and DynamoDB (optional)</td><td>Storing recordings, photo and saved sessions in the cloud</td><td>Metered; amount not stated. Plan keeps data on the laptop first</td></tr>
+            <tr><td>AWS Lambda and Step Functions (optional, later)</td><td>Small background jobs after a session</td><td>Free allowances listed: 1M Lambda requests and 400,000 GB-seconds monthly; 4,000 Step Functions transitions monthly</td></tr>
+            <tr><td>Amazon Polly (optional)</td><td>Speaking the question aloud</td><td>$0.004 per 1,000 standard characters, or $0.016 neural, before allowances</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Spending cap proposed:</strong> 30 model calls per session including retries, 1,500 input and 200 output tokens per call, which caps text cost at $0.01656 at the Qwen rates.</li>
+        <li><strong>Ten sessions</strong> with local speech: about $0.12825 in model tokens.</li>
+        <li><strong>Credits:</strong> AWS advertises $100 for eligible new accounts and up to $100 more through qualifying activities. These are conditional, not an automatic $200 balance. <span class="tag">not verified</span> for this account.</li>
+      </ul>
+      <p class="note">The service plan recommends running locally by default (local speech recogniser plus Strands with a local Qwen3 4B model through Ollama) and only switching to cloud services on purpose. Nothing should be upgraded or paid for without the team's say-so.</p>
+    </section>
+
+    <section id="build">
+      <h2>Build order and who does what</h2>
+      <p><strong>Proposed deadline: submit by 21:00 IST on 20 December</strong>, leaving a buffer before the official close at midnight IST on Sunday 20 December. The build window opened 17 December at 08:00 IST.</p>
+      <p>“Engineer” means the person or coding agent building the app. “Owner” means the project owner acting as the cooking reviewer. Individual names per step: not stated.</p>
+      <ul class="checklist">
+        <li><strong>Step 1 · First moving piece.</strong> Engineer: read the test script, give every event an ID, build the recipe view, and in parallel get one real Transcribe result through the browser.
+          <span class="who">Owner: record a short, natural halwa narration if possible; mark what was said and what was left unsaid.</span>
+          <span class="done-when">Done when: a step appears while the session is running, and a correction changes that step once.</span></li>
+        <li><strong>Step 2 · Questions and saving.</strong> Engineer: question queue, typed or spoken answer, saved recipe and voice playback.
+          <span class="who">Owner: check the question sounds curious, household units survive, and the cue would help a beginner.</span>
+          <span class="done-when">Done when: a stranger can find the cue after saving and reopening the recipe.</span></li>
+        <li><strong>Step 3 · Handling guesses.</strong> Engineer: temporary recipe researcher, two onion paths kept open, cut shape on hold, redo on correction; optional evidence diagram.
+          <span class="who">Owner: review onion, garnish, cashew and timing distinctions.</span>
+          <span class="done-when">Done when: a wrongly assigned mixer sound is taken back and a late correction fixes the right history.</span></li>
+        <li><strong>Step 4 · Extras, only if stable.</strong> Engineer: optional final photo; test one sound detector separately.
+          <span class="who">Owner: try a family variation that disagrees with the reference recipes.</span>
+          <span class="done-when">Done when: the no-photo flow still works and weak evidence never becomes an invented fact.</span></li>
+        <li><strong>Step 5 · Wrap up and submit.</strong> Engineer: run tests, record the real interface and AWS use, prepare the repository and write-up.
+          <span class="who">Owner: review cooking claims and consent before recording the final take.</span>
+          <span class="done-when">Done when: the recording proves all five judging criteria.</span></li>
+      </ul>
+      <p><strong>If time runs short, drop first:</strong> personalisation, branding, open web search, model training, fancy graph animation, photo analysis and the spoken voice. <strong>Never drop:</strong> live capture, live recipe updates, real AWS work, at least one real uncertainty, an answered question, a correction and a saved recipe.</p>
+    </section>
+
+    <section id="open">
+      <h2>Open decisions</h2>
+      <p>Questions the source docs leave open or say must be checked. No <code>DECISION NEEDED</code> lines were in the repository when this page was written.</p>
+      <ol>
+        <li><strong>Which speech recogniser?</strong> The handoff proposes Amazon Transcribe; the service plan says to start with a local recogniser (faster-whisper) and keep whichever handles Hindi corrections like “do … dhai” better on real clips.</li>
+        <li><strong>Local model or cloud model?</strong> Local Qwen3 4B through Ollama by default, with Bedrock in Mumbai as a fallback “if permitted”. Account access and model approval are not yet checked.</li>
+        <li><strong>What AWS work is shown on screen?</strong> A real Transcribe result, or a real Strands trace turning speech into a recipe change. At least one must be genuine and visible.</li>
+        <li><strong>Language setting.</strong> Automatic Hindi/English detection is untested on fast Hinglish. If it does poorly, the cook picks a main language.</li>
+        <li><strong>Backend language.</strong> Python is proposed; Go is also suitable. Pick one.</li>
+        <li><strong>Which video cut?</strong> The handoff storyboard or the comparison doc's five-scene version.</li>
+        <li><strong>Photo and sound detector.</strong> Both optional; add only if the voice-only path is stable.</li>
+        <li><strong>AWS account and credits.</strong> Eligibility for credits and free allowances, and real service prices, must be checked on the team's account before any spending.</li>
+        <li><strong>Who appears in the demo?</strong> A consenting adult volunteer or the owner. Separate permission is needed for recording, keeping it and showing it publicly.</li>
+        <li><strong>Halwa order.</strong> Some reference recipes start carrots in milk; others fry them in ghee first. If Dadi fries in ghee first, her order is kept.</li>
+        <li><strong>Cooking calls for the owner.</strong> Onion cut and garnish, cashews (garnish vs paste), the halwa “ready for milk” cue, and timing. The handoff asks for these to be brought to the owner with a short example and the competing readings.</li>
+      </ol>
+    </section>
+
+    <section id="glossary">
+      <h2>Words used here</h2>
+      <dl class="glossary">
+        <dt>Amazon Transcribe (Streaming)</dt>
+        <dd>An AWS service that turns live speech into text with timestamps. Supports Hindi (hi-IN) and Indian English (en-IN).</dd>
+        <dt>Amazon Bedrock</dt>
+        <dd>An AWS service for using AI language models in the cloud, paid per amount of text processed.</dd>
+        <dt>Strands Agents</dt>
+        <dd>An open-source AWS toolkit for building AI helpers that use a model and tools. It can run on a laptop with no AWS account, and the organiser counts it as AWS use.</dd>
+        <dt>Ollama, Qwen3, Nova</dt>
+        <dd>Ollama runs AI models on your own computer. Qwen3 and Nova are families of AI models.</dd>
+        <dt>faster-whisper</dt>
+        <dd>A speech-to-text program that runs on the laptop, an alternative to Transcribe.</dd>
+        <dt>Token</dt>
+        <dd>A small piece of text (part of a word). Cloud AI models are billed per million tokens in and out.</dd>
+        <dt>Fixture (test script)</dt>
+        <dd>A fixed, written-out sample session (like the halwa lines with times) that can be played back the same way every time to test the app.</dd>
+        <dt>Replay</dt>
+        <dd>Playing the stored events again to rebuild the same recipe, for example after a correction or for testing. A replay is not a live session and must be labelled.</dd>
+        <dt>Kitchen model (graph)</dt>
+        <dd>The app's picture of ingredients, pans and steps, drawn as boxes connected by “this comes before that” links.</dd>
+        <dt>Hypothesis</dt>
+        <dd>A possible answer to something not yet known, for example “the onions were sliced” versus “the onions were a paste”.</dd>
+        <dt>Active vs lazy (handling guesses)</dt>
+        <dd><strong>Active:</strong> keep several possibilities running side by side because picking the wrong one would change later steps. <strong>Lazy:</strong> carry on with one working guess while remembering the others, and only reopen them if new evidence makes the difference matter (for example, a garnish that needs thin slices).</dd>
+        <dt>Retrieval (RAG)</dt>
+        <dd>Looking up relevant passages from reference recipes and giving them to the AI model so its suggestions are grounded. Short for retrieval-augmented generation.</dd>
+        <dt>Orchestrator (manager)</dt>
+        <dd>The one part allowed to change the kitchen model. It checks and orders every proposed change.</dd>
+        <dt>ASR, partial and final segments</dt>
+        <dd>ASR is automatic speech recognition. A partial segment is the recogniser's quick draft shown on screen; a final segment is the settled text the app actually uses.</dd>
+        <dt>Cue</dt>
+        <dd>The sign a cook watches for, like the spoon leaving a clear path before adding milk.</dd>
+        <dt>Amazon S3, DynamoDB</dt>
+        <dd>AWS cloud storage for files (S3) and for small records (DynamoDB).</dd>
+        <dt>AWS Lambda, Step Functions</dt>
+        <dd>AWS services for running small background jobs and chaining them together.</dd>
+        <dt>Amazon Polly</dt>
+        <dd>An AWS service that turns text into spoken voice.</dd>
+        <dt>Free Tier and credits</dt>
+        <dd>AWS's free allowances and promotional credits for eligible accounts. Conditional and time-limited.</dd>
+        <dt>IST</dt>
+        <dd>Indian Standard Time.</dd>
+      </dl>
+    </section>
+
+    <footer>
+      <p>This page summarises the Miraaz docs in this folder and adds no new facts. Where the source does not say something, this page says “not stated”.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
