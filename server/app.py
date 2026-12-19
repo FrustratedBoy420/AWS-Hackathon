@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
+from server.asr import LiveSpeech, SpeechEngine
 from server.contracts import AudioSink, Delta, Pipeline, SessionSummary, Utterance
 
 log = logging.getLogger("miraaz.app")
@@ -76,7 +77,9 @@ class _Session:
         self.stopped = False
         self.t0 = time.monotonic()
         self.seq = 0
-        self.last_speech_end_ms = 0
+        self._last_speech_end_ms = 0
+        self.live: LiveSpeech | None = None
+        self.frame_seq: int | None = None
         self.notified_no_audio = False
         self.send_lock = asyncio.Lock()
         self.resume_event = asyncio.Event()
@@ -85,6 +88,16 @@ class _Session:
 
     def now_ms(self) -> int:
         return int((time.monotonic() - self.t0) * 1000)
+
+    @property
+    def last_speech_end_ms(self) -> int:
+        if self.live:
+            return max(self._last_speech_end_ms, self.now_ms() - self.live.quiet_ms())
+        return self._last_speech_end_ms
+
+    @last_speech_end_ms.setter
+    def last_speech_end_ms(self, value: int) -> None:
+        self._last_speech_end_ms = value
 
     async def send(self, deltas: list[Delta]) -> None:
         async with self.send_lock:
@@ -99,7 +112,8 @@ def create_app(
     pipeline: Pipeline,
     audio: AudioSink | None = None,
     fixtures_dir: Path = Path("fixtures"),
-    clips_dir: Path = Path("data/clips"),
+    clips_dir: Path = Path("data/clips/cues"),
+    speech: SpeechEngine | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Miraaz")
 
@@ -174,7 +188,7 @@ def create_app(
             await s.send(await pipeline.handle_final(utt))
             s.last_speech_end_ms = s.now_ms()
 
-    async def finish(s: _Session) -> None:
+    async def finish(s: _Session, drain: bool = False) -> None:
         if s.stopped:
             return
         s.stopped = True
@@ -186,6 +200,8 @@ def create_app(
             if t is not asyncio.current_task():
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await t
+        if s.live:
+            await s.live.close(drain)
         if audio is not None and s.mode == "live":
             audio.close(s.id)
 
@@ -200,6 +216,9 @@ def create_app(
             s.t0 = time.monotonic()
             state = await pipeline.start(s.id, msg.clips_allowed)
             await s.send([Delta(type="state", session_id=s.id, state=state)])
+            if msg.mode == "live" and speech:
+                s.live = LiveSpeech(speech, s.id, pipeline, s.send,
+                                    clips_dir if state.clips_allowed else None)
             s.tasks.append(asyncio.create_task(ticker(s)))
             if msg.mode == "replay":
                 s.tasks.append(asyncio.create_task(replay(s, msg.fixture, msg.speed)))
@@ -217,6 +236,9 @@ def create_app(
                 await s.send(await pipeline.handle_final(utt))
                 s.last_speech_end_ms = s.now_ms()
         elif isinstance(msg, PauseMsg):
+            if s.live and not s.paused:
+                s.live.feed(b"")
+                s.frame_seq = None
             s.paused = True
             s.resume_event.clear()
         elif isinstance(msg, ResumeMsg):
@@ -225,7 +247,7 @@ def create_app(
         elif isinstance(msg, ConfirmMsg):
             await s.send(await pipeline.confirm(s.id, msg.question_id, msg.accept))
         elif isinstance(msg, StopMsg):
-            await finish(s)
+            await finish(s, drain=True)
             state = await pipeline.stop(s.id)
             await s.send([Delta(type="state", session_id=s.id, state=state)])
         return True
@@ -243,14 +265,28 @@ def create_app(
                 data = frame.get("bytes")
                 if data is not None:
                     if started and s.mode == "live" and not s.paused and not s.stopped:
-                        if audio is None:
+                        if len(data) != FRAME_HEADER + 1024:
+                            await s.error("invalid_audio_frame")
+                            continue
+                        seq = int.from_bytes(data[:FRAME_HEADER], "little")
+                        if s.frame_seq is not None:
+                            if seq == s.frame_seq:
+                                continue
+                            if seq != (s.frame_seq + 1) % (2**32):
+                                await s.error("audio_gap_restart_session")
+                                break
+                        s.frame_seq = seq
+                        if s.live:
+                            if s.live.failed:
+                                break
+                            s.live.feed(data[FRAME_HEADER:])
+                        elif audio is None:
                             if not s.notified_no_audio:
                                 s.notified_no_audio = True
                                 note = "Live speech is not connected yet."
                                 await s.send([Delta(type="notice", session_id=s.id, text=note)])
                         else:
-                            if len(data) > FRAME_HEADER:
-                                audio.feed(s.id, data[FRAME_HEADER:])
+                            audio.feed(s.id, data[FRAME_HEADER:])
                     continue
                 try:
                     msg = _CLIENT_MSG.validate_json(frame.get("text") or "")
@@ -258,6 +294,8 @@ def create_app(
                     await s.error("invalid_message")
                     continue
                 started = await handle(s, msg, started)
+        except asyncio.QueueFull:
+            await s.error("audio_overload_restart_session")
         except WebSocketDisconnect:
             pass
         finally:
@@ -266,6 +304,8 @@ def create_app(
             if started and not was_stopped:
                 with contextlib.suppress(Exception):
                     await pipeline.stop(s.id)
+            with contextlib.suppress(RuntimeError, WebSocketDisconnect):
+                await ws.close()
 
     if WEB_DIR.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
@@ -279,6 +319,7 @@ def main() -> None:
     import uvicorn
 
     pipeline: Pipeline
+    speech = None
     if os.environ.get("MIRAAZ_FAKE") == "1":
         from server.fake_pipeline import FakePipeline
 
@@ -289,6 +330,8 @@ def main() -> None:
 
         data = Path(__file__).resolve().parent.parent / "data"
         data.mkdir(exist_ok=True)
+        if os.environ.get("MIRAAZ_ASR") == "1":
+            speech = SpeechEngine.local(data.parent / "models" / "faster-whisper-small")
         agent = None
         if os.environ.get("MIRAAZ_AGENT") == "1":
             from server.agent import LocalAgent
@@ -296,7 +339,7 @@ def main() -> None:
             agent = LocalAgent(port=int(os.environ.get("MIRAAZ_LLM_PORT", "8080")))
         pipeline = RealPipeline(Store(data / "miraaz.db"), agent)
     port = int(os.environ.get("MIRAAZ_PORT", "8000"))
-    uvicorn.run(create_app(pipeline), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(pipeline, speech=speech), host="127.0.0.1", port=port)
 
 
 if __name__ == "__main__":
