@@ -62,7 +62,7 @@ Scope labels matter. None of these numbers measures the new JSON proposal, the s
 
 ## Runtime and downloads (D-015, 20 Dec)
 
-All from official sources, with SHA-256 checked by `scripts/fetch_models.py`. Total new download about 3.25 GB. Nothing needed admin rights, an account, payment or a licence prompt.
+All from official sources. The llama.cpp zip and Whisper files are SHA-256 checked by `scripts/fetch_models.py`. The Qwen GGUF was still downloading at 01:54 (1,369,489,408 of 2,740,937,888 bytes) and is not verified yet. Total new download about 3.25 GB. Nothing needed admin rights, an account, payment or a licence prompt.
 
 | Item | Source | Size | SHA-256 |
 |---|---|---|---|
