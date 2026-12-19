@@ -101,3 +101,7 @@ Doing: T..
 Blocked: T.. needs <what> from <who>
 Numbers: <only measured ones, with denominators>
 ```
+
+### Codex session controls
+T11 (partial, review). Recording navigation, pause, stop, permission races and cue controls.
+The separate design mock and human review remain with Sachi and Mridul.

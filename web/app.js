@@ -91,12 +91,24 @@ async function addClipButton(parent, utteranceId) {
 // ---------- recording ----------
 function listenWords() {
   if (S.stopped) return "Stopped";
+  if (S.stopping) return "Finishing recipe…";
+  if (!S.state) return "Connecting…";
   if (S.paused) return "Paused, not listening / Ruka hua";
+  if (S.mode === "live" && !S.audioCtx) return "Waiting for microphone…";
   if (S.mode === "live") return "Listening / Sun raha hai";
   if (S.mode === "replay") return "Replaying sample lines";
   return "Ready for typed lines";
 }
-function refreshStatus() { $("listen-state").textContent = listenWords(); $("btn-pause").textContent = S.paused ? "Resume / Phir shuru" : "Pause / Ruko"; }
+function refreshStatus() {
+  $("listen-state").textContent = listenWords();
+  $("btn-pause").textContent = S.paused ? "Resume / Phir shuru" : "Pause / Ruko";
+  const busy = !S.state || S.stopped || S.stopping;
+  $("btn-pause").disabled = busy || (S.mode === "live" && !S.audioCtx);
+  $("btn-stop").disabled = S.stopped || S.stopping;
+  for (const id of ["nav-new", "nav-list"]) $(id).disabled = !S.stopped;
+  for (const id of ["q-confirm", "q-skip"]) $(id).disabled = busy || S.paused;
+  for (const control of $("typed-form").elements) control.disabled = busy || S.paused;
+}
 function tickClock() {
   const s = Math.floor((Date.now() - S.startedAt) / 1000);
   $("elapsed").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -112,12 +124,14 @@ function renderTrace() {
 function renderQuestion() {
   const q = S.question;
   $("question").hidden = !q;
+  $("q-confirm").hidden = q?.kind !== "clarify";
   if (q) $("question-text").textContent = q.text;
 }
 
 function onDelta(d) {
   if (d.type === "state" && d.state) {
     S.state = d.state;
+    refreshStatus();
     S.revisions.push(...(d.revisions || []));
     if (d.trace) { S.traces.push(d.trace); renderTrace(); }
     renderRecipe($("live-card"), S.state, S.revisions);
@@ -126,11 +140,11 @@ function onDelta(d) {
     renderQuestion();
     if (d.state.stopped) { S.stopped = true; refreshStatus(); stopMic(); finishUi(); }
   } else if (d.type === "question" && d.question) {
-    S.question = d.question; renderQuestion();
+    S.question = d.question.status === "asked" ? d.question : null; renderQuestion();
   } else if (d.type === "partial") {
     $("caption").textContent = d.text || "";
   } else if (d.type === "utterance") {
-    $("caption").textContent = "";
+    $("caption").textContent = d.utterance?.text || "";
   } else if (d.type === "notice") {
     setText("notice", d.text);
   } else if (d.type === "rejected" || d.type === "pending") {
@@ -143,6 +157,7 @@ function onDelta(d) {
 
 function finishUi() {
   clearInterval(S.timer);
+  S.ws?.close();
   for (const id of ["btn-pause", "q-confirm", "q-skip"]) $(id).disabled = true;
   $("typed-form").hidden = true;
 }
@@ -155,7 +170,7 @@ async function startSession() {
     setText("consent-error", "Is browser mein mic nahi chal sakta. Replay ya typed mode chunein. / Microphone not available here.");
     return;
   }
-  Object.assign(S, { mode, paused: false, stopped: false, state: null, revisions: [], traces: [], question: null });
+  Object.assign(S, { mode, stopping: false, paused: false, stopped: false, state: null, revisions: [], traces: [], question: null });
   for (const id of ["btn-pause", "q-confirm", "q-skip"]) $(id).disabled = false;
   $("live-card").replaceChildren(); renderTrace(); renderQuestion();
   setText("notice", ""); setText("mic-error", ""); $("caption").textContent = "";
@@ -171,36 +186,57 @@ async function startSession() {
   ws.binaryType = "arraybuffer";
   ws.addEventListener("open", async () => {
     send({ type: "start", clips_allowed: clips, mode, fixture: "halwa", speed: 1.0 });
-    if (mode === "live") await startMic();
+    if (mode === "live") await startMic(ws);
   });
-  ws.addEventListener("message", (ev) => { try { onDelta(JSON.parse(ev.data)); } catch { setText("notice", "Bad message from server."); } });
-  ws.addEventListener("close", () => { if (!S.stopped) { S.stopped = true; setText("notice", "Connection closed. / Connection band ho gaya."); stopMic(); finishUi(); refreshStatus(); } });
+  ws.addEventListener("message", (ev) => { if (S.ws !== ws) return; try { onDelta(JSON.parse(ev.data)); } catch { setText("notice", "Bad message from server."); } });
+  ws.addEventListener("close", () => { if (S.ws === ws && !S.stopped) { S.stopped = true; setText("notice", "Connection closed. / Connection band ho gaya."); stopMic(); finishUi(); refreshStatus(); } });
 }
 
-async function startMic() {
+function stopSession() {
+  if (S.stopped || S.stopping || !S.ws) return;
+  S.stopping = true;
+  stopMic();
+  refreshStatus();
+  if (S.ws.readyState === WebSocket.OPEN) send({ type: "stop" });
+  else S.ws.close();
+}
+window.addEventListener("pagehide", stopSession);
+
+async function startMic(ws) {
+  const current = () => S.ws === ws && !S.stopped && !S.stopping;
+
   try {
-    S.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    if (!current()) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    S.stream = stream;
   } catch (e) {
+    if (!current()) return;
     const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
     setText("mic-error", denied
       ? "Mic ki permission nahi mili. Browser mein mic allow karein, ya Type mode chunein. / Microphone permission was denied."
       : "Mic nahi mila. / No microphone found.");
-    S.paused = true; refreshStatus();
+    stopSession();
     return;
   }
   try {
     const ctx = new AudioContext();
     S.audioCtx = ctx;
     await ctx.audioWorklet.addModule("pcm-worklet.js");
+    if (!current()) return;
     const src = ctx.createMediaStreamSource(S.stream);
     const node = new AudioWorkletNode(ctx, "pcm-worklet");
     node.port.onmessage = (ev) => {
-      if (S.mode === "live" && !S.paused && !S.stopped && S.ws && S.ws.readyState === WebSocket.OPEN) S.ws.send(ev.data);
+      if (current() && !S.paused && ws.readyState === WebSocket.OPEN) ws.send(ev.data);
     };
     src.connect(node);
+    refreshStatus();
   } catch {
+    if (!current()) return;
     setText("mic-error", "Mic audio shuru nahi hua. / Could not start audio capture.");
-    stopMic();
+    stopSession();
   }
 }
 function stopMic() {
@@ -243,13 +279,15 @@ $("nav-new").addEventListener("click", () => show("consent"));
 $("nav-list").addEventListener("click", openList);
 $("view-back").addEventListener("click", openList);
 $("btn-pause").addEventListener("click", () => {
-  S.paused = !S.paused; send({ type: S.paused ? "pause" : "resume" }); refreshStatus();
+  S.paused = !S.paused;
+  S.stream?.getTracks().forEach(track => { track.enabled = !S.paused; });
+  send({ type: S.paused ? "pause" : "resume" }); refreshStatus();
 });
-$("btn-stop").addEventListener("click", () => { send({ type: "stop" }); stopMic(); });
+$("btn-stop").addEventListener("click", stopSession);
 $("typed-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const inp = $("typed-text"), text = inp.value.trim();
-  if (text) { send({ type: "text", text }); inp.value = ""; }
+  if (text && !S.paused && !S.stopping && S.state) { send({ type: "text", text }); inp.value = ""; }
   inp.focus();
 });
 for (const [id, accept] of [["q-confirm", true], ["q-skip", false]]) {
