@@ -261,10 +261,12 @@ class RealPipeline:
             pend = Proposal.model_validate_json(q.pending_proposal_json or "{}") \
                 if q.pending_proposal_json else None
             utt = self.store.get_utterance(pend.utterance_id) if pend else None
-            if pend is None or utt is None or pend.target_step_id is None:
+            if pend is None or utt is None or (pend.target_step_id is None
+                                               and pend.note != "repeat"):
                 return [Delta(type="notice", session_id=session_id,
                               text="Kaun sa? Bol kar bata dijiye.")]
-            p = pend.model_copy(update={"op": "correct", "base_revision": s.state.revision,
+            op = "add" if pend.note == "repeat" else "correct"
+            p = pend.model_copy(update={"op": op, "base_revision": s.state.revision,
                                         "question_id": q.id, "clarify_text": None})
             res = reducer.apply(s.state, utt, p)
             trace: dict[str, object] = {"utterance_id": utt.id, "mode": "explicit confirm"}

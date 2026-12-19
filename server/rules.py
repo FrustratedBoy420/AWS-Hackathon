@@ -255,7 +255,11 @@ def propose(
     if (m := _DISH.match(norm)) and not any(t in _ADD | _COOK | _PREP for t in toks):
         return mk(op="add", dish=m.group(1))
 
-    # 3. Hypothetical speech never records anything.
+    # 3. A question from the cook records nothing ("... zaroori hai kya", "...?").
+    if text.endswith(("?", "？")) or raw[-1].strip("?") == "kya" or raw[0] == "kya":
+        return mk(op="no_change", note="question")
+
+    # 3b. Hypothetical speech never records anything.
     if any(t in lx.HYPOTHETICAL for t in toks):
         return mk(op="no_change", note="hypothetical")
 
@@ -280,11 +284,21 @@ def propose(
     if ing_i is None or verb is None:
         return None
     amt = _amount_before(toks, raw, ing_i, lo)
-    return mk(op="add", ingredient=toks[ing_i], action=verb, step_kind=kind,
-              qty=amt.qty if amt else None, qty_max=amt.qty_max if amt else None,
-              amount_text=amt.text if amt else None, unit=amt.unit if amt else None,
-              phase=_phase(toks, raw, future),
-              transition=any(t in lx.TRANSITION for t in toks), cue_text=cue)
+    fields = {"ingredient": toks[ing_i], "action": verb, "step_kind": kind,
+              "qty": amt.qty if amt else None, "qty_max": amt.qty_max if amt else None,
+              "amount_text": amt.text if amt else None, "unit": amt.unit if amt else None,
+              "phase": _phase(toks, raw, future), "cue_text": cue}
+    last = state.steps[-1] if state.steps else None
+    if last is not None and fields["phase"] == "completed" and last.phase == "completed" and \
+            (last.ingredient, last.qty, last.unit) == (fields["ingredient"], fields["qty"],
+                                                       fields["unit"]):
+        # Same amount of the same thing again: another addition, or the same one repeated?
+        phrase = " ".join(str(x) for x in (amt.text if amt else None, fields["unit"],
+                                           fields["ingredient"]) if x)
+        return mk(op="clarify", note="repeat", target_step_id=last.id,
+                  clarify_text=f"{phrase} phir se daala, ya wahi baat dobara boli?".capitalize(),
+                  clarify_options=["phir se", "wahi"], **fields)
+    return mk(op="add", transition=any(t in lx.TRANSITION for t in toks), **fields)
 
 
 def _repair(state: SessionState, toks: list[str], raw: list[str], mk: Make) -> Proposal | None:
@@ -354,6 +368,14 @@ def _resolve(state: SessionState, q: Question, toks: list[str], mk: Make) -> Pro
     pend = Proposal.model_validate_json(q.pending_proposal_json)
     fields = {"qty": pend.qty, "qty_max": pend.qty_max, "amount_text": pend.amount_text,
               "unit": pend.unit, "question_id": q.id}
+    if q.options == ["phir se", "wahi"]:
+        again = {"ingredient": pend.ingredient, "action": pend.action,
+                 "step_kind": pend.step_kind, "phase": pend.phase, "cue_text": pend.cue_text}
+        if any(t in toks for t in ("phir", "dobara", "aur", "fir")):
+            return mk(op="add", **fields, **again)
+        if any(t in toks for t in ("wahi", "same", "ek", "nahi")):
+            return mk(op="no_change", note="repeat", question_id=q.id)
+        return None
     if q.options == ["dhai", "dahi"]:
         if "dhai" in toks:
             cands = [s for s in state.steps
