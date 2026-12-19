@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Miraaz runtime data: recordings, clips, SQLite. Never commit.
+data/
+*.wav
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Models and secrets
+*.gguf
+models/
+.env
+.aws/
+
+# Claude Code local files
+.claude/worktrees/
+.claude/settings.local.json

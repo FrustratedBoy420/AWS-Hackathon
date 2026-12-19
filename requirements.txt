@@ -1,0 +1,8 @@
+# Miraaz runtime. Latest releases checked on PyPI 2026-12-20 for Python 3.13.
+# Pin exact versions after the first green smoke test (DECISIONS.md D-013).
+strands-agents[ollama]>=1.70.0
+faster-whisper>=1.2.1       # includes Silero VAD via vad_filter=True
+fastapi>=0.168.3
+uvicorn[standard]>=0.58.0
+pydantic>=2.14.4
+numpy>=2.5.5
