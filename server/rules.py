@@ -18,7 +18,8 @@ Make = Callable[..., Proposal]
 
 _SPLIT = re.compile(r"(?<=[.?!।])\s+")
 _DIGIT = re.compile(r"^\d+(?:\.\d+)?$")
-_DISH = re.compile(r"^(?:aaj\s+)?(.+?)\s+bana\s+(?:rahe|rahi|raha|rahen|rahin)\b")
+_DISH_LEAD = {"aaj", "dekho", "haan", "han", "toh", "to", "accha", "acha", "achha", "ji", "chalo"}
+_PROGRESSIVE = {"rahe", "rahi", "raha", "rahen", "rahin"}
 _UNITS = set(lx.UNITS.values())
 _INGREDIENTS = set(lx.INGREDIENTS.values())
 _ADD = set(lx.ADD_VERBS.values())
@@ -68,7 +69,7 @@ def _amount_after(toks: list[str], raw: list[str], i: int) -> Amount | None:
     qty, qmax, k = first + mod, None, j + 1
     if k < len(toks) and (second := _num(toks[k])) is not None and second > first:
         qmax, k = second, k + 1
-    text = " ".join(raw[i:k])
+    text = " ".join(toks[i:k])
     m = k
     while m < len(toks) and toks[m] in _FILLER:
         m += 1
@@ -89,7 +90,7 @@ def parse_amount(text: str) -> Amount | None:
         return amt
     if toks[0] in _QUAL:
         unit = toks[1] if len(toks) > 1 and toks[1] in _UNITS else None
-        return Amount(None, None, raw[0], unit, 0, len(toks))
+        return Amount(None, None, toks[0], unit, 0, len(toks))
     return None
 
 
@@ -104,7 +105,7 @@ def _amount_before(toks: list[str], raw: list[str], end: int, start: int = 0) ->
     if k < start:
         return None
     if toks[k] in _QUAL:
-        return Amount(None, None, raw[k], unit, k, end)
+        return Amount(None, None, toks[k], unit, k, end)
     if _num(toks[k]) is None:
         return None
     i = k
@@ -194,6 +195,17 @@ def _cue_split(text: str, toks: list[str]) -> tuple[str | None, int, int]:
     return None, 0, len(toks)
 
 
+def _dish(toks: list[str]) -> str | None:
+    """ "Aaj gajar ka halwa bana rahe hain" -> "gajar ka halwa", in either script."""
+    for i, t in enumerate(toks[:-1]):
+        if t == "bana" and toks[i + 1] in _PROGRESSIVE:
+            words = list(toks[:i])
+            while words and words[0] in _DISH_LEAD:
+                words.pop(0)
+            return " ".join(words) or None
+    return None
+
+
 def statements(state: SessionState, utt: Utterance) -> list[Utterance]:
     q = _pending(state)
     if q is not None and q.kind == "cue":
@@ -252,11 +264,11 @@ def propose(
         return res
 
     # 2. Dish name.
-    if (m := _DISH.match(norm)) and not any(t in _ADD | _COOK | _PREP for t in toks):
-        return mk(op="add", dish=m.group(1))
+    if (dish := _dish(toks)) and not any(t in _ADD | _COOK | _PREP for t in toks):
+        return mk(op="add", dish=dish)
 
     # 3. A question from the cook records nothing ("... zaroori hai kya", "...?").
-    if text.endswith(("?", "？")) or raw[-1].strip("?") == "kya" or raw[0] == "kya":
+    if text.endswith(("?", "？")) or toks[-1] == "kya" or toks[0] == "kya":
         return mk(op="no_change", note="question")
 
     # 3b. Hypothetical speech never records anything.

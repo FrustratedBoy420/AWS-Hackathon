@@ -27,11 +27,7 @@ def _run_script(script: dict[str, Any]) -> None:
 
 
 # Known gaps, found by running the scripts. Strict: an unexpected pass fails the suite.
-KNOWN_GAPS = {
-    "devanagari": "h1: dish None",
-    "latin_spelling_variants": "h1: dish 'gaajar ka halwa'",
-    "filler_words": "h1: dish 'dekho aaj gajar ka halwa'",
-}
+KNOWN_GAPS: dict[str, str] = {}
 
 
 def _params() -> list[Any]:
