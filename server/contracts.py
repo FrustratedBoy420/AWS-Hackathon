@@ -6,16 +6,16 @@ See docs/INTERFACES.md for which module produces and consumes each type.
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Op = Literal["add", "correct", "answer", "clarify", "no_change"]
 Source = Literal["cook", "assistant"]
 Origin = Literal["live", "replay", "typed"]
 DecidedBy = Literal["rules", "agent"]
 StepKind = Literal["add", "cook", "prep"]
-StepStatus = Literal["done", "planned"]
+Phase = Literal["instruction", "planned", "completed"]
 QuestionKind = Literal["cue", "clarify"]
 QuestionStatus = Literal["open", "asked", "answered", "skipped", "expired"]
 DeltaType = Literal[
@@ -32,6 +32,8 @@ RejectReason = Literal[
     "duplicate",
     "assistant_source",
     "session_stopped",
+    "guard_disagreement",
+    "unexpected_output",
 ]
 
 
@@ -59,10 +61,11 @@ class Step(BaseModel):
     kind: StepKind  # add: put something in; cook: a process with a readiness end (bhuno)
     action: str  # canonical verb, e.g. daalna, bhunna, grate
     ingredient: str | None = None  # canonical, e.g. ghee, gajar, doodh
-    qty: float | None = None  # None means not specified
+    qty: float | None = None  # None means not specified; halves and quarters are exact in float
     qty_max: float | None = None  # set only for a spoken range ("teen chaar")
+    amount_text: str | None = None  # the amount as spoken: "dhai", "teen chaar", "thodi"
     unit: str | None = None  # canonical household unit; never converted to ml or g
-    status: StepStatus = "done"
+    phase: Phase = "completed"  # daala: completed; daalo: instruction; daalenge: planned
     cue_text: str | None = None  # the cook's readiness cue, in her words
     cue_utterance_id: str | None = None
     evidence_ids: list[str] = Field(default_factory=list)
@@ -116,6 +119,7 @@ class Proposal(BaseModel):
     utterance_id: str
     base_revision: int = Field(ge=0)
     evidence_span: str  # must be a substring of the utterance text
+    evidence_ids: list[str] = Field(default_factory=list)  # extra utterances, e.g. a held fragment
     decided_by: DecidedBy = "rules"
     # add and correct
     target_step_id: str | None = None  # correct: an existing step id
@@ -124,8 +128,9 @@ class Proposal(BaseModel):
     step_kind: StepKind | None = None
     qty: float | None = Field(default=None, ge=0)
     qty_max: float | None = Field(default=None, ge=0)
+    amount_text: str | None = None
     unit: str | None = None
-    status: StepStatus = "done"
+    phase: Phase = "completed"
     dish: str | None = None  # an add with dish set and no ingredient sets the dish
     transition: bool = False  # the utterance moves to a next action ("ab", "bas", "phir")
     cue_text: str | None = None  # a readiness cue stated in this utterance, or the answer
@@ -196,3 +201,70 @@ class AudioSink(Protocol):
     def feed(self, session_id: str, pcm16: bytes) -> None: ...
 
     def close(self, session_id: str) -> None: ...
+
+
+# --- Model output: exactly references/contracts/proposal.schema.json (owner pack) ---
+# The Strands agent must emit one of these. server/adapter.py turns it into a Proposal:
+# it binds utterance id, base revision and evidence, maps entry "eN" to step "sN" and parses
+# amount_text with the lexicon. Code never trusts these values without the validator.
+
+_Text = Annotated[str, Field(min_length=1, max_length=512)]
+
+
+class _ModelOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ModelAdd(_ModelOut):
+    op: Literal["add"]
+    quote: _Text
+    action: _Text
+    phase: Phase
+    ingredient: _Text | None = None
+    amount_text: _Text | None = None
+    unit: _Text | None = None
+    cue_text: _Text | None = None
+
+
+class ModelCorrect(_ModelOut):
+    op: Literal["correct"]
+    quote: _Text
+    entry_id: _Text
+    amount_text: _Text
+    unit: _Text
+
+
+class ModelAnswer(_ModelOut):
+    op: Literal["answer"]
+    quote: _Text
+    question_id: _Text
+    cue_text: _Text
+
+
+class ModelClarify(_ModelOut):
+    op: Literal["clarify"]
+    quote: _Text
+    reason: _Text
+    entry_id: _Text | None = None
+
+
+class ModelNoChange(_ModelOut):
+    op: Literal["no_change"]
+    quote: _Text
+    reason: _Text
+
+
+ModelProposal = Annotated[
+    ModelAdd | ModelCorrect | ModelAnswer | ModelClarify | ModelNoChange,
+    Field(discriminator="op"),
+]
+
+
+def entry_id_for(step_id: str) -> str:
+    """Model-facing entry id for a step: "s3" -> "e3"."""
+    return "e" + step_id[1:]
+
+
+def step_id_for(entry_id: str) -> str:
+    """Step id for a model-facing entry id: "e3" -> "s3"."""
+    return "s" + entry_id[1:]

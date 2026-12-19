@@ -1,4 +1,11 @@
-# Miraaz module interfaces
+# Miraaz module interfaces (contract v2)
+
+v2 (20 Dec, 02:00 IST) aligns with the owner pack (`TECHNICAL.md`, `PRD.md`, `references/contracts/`):
+- A step has a `phase`: completed ("daala"), instruction ("daalo"), planned ("daalenge"). It replaces `status`.
+- `amount_text` keeps the amount as spoken ("dhai", "teen chaar", "thodi"). `qty` is the parsed value or None. Halves and quarters are exact in float, so no rationals are needed.
+- One ingredient entry per step. The model sees entry ids `eN` for step `sN` (`entry_id_for`, `step_id_for`).
+- The Strands agent emits exactly the owner schema (`ModelProposal` types, from `references/contracts/proposal.schema.json`). `server/adapter.py` turns that into a `Proposal`.
+- `Proposal.evidence_ids` carries extra utterance ids, for a held fragment joined with the next line.
 
 Shared types are in `server/contracts.py`. This file defines who builds each module, what it must expose, and how modules talk. The orchestrator owns `server/contracts.py`, `fixtures/` and this file. Do not change them in a task branch. If you need a change, say so in your report.
 
@@ -11,7 +18,7 @@ Shared types are in `server/contracts.py`. This file defines who builds each mod
 | `server/store.py` | T03a | Subagent | Sonnet | contracts |
 | `server/cuepolicy.py` | T03b | Subagent | Sonnet | contracts |
 | `server/app.py`, `server/fake_pipeline.py`, `web/*` | T04 | Subagent | Sonnet | contracts |
-| `server/rules.py`, `server/reducer.py` | T02 | Orchestrator | Opus | contracts, lexicon |
+| `server/rules.py`, `server/reducer.py`, `server/adapter.py` | T02 | Orchestrator | Opus | contracts, lexicon |
 | `server/pipeline.py` (real Pipeline) | T10a | Orchestrator | Opus | all of the above |
 | `server/agent.py` (Strands) | T09 | Varun | Sonnet | contracts, Phase 0 runtime |
 | `server/asr.py` (AudioSink) | T07 | Varun | Sonnet | contracts |
@@ -82,10 +89,14 @@ Pure functions. One cue question at a time.
 
 ```python
 def maybe_open(state_after: SessionState, proposal: Proposal, now_ms: int) -> Question | None
-def due(state: SessionState, now_ms: int, last_speech_end_ms: int, quiet_ms: int = 3000) -> Question | None
+def due(state: SessionState, now_ms: int, last_speech_end_ms: int, quiet_ms: int = 3000,
+        queued_finals: int = 0) -> Question | None
+def expire_stale(state: SessionState, now_ms: int, timeout_ms: int = 30000) -> list[Question]
 def expire_all(state: SessionState) -> list[Question]
 def question_text(new_step: Step, prior_step: Step) -> str
 ```
+
+v2 additions: `due` returns None while `queued_finals > 0` (never ask while a possible answer is still queued). `expire_stale` returns copies, marked "expired", of asked questions whose `asked_at_ms` is at least `timeout_ms` old (owner default 30 s after display).
 
 `maybe_open` returns a new cue question (status "open", target = the newly added step, id = next free "qN") only if ALL hold:
 1. `proposal.op == "add"`, `proposal.transition` is true, and `proposal.cue_text` is None.
@@ -125,13 +136,23 @@ REST: `GET /api/sessions` → `list[SessionSummary]`. `GET /api/sessions/{id}` �
 ## server/rules.py and server/reducer.py (orchestrator)
 
 ```python
-def propose(state: SessionState, utterance: Utterance) -> Proposal | None   # rules.py; None = rules cannot decide
-def apply(state: SessionState, utterance: Utterance, proposal: Proposal) -> ApplyResult | Rejection  # reducer.py, pure
+# rules.py
+def statements(state: SessionState, utterance: Utterance) -> list[Utterance]  # split "Pyaaz bhuno. Ab tamatar daalo."
+def join(fragment: Utterance, nxt: Utterance) -> Utterance                    # held "Nahi, do nahi" + "dhai chamach."
+def propose(state: SessionState, utterance: Utterance) -> Proposal | None     # None = rules cannot decide
+# reducer.py (pure)
+def apply(state: SessionState, utterance: Utterance, proposal: Proposal) -> ApplyResult | Rejection
+# adapter.py
+def from_model(raw: str, state: SessionState, utterance: Utterance) -> Proposal | Rejection
 ```
+
+`statements` splits only on sentence ends (". ", "?", "!", "।"), never on commas or semicolons, and keeps a whole utterance together when it answers a pending cue question. Split parts get ids `<id>.1`, `<id>.2`. `propose` returns `no_change` with note "fragment" for an unfinished repair such as "Nahi, do nahi". The caller holds it and calls `join` with the next statement. The joined proposal lists the fragment id in `evidence_ids`.
+
+Clarify texts are fixed by the owner pack: two candidates → "Shuru wala ghee ya baad wala?" (ingredient name substituted); dahi or dhai → "Dhai chamach ghee, ya dahi?".
 
 Reducer behaviour that other modules can rely on:
 - `no_change` returns the same state and no revisions.
-- `add` appends a step `s{n}` with `ord = n`, plus a revision with field "step". An add with `dish` set and no ingredient sets the dish instead, with field "dish".
+- `add` appends a step `s{n}` with `ord = n`, plus a revision with field "step". An add with `dish` set and no ingredient sets the dish instead, with field "dish". An add with phase "completed" whose ingredient matches exactly one existing "planned" step completes that step instead (revision field "phase"), so "daalenge" then "daal diya" gives one step.
 - `correct` changes only the named fields of the target step and writes one revision per changed field with the old and new values.
 - `answer` sets the target step's `cue_text` and `cue_utterance_id` and marks the question answered. With note "skip" it marks the question skipped and leaves the cue unknown.
 - `clarify` opens a question of kind "clarify" and changes no step.
@@ -146,7 +167,7 @@ Used by tests for `fixtures/halwa.json` (lines processed in order) and `fixtures
 |---|---|
 | `op` | The proposal op returned by rules for this case |
 | `dish` | `state.dish` equals this string |
-| `steps` | Number of steps equals the list length; each item is a partial match on the keys present (`ingredient`, `kind`, `action`, `qty`, `qty_max`, `unit`, `status`, `cue_text`); `null` means the field must be None |
+| `steps` | Number of steps equals the list length; each item is a partial match on the keys present (`ingredient`, `kind`, `action`, `qty`, `qty_max`, `amount_text`, `unit`, `phase`, `cue_text`); `null` means the field must be None |
 | `cue_contains` | Inside a step item: `cue_text` contains this text, case-insensitive |
 | `cue_utterance` | Inside a step item: `cue_utterance_id` equals this id |
 | `corrections` | Map of step id to the number of revisions with op "correct" for it; `{}` means none at all |
