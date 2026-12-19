@@ -45,7 +45,7 @@ Operations:
 - clarify: the sentence could mean two different things that change the recipe (two entries
   could be meant, or "dahi" versus "dhai"). Give a short reason.
 - no_change: nothing to record. Use it for negation ("mat daalna", "nahi daala"), hypotheticals
-  ("agar ... hota"), chit-chat, and unfinished fragments.
+  ("agar ... hota"), chit-chat, unfinished fragments and dish titles without a cooking step.
 
 Rules:
 - quote is copied exactly from the sentence: the shortest part that supports the operation.

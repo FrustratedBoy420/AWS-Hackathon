@@ -92,6 +92,10 @@ T11 screens and copy, T14 QA, T15 usability check, T17 video, T18 check. Roles: 
 ### Claude (agent)
 T01, T05, T06 and T20 in Phase 0. T21, T02, T03, T04 and T33 are in review in PR #5 (branch `w/claude/core`). Then T22, T23, T32, T31, T10, T27, T16, T18 draft, T29 and T30. Works on `w/claude/...` branches and opens PRs. Does not merge, make the repo public, spend money or submit.
 
+### Codex agent integration
+T09 (review). Opt in with MIRAAZ_AGENT=1 and set MIRAAZ_LLM_PORT to the loopback llama-server port.
+T24 still needs actual Qwen inference and timing.
+
 ## Handoff note format (paste in chat at each check-in)
 
 ```
