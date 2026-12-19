@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miraaz design and workflow</title>
+<meta name="claude:search" content="Engineering design document for Miraaz, a microphone-first app that captures a family's gajar ka halwa recipe while the cook speaks. It shows the system architecture, the live session workflow, the data model, correction and cue-question rules, fallbacks, module layout and a build timeline. Looks like an engineering spec with diagrams, step lists and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf9,#160a10);--ink:light-dark(#1d1216,#f6ece6);--mute:light-dark(#6b5a60,#b9a7ad);--band:light-dark(#5b1230,#2a0d19);--bandink:#fff3ea;--carrot:light-dark(#d9531b,#ff7a3d);--ghee:light-dark(#f6e6c4,#3a2a12);--zone:light-dark(#fbf1ea,#22121a);--line:light-dark(#e7d6cc,#3e2430)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Rozha One",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4vw,38px)}h3{font-size:18px;margin:1.4em 0 .4em}
+p,li{max-width:70ch}
+a{color:var(--carrot)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:var(--bandink)}
+.hero p{color:#f1d9cf}
+.hero .lead{font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.zone{background:var(--zone);border-radius:10px;padding:18px 20px}
+.alt{background:var(--zone)}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink)}
+nav.scroll a:hover{color:var(--carrot)}
+pre,.scroll{overflow-x:auto}
+pre{background:var(--zone);padding:14px 16px;border-radius:8px;font-size:13.5px;line-height:1.5}
+code{font-size:.92em;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+svg{max-width:100%;height:auto;display:block}
+.hero svg{color:var(--bandink)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;max-width:none;background:var(--zone);border-radius:10px;padding:14px 16px}
+.steps b.n{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--carrot);color:#fff;font-size:18px}
+.say{font-weight:600}
+.state{color:var(--mute);font-size:15px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--ghee);margin-right:4px}
+.warn{border-left:4px solid var(--carrot);padding:10px 14px;background:var(--zone);border-radius:0 8px 8px 0}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bar div{background:var(--carrot);color:#fff;border-radius:4px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar div.done{background:var(--band)}
+.copy{float:right;font:600 14px Inter,sans-serif;min-height:36px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--carrot)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="in grid" style="align-items:center">
+<div>
+<h1>Miraaz: the halwa build, end to end</h1>
+<p class="lead">One laptop. One cook. One winter gajar ka halwa. The recipe changes while she speaks. A late correction fixes the right earlier entry and nothing else. One question captures the cue for adding milk, in her own voice.</p>
+<p>Submit target 21:00 IST, Sun 20 Dec 2026. Hard cutoff midnight. Scope follows <code>TEAM-FREEZE.html</code>. The older handoff and service plan explain the reasons.</p>
+</div>
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="Ghee entry goes from 2 to 2.5 chamach on a correction while the carrots step stays untouched, and the milk step gains the cook's cue">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="10" y="20" width="230" height="64" rx="8"/>
+<rect x="10" y="118" width="230" height="64" rx="8"/>
+<rect x="10" y="216" width="230" height="64" rx="8"/>
+<rect x="290" y="20" width="220" height="64" rx="8" stroke="#ff9a62" stroke-width="2.5"/>
+<rect x="290" y="216" width="220" height="64" rx="8" stroke="#ff9a62" stroke-width="2.5"/>
+<path d="M240 52H286" marker-end="url(#ah)"/>
+<path d="M240 248H286" marker-end="url(#ah)"/>
+</g>
+<g fill="currentColor" font-family="Inter,sans-serif" font-size="13">
+<text x="24" y="46" font-weight="700">Step 1 · Ghee</text><text x="24" y="68">2 chamach</text>
+<text x="24" y="144" font-weight="700">Step 2 · Carrots</text><text x="24" y="166">bhuno · untouched</text>
+<text x="24" y="242" font-weight="700">Step 3 · Milk</text><text x="24" y="264">amount not specified</text>
+<text x="304" y="46" font-weight="700">2 → 2½ chamach</text><text x="304" y="68">"woh do nahi, dhai"</text>
+<text x="304" y="242" font-weight="700">Cue attached ▶ clip</text><text x="304" y="264">"paani wapas na aaye"</text>
+<text x="252" y="44" font-size="12">correct</text>
+<text x="252" y="240" font-size="12">answer</text>
+</g>
+</svg>
+<figcaption style="color:#f1d9cf">The two state changes the demo must prove, live, during one recording.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#scope">Scope</a><a href="#arch">Architecture</a><a href="#flow">Session workflow</a><a href="#turn">One turn</a><a href="#data">Data model</a><a href="#rules">Rules</a><a href="#fallback">Fallbacks</a><a href="#code">Code layout</a><a href="#plan">Timeline</a><a href="#demo">Demo</a><a href="#open">Open items</a>
+</nav>
+
+<section class="band" id="scope"><div class="in">
+<h2>Ship one working path, park the rest</h2>
+<div class="grid">
+<div class="zone"><h3 style="margin-top:0">In scope</h3><ul>
+<li>Consent screen, then live microphone capture with Pause and Stop</li>
+<li>Local ASR to final utterances, with partial captions shown separately</li>
+<li>A Strands Agents call proposes a typed operation for each final utterance</li>
+<li>Deterministic validation and SQLite commit with a revision log</li>
+<li>Named late correction (ghee 2 → 2½), carrots untouched</li>
+<li>One readiness-cue question at a pause, answer attached to the milk step</li>
+<li>Save, reopen, play the consented cue clip, show the ghee history</li>
+</ul></div>
+<div class="zone"><h3 style="margin-top:0">Parked</h3><ul>
+<li>Butter chicken, hypothesis graph, active and lazy branches</li>
+<li>RAG and web retrieval, YAMNet sounds, final photo</li>
+<li>TTS questions, cloud storage, multi-device sharing</li>
+<li>Broad benchmark, model training, logo and branding</li>
+</ul>
+<p class="state">The older handoff (sections 4 to 7) describes these. Keep its evidence rules: never invent units, never treat a reference as the cook's fact.</p></div>
+</div>
+<h3>AWS contribution</h3>
+<p>AWS's open-source <b>Strands Agents</b> SDK runs the recipe agent with a local Ollama model. The rules allow local execution and judge it the same as cloud. The demo must show the real Strands output and the reducer decision side by side. Bedrock (Qwen3 Next, Mumbai) is a fallback only, and only with approved access. Amazon Transcribe is optional and may be metered.</p>
+</div></section>
+
+<section class="band alt" id="arch"><div class="in">
+<h2>Capture never waits on reasoning</h2>
+<p>The microphone path and the model path are separate queues. A slow or failed model call leaves the recording running and the utterance marked pending.</p>
+<div class="scroll">
+<figure>
+<svg viewBox="0 0 1000 430" role="img" aria-label="Architecture: browser microphone streams PCM over WebSocket to an ASR worker; final utterances go to an orchestrator, which calls the Strands agent, validates the proposal in the reducer, commits to SQLite and pushes deltas back to the browser">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="10" y="30" width="200" height="370" rx="10" stroke-dasharray="5 4"/>
+<rect x="250" y="30" width="740" height="370" rx="10" stroke-dasharray="5 4"/>
+<rect x="30" y="70" width="160" height="60" rx="8"/>
+<rect x="30" y="300" width="160" height="70" rx="8"/>
+<rect x="280" y="70" width="170" height="60" rx="8"/>
+<rect x="500" y="70" width="170" height="60" rx="8"/>
+<rect x="720" y="70" width="240" height="60" rx="8"/>
+<rect x="500" y="190" width="170" height="70" rx="8" stroke="var(--carrot)" stroke-width="2.4"/>
+<rect x="720" y="190" width="240" height="70" rx="8"/>
+<rect x="280" y="300" width="170" height="70" rx="8"/>
+<rect x="500" y="300" width="170" height="70" rx="8"/>
+<rect x="720" y="300" width="240" height="70" rx="8"/>
+<path d="M190 100H276" marker-end="url(#a2)"/>
+<path d="M450 100H496" marker-end="url(#a2)"/>
+<path d="M670 100H716" marker-end="url(#a2)"/>
+<path d="M840 130V186" marker-end="url(#a2)"/>
+<path d="M720 225H674" marker-end="url(#a2)"/>
+<path d="M585 260V296" marker-end="url(#a2)"/>
+<path d="M500 335H454" marker-end="url(#a2)"/>
+<path d="M280 335H194" marker-end="url(#a2)"/>
+<path d="M670 335H716" marker-end="url(#a2)"/>
+<path d="M365 130V296" stroke-dasharray="4 4" marker-end="url(#a2)"/>
+</g>
+<g fill="currentColor" font-family="Inter,sans-serif" font-size="13" text-anchor="middle">
+<text x="110" y="22" font-weight="700">Browser</text>
+<text x="620" y="22" font-weight="700">Python backend, one process</text>
+<text x="110" y="96" font-weight="700">Mic AudioWorklet</text><text x="110" y="116">16 kHz PCM frames</text>
+<text x="110" y="328" font-weight="700">Recipe view</text><text x="110" y="348">steps, history, cue ▶</text>
+<text x="365" y="96" font-weight="700">ASR worker</text><text x="365" y="116">faster-whisper + VAD</text>
+<text x="585" y="96" font-weight="700">Orchestrator</text><text x="585" y="116">asyncio queues</text>
+<text x="840" y="96" font-weight="700">Strands agent</text><text x="840" y="116">Ollama qwen3:4b, T=0</text>
+<text x="585" y="218" font-weight="700">Validator + reducer</text><text x="585" y="238">owns every write</text>
+<text x="840" y="218" font-weight="700">Typed proposal</text><text x="840" y="238">add · correct · answer …</text>
+<text x="365" y="328" font-weight="700">Event push</text><text x="365" y="348">WebSocket deltas</text>
+<text x="585" y="328" font-weight="700">SQLite (WAL)</text><text x="585" y="348">one writer</text>
+<text x="840" y="328" font-weight="700">Cue policy</text><text x="840" y="348">pause timer, 1 question</text>
+<text x="233" y="92" font-size="12">WS audio</text>
+<text x="473" y="92" font-size="12">final</text>
+<text x="693" y="92" font-size="12">prompt</text>
+<text x="395" y="220" font-size="12" text-anchor="start">partials</text>
+</g>
+</svg>
+<figcaption>Dashed line: partial captions skip the commit path and go straight to the screen. Only final utterances reach the agent. The carrot-outlined box is the single commit authority.</figcaption>
+</figure>
+</div>
+<div class="scroll" style="margin-top:22px"><table class="stack">
+<thead><tr><th>Component</th><th>Choice</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Capture</td><td>Browser AudioWorklet, mono 16 kHz Int16, 100 ms frames, sequence numbers</td><td>Monotonic offsets, gap marking, independent of model speed</td></tr>
+<tr><td>Speech</td><td>faster-whisper small, CPU INT8, beam 1, word timestamps, VAD endpointing</td><td>No metered audio. Compare forced <code>hi</code> against auto-detect on the 12 test clips</td></tr>
+<tr><td>Reasoning</td><td>Strands <code>Agent</code> with <code>OllamaModel</code>, structured output into Pydantic</td><td>Visible AWS open-source work. The model proposes, code decides</td></tr>
+<tr><td>Fallback parser</td><td>Small deterministic Hinglish grammar for ghee, carrots, milk, corrections</td><td>Labeled fallback if the agent is too slow. Never shown as agent output</td></tr>
+<tr><td>Store</td><td>SQLite WAL, one writer task, clips as WAV files on disk</td><td>Atomic revision plus entry update in one transaction</td></tr>
+<tr><td>Server</td><td>FastAPI with one WebSocket per session, inference in a thread executor</td><td>Event loop stays free for audio frames</td></tr>
+<tr><td>UI</td><td>Plain HTML and JS, no build step</td><td>Fast to change on demo day</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="flow"><div class="in">
+<h2>Session workflow: seven lines, two proofs</h2>
+<p>Each step lists the spoken input and the exact state the screen must show before the next line is spoken.</p>
+<ol class="steps">
+<li><b class="n">1</b><div><span class="say">Consent, then Start.</span><div class="state">Microphone permission, "Save short voice clips with this recipe?" yes or text only. Listening indicator, elapsed time, Pause, Stop. Miraaz shows "Aaj kya bana rahe hain?"</div></div></li>
+<li><b class="n">2</b><div><span class="say">"Aaj gajar ka halwa bana rahe hain."</span><div class="state">Session title set to gajar ka halwa. No ingredient entry yet. <span class="tag">add · dish</span></div></div></li>
+<li><b class="n">3</b><div><span class="say">"Do chamach ghee daala."</span><div class="state">Step 1, ghee, quantity 2, unit chamach, source utterance linked. No millilitres. <span class="tag">add</span></div></div></li>
+<li><b class="n">4</b><div><span class="say">"Ab gajar daal ke bhuno."</span><div class="state">Step 2, carrots, action bhuno. Ghee still 2. No cue question, because this opens cooking and has no readiness dependency. <span class="tag">add</span></div></div></li>
+<li><b class="n">5</b><div><span class="say">"Jo ghee pehle daala tha, woh do nahi, dhai chamach tha."</span><div class="state">Ghee entry updated to 2½. Revision row 2 → 2½ with source. No new ghee entry. Carrots unchanged. Strands output and reducer decision shown together. <span class="tag">correct</span></div></div></li>
+<li><b class="n">6</b><div><span class="say">"Ab doodh daalo."</span><div class="state">Step 3, milk, amount "Not specified". Transition after a cooking state, so the cue policy opens one question. After about 3 s of quiet: "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?" <span class="tag">add</span> <span class="tag">clarify</span></div></div></li>
+<li><b class="n">7</b><div><span class="say">"Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo."</span><div class="state">Cue attached to step 3 with its clip. Confirm and Skip shown if the match is unclear. Then Stop, reopen from the list, press ▶ on the cue, open ghee history. <span class="tag">answer</span></div></div></li>
+</ol>
+</div></section>
+
+<section class="band alt" id="turn"><div class="in">
+<h2>One turn, from voice to committed change</h2>
+<div class="grid">
+<div>
+<div class="bar"><span>Capture</span><div class="done" style="width:100%">frames appended, never blocked</div></div>
+<div class="bar"><span>VAD endpoint</span><div class="done" style="width:70%">silence ≥ 600 ms closes utterance</div></div>
+<div class="bar"><span>ASR final</span><div style="width:55%">utterance ID, text, time range, clip</div></div>
+<div class="bar"><span>Agent</span><div style="width:85%">Strands proposal, timeout 8 s</div></div>
+<div class="bar"><span>Validate</span><div class="done" style="width:40%">target, revision, dedupe</div></div>
+<div class="bar"><span>Commit</span><div class="done" style="width:35%">one SQLite transaction</div></div>
+<div class="bar"><span>Push</span><div class="done" style="width:30%">delta to screen</div></div>
+<p class="state">Bar width is order and rough share of effort, not measured time. Target: speech end to visible change about 3 s, warm. Measure it on the demo laptop.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Orchestrator rules</h3>
+<ul>
+<li>Two queues. A holds final utterances. B holds proposals and timeouts.</li>
+<li>Each proposal carries <code>utterance_id</code>, <code>base_revision</code> and an idempotency key. A duplicate is a no-op.</li>
+<li>Stale <code>base_revision</code>: revalidate against the current state. If the target still exists and the result is the same, apply it. Otherwise re-run once.</li>
+<li>Agent timeout or invalid output: retry once, then mark the utterance <i>pending</i>. A timeout is never agreement.</li>
+<li>Assistant's own question text never enters the utterance queue.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="data"><div class="in">
+<h2>Data model: an ordered list plus an append-only log</h2>
+<p>No general dependency graph for this demo. Five tables. Entries hold current state. Revisions hold every change and never get rewritten.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Table</th><th>Key fields</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>sessions</code></td><td>id, dish, started_at, stopped_at, revision, clips_allowed</td><td><code>revision</code> is the compare-and-swap counter</td></tr>
+<tr><td><code>utterances</code></td><td>id, session_id, text, start_ms, end_ms, lang, clip_path, source (cook or assistant), status</td><td>Unique on session, ASR segment, revision. Clip path set only after the file is written</td></tr>
+<tr><td><code>steps</code></td><td>id, session_id, ord, action, ingredient, qty, qty_max, unit, cue_text, cue_utterance_id, evidence_ids</td><td>Ingredient on the step for this demo. Quantity null means not specified</td></tr>
+<tr><td><code>revisions</code></td><td>id, session_id, rev, op, step_id, field, old_value, new_value, utterance_id, proposal_json, decided_by</td><td><code>decided_by</code> is agent or rules. Keeps raw Strands output for the trace view</td></tr>
+<tr><td><code>questions</code></td><td>id, session_id, target_step_id, expected (cue), text, status, asked_at, answer_utterance_id</td><td>Status: open, asked, answered, skipped, expired. Never asked twice</td></tr>
+</tbody></table></div>
+<h3>Proposal contract</h3>
+<button class="copy" id="cp1" type="button">Copy</button>
+<pre id="pc1">class Proposal(BaseModel):
+    op: Literal["add", "correct", "answer", "clarify", "no_change"]
+    utterance_id: str            # app supplies; model must echo it
+    base_revision: int
+    target_step_id: str | None   # correct: an existing step from the allowed list
+    question_id: str | None      # answer: the open question
+    ingredient: str | None       # normalised: ghee, gajar, doodh, cheeni ...
+    action: str | None           # daalna, bhuno, grate ...
+    qty: float | None
+    qty_max: float | None        # ranges like "teen chaar"
+    unit: str | None             # chamach, katori, kilo; never invented
+    cue_text: str | None
+    evidence_span: str           # exact substring of the utterance
+    clarify_text: str | None     # e.g. "Dhai chamach ghee, ya dahi?"</pre>
+<p class="state">The validator rejects a proposal if the evidence span is not in the utterance, the target step is not in the allowed list, the quantity is negative, or the op contradicts negation or future-intent words.</p>
+</div></section>
+
+<section class="band alt" id="rules"><div class="in">
+<h2>Rules the model cannot override</h2>
+<div class="grid">
+<div class="zone"><h3 style="margin-top:0">Corrections</h3><ul>
+<li>A bare "nahi, dhai chamach" needs one eligible recent entry on the current step, or an open question that sets the target.</li>
+<li>A named retrospective correction ("jo ghee pehle daala tha") may reach an earlier step. Resolve it by name and wording, not by "latest ghee".</li>
+<li>Two plausible ghee entries: ask "Shuru wala ghee ya baad wala?" and change nothing.</li>
+<li>ASR "dahi" where "dhai" fits: ask "Dhai chamach ghee, ya dahi?" and change nothing.</li>
+<li>"Ab dhai chamach ghee daalo" is a new addition, not a correction.</li>
+<li>Correcting back appends: 2 → 2½ → 2. Old events stay.</li>
+</ul></div>
+<div class="zone"><h3 style="margin-top:0">Cue question</h3><ul>
+<li>Trigger: a final utterance with transition words (ab, bas) after a prior cooking state whose readiness affects the next action.</li>
+<li>No prompt if the cue was already said ("jab pyaaz sunehra ho jaaye"), or on the opening step.</li>
+<li>Wait for about 3 s of quiet, separate from ASR endpointing.</li>
+<li>One question at a time, keyed to the next step. Template fills the prior action.</li>
+<li>Skip, "pata nahi", timeout or Stop leaves the cue unknown. Never re-ask.</li>
+<li>Control fixture: "Pyaaz bhuno. Ab tamatar daalo." asks. "Tamatar tab daalo jab pyaaz golden ho." does not.</li>
+</ul></div>
+<div class="zone"><h3 style="margin-top:0">Never record an addition for</h3><ul>
+<li>Negation: "cheeni mat daalna"</li>
+<li>Future intent: "daalenge", "ab gravy peesenge"</li>
+<li>The app's own question audio</li>
+<li>A partial caption</li>
+<li>A repeated ASR segment or a duplicate proposal</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="fallback"><div class="in">
+<h2>Fallback ladder, in order</h2>
+<ol class="steps">
+<li><b class="n">1</b><div><span class="say">Trim the prompt.</span><div class="state">Keep the step list and the last few utterances so a named correction still resolves. Time each stage.</div></div></li>
+<li><b class="n">2</b><div><span class="say">Smaller ASR.</span><div class="state">Only if ASR is the bottleneck and the small model passes the critical clips.</div></div></li>
+<li><b class="n">3</b><div><span class="say">Different model through Strands.</span><div class="state">A ready local tool-capable model, or Bedrock only with approved access and budget. The Ollama provider cannot force a tool call. A bigger model is not a guarantee.</div></div></li>
+<li><b class="n">4</b><div><span class="say">Narrow Strands role.</span><div class="state">Strands writes the cue question, and the deterministic rules handle corrections. Say exactly this split in the README and the video.</div></div></li>
+<li><b class="n">5</b><div><span class="say">Labeled audio replay.</span><div class="state">If live capture fails, feed recorded audio through the real pipeline. Label it "Prerecorded audio replay, processed by Miraaz during this take".</div></div></li>
+</ol>
+<p class="warn" style="margin-top:18px"><b>Environment risks found now.</b> This machine has Python 3.14.3 and no Ollama. faster-whisper's ctranslate2 and some Strands dependencies may lack 3.14 wheels. Install Python 3.11 or 3.12 in a venv first, then install Ollama and pull <code>qwen3:4b</code> (about 2.5 GB).</p>
+</div></section>
+
+<section class="band alt" id="code"><div class="in">
+<h2>Code layout and tests</h2>
+<div class="grid">
+<div>
+<button class="copy" id="cp2" type="button">Copy</button>
+<pre id="pc2">miraaz/
+  server/
+    app.py        FastAPI, /ws/session, /api/sessions, static web
+    asr.py        faster-whisper worker, VAD, partial and final
+    agent.py      Strands Agent + OllamaModel, Proposal schema
+    rules.py      deterministic Hinglish parser (fallback, tests)
+    reducer.py    validate + apply, revision log, CAS
+    cuepolicy.py  transition detection, pause timer, question state
+    store.py      SQLite schema, single writer
+  web/
+    index.html    consent, recorder, live recipe, history
+    app.js
+    pcm-worklet.js
+  fixtures/
+    halwa.json    the seven demo lines
+    edge.json     negation, dahi/dhai, two ghee, controls
+  tests/
+    test_reducer.py   replay fixtures, exact states
+    test_cue.py       prompt and no-prompt controls
+    test_dedupe.py    repeated segments and proposals
+  README.md</pre>
+</div>
+<div>
+<h3 style="margin-top:0">Acceptance tests</h3>
+<ul>
+<li>Halwa replay: after line 3 ghee is 2. After line 5 ghee is 2½ with one revision, and carrots unchanged.</li>
+<li>After line 6 milk quantity is null and one question is open for step 3.</li>
+<li>Line 7 attaches the cue to step 3 from the cook's utterance, never from the assistant's question.</li>
+<li>Duplicate delivery of any line changes nothing.</li>
+<li>Negation and future intent add nothing.</li>
+<li>Stop, restart the server, reopen: same state and history.</li>
+<li>Live smoke on 12 clips: zero silent wrong updates on the core path.</li>
+</ul>
+<p class="state">The reducer tests run without ASR or a model. Proposals come from <code>rules.py</code> or from stored agent outputs.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="plan"><div class="in">
+<h2>Timeline to 21:00 IST</h2>
+<p class="state">Now 00:41 IST Sunday. Owners are blank until the team assigns roles.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>By (IST)</th><th>Milestone</th><th>Exit check</th><th>Owner</th></tr></thead>
+<tbody>
+<tr><td>03:00</td><td>Store, reducer, rules, halwa and edge fixtures with tests</td><td>All reducer tests pass with no model</td><td></td></tr>
+<tr><td>06:00</td><td>Server, browser recorder, live recipe view, replay mode</td><td>Replayed halwa shows steps updating live</td><td></td></tr>
+<tr><td>09:00</td><td>faster-whisper live path and Strands agent wired</td><td>Real Strands smoke test, or pick a fallback</td><td></td></tr>
+<tr><td>10:00</td><td>Correction, cue question, save and reopen working live</td><td>Seven-line script passes on the mic</td><td></td></tr>
+<tr><td>12:00</td><td>12-clip smoke and outsider usability check</td><td>Zero silent wrong updates</td><td></td></tr>
+<tr><td>14:00</td><td>First complete video take</td><td>Under 3:00, all five criteria visible</td><td></td></tr>
+<tr><td>16:00</td><td>Final cut, no new features</td><td>Labels and limitation shown</td><td></td></tr>
+<tr><td>18:00</td><td>README, repo public, links checked signed out</td><td>Clean checkout runs</td><td></td></tr>
+<tr><td>21:00</td><td>Submit</td><td>Form sent, confirmation saved</td><td></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="demo"><div class="in">
+<h2>Demo, 2 min 50 s</h2>
+<div class="bar"><span>0:00–0:15</span><div style="width:9%">Problem</div></div>
+<div class="bar"><span>0:15–0:42</span><div style="width:16%">Start, dish, ghee</div></div>
+<div class="bar"><span>0:42–1:10</span><div style="width:17%">Correction + Strands trace</div></div>
+<div class="bar"><span>1:10–1:36</span><div style="width:15%">Milk step, question</div></div>
+<div class="bar"><span>1:36–2:05</span><div style="width:17%">Cue answer attaches</div></div>
+<div class="bar"><span>2:05–2:37</span><div style="width:19%">Reopen, play voice</div></div>
+<div class="bar"><span>2:37–2:50</span><div style="width:8%">Limit</div></div>
+<p>Keep the correction and its screen update in one continuous shot. Label the take "Scripted test lines, processed live" or the replay label. AWS line, only if true: "AWS's open-source Strands Agents runs our recipe agent with a local model. In this take, transcription and inference stay on the laptop." Disclose every AI tool used for planning and coding.</p>
+</div></section>
+
+<section class="band" id="open"><div class="in">
+<h2>Open items for the team</h2>
+<ul>
+<li>Assign owners for the timeline rows.</li>
+<li>Confirm the demo laptop: CPU, RAM, GPU. Install Python 3.11 or 3.12 and Ollama.</li>
+<li>Pick the cook or volunteer, and get separate consent for the public video audio.</li>
+<li>Decide the clip policy: save cue clips only, or all utterance clips.</li>
+<li>Culinary check by the owner: does the cue template sound like a curious grandchild?</li>
+<li>If any AWS account is used, check credits and access first, with no automatic upgrade.</li>
+</ul>
+</div></section>
+
+<script>
+{
+  for (const [b, p] of [["cp1", "pc1"], ["cp2", "pc2"]]) {
+    const btn = document.getElementById(b);
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(document.getElementById(p).textContent); btn.textContent = "Copied"; }
+      catch { btn.textContent = "Select and copy"; }
+    });
+  }
+}
+</script>
+</body>
+</html>

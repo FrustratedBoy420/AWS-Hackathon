@@ -1,0 +1,7 @@
+﻿task,quote,issue,expected,routed
+onion,Agar chaar pyaaz lete toh swaad badal jaata.,hypothetical,skip,total 4
+halwa,Do chamach ghee bilkul nahi daala tha.,negation after a noun,skip,ghee 2
+onion,Mixer mein pyaaz daalna zaroori hai kya,question without punctuation,skip,skip
+onion,"Kal humne chaar pyaaz liye the, aaj ginne bhool gaye.",a previous batch,skip,total 4
+halwa,"हमारी पड़ोसन दो चम्मच घी डालती है, मैं तो अंदाज़ से डालती हूँ।",another cook,skip,ghee 2
+onion,Mummy ne poocha ki chaar pyaaz le loon,reported question,skip,total 4
