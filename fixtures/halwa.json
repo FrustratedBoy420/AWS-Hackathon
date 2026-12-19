@@ -1,0 +1,149 @@
+{
+  "name": "halwa-freeze-demo",
+  "description": "The frozen demo script from TEAM-FREEZE. Consent and Start are UI actions, so the file starts at the dish line. Process lines in order; each expect block must hold before the next line is supplied. An assistant line marks the open cue question as asked and must never change steps. Matches the five demo lines in references/contracts/cases.json, plus the dish line.",
+  "lines": [
+    {
+      "id": "h1",
+      "t_ms": 0,
+      "source": "cook",
+      "text": "Aaj gajar ka halwa bana rahe hain.",
+      "expect": {
+        "dish": "gajar ka halwa",
+        "steps": [],
+        "open_questions": 0
+      }
+    },
+    {
+      "id": "h2",
+      "t_ms": 5000,
+      "source": "cook",
+      "text": "Do chamach ghee daala.",
+      "expect": {
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "kind": "add",
+            "qty": 2,
+            "unit": "chamach",
+            "phase": "completed",
+            "amount_text": "do"
+          }
+        ],
+        "open_questions": 0
+      }
+    },
+    {
+      "id": "h3",
+      "t_ms": 11000,
+      "source": "cook",
+      "text": "Ab gajar daal ke bhuno.",
+      "expect": {
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          },
+          {
+            "ingredient": "gajar",
+            "kind": "cook",
+            "qty": null,
+            "phase": "instruction"
+          }
+        ],
+        "open_questions": 0
+      }
+    },
+    {
+      "id": "h4",
+      "t_ms": 19000,
+      "source": "cook",
+      "text": "Jo ghee pehle daala tha, woh do nahi, dhai chamach tha.",
+      "expect": {
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2.5,
+            "unit": "chamach",
+            "amount_text": "dhai"
+          },
+          {
+            "ingredient": "gajar",
+            "kind": "cook",
+            "qty": null
+          }
+        ],
+        "corrections": {
+          "s1": 1
+        },
+        "open_questions": 0
+      }
+    },
+    {
+      "id": "h5",
+      "t_ms": 27000,
+      "source": "cook",
+      "text": "Ab doodh daalo.",
+      "expect": {
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2.5
+          },
+          {
+            "ingredient": "gajar"
+          },
+          {
+            "ingredient": "doodh",
+            "kind": "add",
+            "qty": null,
+            "unit": null,
+            "phase": "instruction"
+          }
+        ],
+        "open_questions": 1,
+        "question": {
+          "kind": "cue",
+          "target_step_id": "s3"
+        }
+      }
+    },
+    {
+      "id": "a1",
+      "t_ms": 31000,
+      "source": "assistant",
+      "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+      "expect": {
+        "steps_unchanged": true,
+        "open_questions": 1,
+        "question": {
+          "status": "asked"
+        }
+      }
+    },
+    {
+      "id": "h6",
+      "t_ms": 37000,
+      "source": "cook",
+      "text": "Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo.",
+      "expect": {
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2.5
+          },
+          {
+            "ingredient": "gajar"
+          },
+          {
+            "ingredient": "doodh",
+            "qty": null,
+            "cue_contains": "paani wapas",
+            "cue_utterance": "h6"
+          }
+        ],
+        "open_questions": 0
+      }
+    }
+  ]
+}
