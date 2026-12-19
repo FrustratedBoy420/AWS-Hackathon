@@ -10,11 +10,17 @@ from tests.harness import Driver, check, load, state_from
 
 PITFALLS = load("pitfalls.json")
 
-# Known failures: the expected state follows AGENTS.md and the owner contract, the code does not yet.
+# Known failures: expected state follows AGENTS.md and the owner contract; code does not yet.
 # strict=True turns an unexpected pass into a failure, so remove an id once it is fixed.
 KNOWN_FAILURES: dict[str, str] = {
-    "pit_question_no_punct": "rules read a question without '?' as an add instruction (rule 5: no addition from a question)",
-    "pit_duplicate_segment": "an identical final segment is added twice; no duplicate guard in rules or reducer (rule 5)",
+    "pit_question_no_punct": (
+        "rules read a question without '?' as an add instruction "
+        "(rule 5: no addition from a question)"
+    ),
+    "pit_duplicate_segment": (
+        "an identical final segment is added twice; "
+        "no duplicate guard in rules or reducer (rule 5)"
+    ),
 }
 
 
