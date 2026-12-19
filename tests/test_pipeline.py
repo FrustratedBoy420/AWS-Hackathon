@@ -136,3 +136,37 @@ def test_fragment_is_held_then_joined() -> None:
     assert asyncio.run(go()) == "fragment"
     state, history = p.load("f")
     assert state.steps[0].qty == 2.5 and state.steps[0].evidence_ids == ["u1", "u3", "u2"]
+
+
+def test_repeated_amount_asks_then_resolves() -> None:
+    p = RealPipeline(Store(":memory:"))
+
+    async def go(reply: str) -> SessionState:
+        sid = f"r-{reply}"
+        await p.start(sid, False)
+        await p.handle_final(utt(sid, f"{sid}1", "Do chamach ghee daala."))
+        await p.handle_final(utt(sid, f"{sid}2", "Do chamach ghee daala.", 3000))
+        mid, _ = p.load(sid)
+        assert len(mid.steps) == 1 and mid.questions[-1].kind == "clarify"
+        await p.handle_final(utt(sid, f"{sid}3", reply, 6000))
+        return p.load(sid)[0]
+
+    again = asyncio.run(go("Haan, phir se daala."))
+    assert len(again.steps) == 2 and again.questions[-1].status == "answered"
+    same = asyncio.run(go("Nahi, wahi tha."))
+    assert len(same.steps) == 1 and same.questions[-1].status == "answered"
+
+
+def test_repeated_amount_confirm_adds() -> None:
+    p = RealPipeline(Store(":memory:"))
+
+    async def go() -> SessionState:
+        await p.start("c", False)
+        await p.handle_final(utt("c", "u1", "Do chamach ghee daala."))
+        await p.handle_final(utt("c", "u2", "Do chamach ghee daala.", 3000))
+        qid = p.load("c")[0].questions[-1].id
+        await p.confirm("c", qid, True)
+        return p.load("c")[0]
+
+    st = asyncio.run(go())
+    assert len(st.steps) == 2 and st.steps[1].evidence_ids[0] == "u2"
