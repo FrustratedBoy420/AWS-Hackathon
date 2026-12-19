@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miraaz</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Miraaz</h1>
+  <nav aria-label="Main">
+    <button type="button" id="nav-new">Nayi recipe</button>
+    <button type="button" id="nav-list">Recipes</button>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+
+<section id="screen-consent" aria-labelledby="h-consent">
+  <h2 id="h-consent">Shuru karein</h2>
+  <p>Aap bolein, Miraaz recipe likhta hai. / You talk, Miraaz writes the recipe.</p>
+  <fieldset>
+    <legend>Voice clips / Awaaz ki clip</legend>
+    <label class="opt"><input type="radio" name="clips" value="yes"> Haan, clips save karo (cue ki awaaz sunne ke liye)</label>
+    <label class="opt"><input type="radio" name="clips" value="no" checked> Nahi, sirf text</label>
+  </fieldset>
+  <fieldset>
+    <legend>Mode</legend>
+    <label class="opt"><input type="radio" name="mode" value="live"> Live mic</label>
+    <label class="opt"><input type="radio" name="mode" value="replay"> Sample replay</label>
+    <label class="opt"><input type="radio" name="mode" value="typed" checked> Type lines</label>
+  </fieldset>
+  <p id="consent-error" class="err" role="alert" hidden></p>
+  <button type="button" id="btn-start" class="primary">Start / Shuru</button>
+</section>
+
+<section id="screen-record" aria-labelledby="h-rec" hidden>
+  <h2 id="h-rec">Recording</h2>
+  <p id="replay-label" class="badge" hidden>Sample lines replayed, processed by Miraaz now</p>
+  <p class="status"><strong id="listen-state" role="status" aria-live="polite">Not started</strong> <span id="elapsed">0:00</span></p>
+  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+  <p id="mic-error" class="err" role="alert" hidden></p>
+  <div class="row">
+    <button type="button" id="btn-pause">Pause / Ruko</button>
+    <button type="button" id="btn-stop" class="danger">Stop / Khatam</button>
+  </div>
+  <p id="caption" class="caption" aria-live="polite"></p>
+  <form id="typed-form" hidden>
+    <label for="typed-text">Ek line likhein / Type a line</label>
+    <div class="row">
+      <input id="typed-text" type="text" autocomplete="off" maxlength="1000">
+      <button type="submit">Bhejo / Send</button>
+    </div>
+  </form>
+  <div id="question" class="card q" hidden aria-live="polite">
+    <p id="question-text"></p>
+    <div class="row">
+      <button type="button" id="q-confirm" class="primary">Confirm / Haan</button>
+      <button type="button" id="q-skip">Skip / Chhodo</button>
+    </div>
+  </div>
+  <h3>Recipe</h3>
+  <div id="live-card" class="card"></div>
+  <details id="trace-box">
+    <summary>How Miraaz decided</summary>
+    <ol id="trace-list"></ol>
+  </details>
+</section>
+
+<section id="screen-list" aria-labelledby="h-list" hidden>
+  <h2 id="h-list">Recipes</h2>
+  <ul id="recipes" class="plain"></ul>
+  <p id="list-empty" hidden>Abhi koi recipe nahi. / No recipes yet.</p>
+</section>
+
+<section id="screen-view" aria-labelledby="h-view" hidden>
+  <h2 id="h-view">Recipe</h2>
+  <p id="view-error" class="err" role="alert" hidden></p>
+  <div id="view-card" class="card"></div>
+  <button type="button" id="view-back">Wapas / Back</button>
+</section>
+
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
