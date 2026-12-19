@@ -1,0 +1,280 @@
+# Phase 1 final report · T11 Screens and copy (Sachi)
+
+Date: 20 Dec 2026 · Branch: `sachi/my-tasks` · Base: `main` at `d15efff` (`main` has since moved on; PR #5 is merged)
+**Not merged into `main`; Mridul merges. Phase 2 has not started.**
+
+**Update after Sachi's review:** two open items were worked on after the first version of this report: the Hindi/Devanagari gap (§ 1.3) and checking motion visually with it switched on (§ 4.6). Sections 2, 6, 7, 8 and 9 are updated to match.
+
+Decisions needed before any further implementation are in `docs/sachi/phase-1-decisions.md`.
+
+This report closes Phase 1. The detailed working log (review findings, model use, flags F20–F26 from PR #5, each redesign pass) stays in `docs/sachi/phase-1-t11-report.md`. Every result below comes from a fresh run of all checks made just before this report was written.
+
+---
+
+## 1. Work completed
+
+### 1.1 Phase 1 tasks (plan § 4, T11)
+
+| Task | Result |
+|---|---|
+| Screen-state spec | `docs/design/screens.md`: 5 screens (Home, Consent, Recording, Question card, Recipe), every state, element IDs, `data-state` values, the S0–S9 walkthrough of the repo's 7-line demo, edge and error states, accessibility mapped to the `AGENTS.md` gate, handoff to T04/T10, design defaults D-S1–D-S7, open questions |
+| Copy list | `docs/design/copy.md`: every visible string by key, in Hinglish and English (86 original keys, plus 13 proposed rows for the redesign), copy rules, unit display rules, screen-reader texts, open copy questions Q-C1–Q-C5 |
+| Static clickable mock | `web/mock/`: all screens, 27 states, deep links `index.html#state=<name>`, a testing panel to jump to any state. Runs from `file://` with no server, install or network |
+| Review and fixes | Lead review of the spec and an independent accessibility review: 12 findings (plus 3 from screenshots and the validator), all fixed. Examples: two live regions only, delete-dialog bug, focus after Skip/Confirm/Stop, sticky bar covering focus |
+| Phase 0 defaults applied | Repo's 7-line demo; mock in `web/mock/`; consent "Save voice clips: yes / text only" with neither preselected |
+
+### 1.2 UI redesign passes (at Sachi's request)
+
+| Pass | What changed |
+|---|---|
+| 1. Visual pass | Maroon/carrot/ghee palette, serif display type, cards, icons, timeline, sticky control bar |
+| 2. v3 "premium" pass | Grouped, visually secondary testing panel; better buttons and cards; S0–S9 consistent; container-query layouts |
+| 3. v4 immersive redesign | Language choice (one language at a time), sidebar navigation, "Ghee & Ember" palette with depth, 3D-style cards and motion, every screen redesigned (§ 3) |
+| 4. Fix: "S0–S9 removed" | A state-by-state comparison found all product content present, but on laptops the testing panel had become a closed tab on the right edge. It now opens by default and says "S0–S9 walkthrough and all 27 states" |
+| 5. Testing panel docked in the sidebar | The testing panel moved from the right into the left sidebar as a grey "Testing only" card; Current state and Previous/Next stay pinned while scrolling |
+
+### 1.3 Follow-up: Hindi (Devanagari) gap analysis and draft copy
+
+**Finding.** The "हिंदी" mode shows Hinglish in Roman script, not Devanagari. Every text shown in हिंदी mode was collected across all 27 states, the question outcomes and the playing state:
+
+| Group | Count | Shown today in हिंदी mode |
+|---|---|---|
+| Interface copy that has a Hinglish version | 69 strings | Hinglish, Roman script |
+| Product copy with **no Hindi version at all** | 41 strings (21 on screen, 20 announcements seen) | English |
+| Screen-reader announcements | 22 message types | Always English |
+| The cook's own words (dish, ingredients, 7 spoken lines) | 15 strings | Roman script, as recognised |
+| Testing controls | 74 strings | English, by design (not product) |
+| Already in Devanagari | 2 ("हिंदी", "अ") | — |
+
+**Prepared.** `docs/design/copy-hi-devanagari.md` (new, draft). It contains:
+- a Devanagari version of every product string, keyed to `copy.md`, beside the current Hinglish and the unchanged English;
+- the gap analysis and the writing rules used;
+- the cook's spoken lines as reference-only transliteration;
+- 6 decisions for Mridul (D1–D6) and the steps to wire it in later.
+
+**Gaps found in the existing Hinglish** (flagged, not edited):
+- `consent.retention`: the Hinglish leaves out "It is not encrypted automatically", a privacy fact. The Devanagari draft includes it (linked to Q-C4).
+- `consent.clips_yes`: the Hinglish drops "so family can hear your own words". An optional fuller Devanagari form is given.
+- `rec.pause` / `rec.resume` use the informal "Roko" / "Phir se suno"; the draft uses polite forms. Mridul to choose.
+
+**Not done, on purpose.** The Devanagari is **not wired into the mock**. That needs:
+- Mridul's decision (Q-C1);
+- a check by a native Hindi reader;
+- a change to `mock.js`, which holds the status lines, questions and all announcements, and must stay unchanged in Phase 1.
+
+English and Hinglish copy were not changed; `copy.md` only gained a one-line pointer under Q-C1.
+
+### 1.4 Follow-up: motion checked visually, with motion on
+
+All earlier tests ran with reduced motion forced. This time headless Edge was driven in real time over the DevTools protocol with motion **on**, to sample animations mid-flight, hover and press with a simulated mouse, resize live, and capture frame sequences. **31/31 checks pass** (§ 4.6). No defect was found and **no code was changed**.
+
+---
+
+## 2. Files created and modified
+
+All files are **new and untracked**. `git status` shows 0 changes to tracked files. No teammate file was touched: `TEAM.md`, `web/index.html`, `web/app.js` and `server/` have no difference from `origin/main` (as last fetched).
+
+| Path | Purpose | Size |
+|---|---|---|
+| `docs/SACHI-IMPLEMENTATION-PLAN.md` | Sachi's plan for T11, T14, T15, T18 (T17 on hold): phases, model allocation, status | 320 lines |
+| `docs/sachi/phase-0-alignment.md` | Phase 0: ownership check, open questions to the team, defaults used while answers are pending | 109 lines |
+| `docs/sachi/phase-1-t11-report.md` | Detailed Phase 1 working log: checks, review findings, model use, flags F20–F26, each redesign pass | 165 lines |
+| `docs/sachi/phase-1-final-report.md` | This report | — |
+| `docs/design/screens.md` | Screen-state spec (T11 deliverable). § 8b covers the language mode, sidebar and testing card | 308 lines |
+| `docs/design/copy.md` | Copy list (T11 deliverable). Includes the proposed keys for the redesign; the Recipe table's column order was fixed to "Hinglish \| English" like the others; Q-C1 now points to the Devanagari draft (English and Hinglish text unchanged) | 195 lines |
+| `docs/design/copy-hi-devanagari.md` | **New (follow-up).** Draft Devanagari copy for every product string, keyed to `copy.md`; gap analysis; decisions D1–D6 for Mridul. Not wired into the mock | 221 lines |
+| `web/mock/index.html` | Mock markup: sidebar, testing card, 4 screens + question card, two live regions | 315 lines |
+| `web/mock/mock.css` | Visual system: colour tokens (light and dark), layout, motion behind `prefers-reduced-motion` | 650 lines |
+| `web/mock/mock.js` | State machine: 27 states, interactions, deep links, announcements. **Unchanged since the dialog fix in the first build** | 271 lines |
+| `web/mock/ui.js` | Presentation only: language choice, sidebar collapse and mobile drawer, active nav item, testing card behaviour, tilt. Never changes mock states itself | 137 lines |
+| `web/mock/README.md` | How to open and use the mock, what it is and is not | 40 lines |
+
+Test harnesses (`behaviour.html`, `ui-test.html`, `audit5.html`, `compare.html`, `harvest.html`, `motion/motion.mjs`, `audit-motion.html`) and screenshots are kept locally, **not in the repo**. The follow-up changed **no file in `web/mock/`**.
+
+---
+
+## 3. UI/UX improvements
+
+| Area | What was built |
+|---|---|
+| **Language selection** | Two cards on the welcome screen (English, हिंदी) and a switch under Settings in the sidebar. All four stay in sync (`aria-pressed`), the choice is remembered, and only one language shows at a time. Text that exists in one language only always shows. Default: हिंदी (D-S7). **हिंदी shows the approved Hinglish copy in Roman script**, and the card says so ("Roman lipi mein (Hinglish)") |
+| **Sidebar** | Deep maroon, logo and brand, Home, Record a recipe (highlighted), Saved recipes, Recipe, Settings (language only). The active item follows the visible screen (`aria-current`). Collapses to an icon rail on laptops; becomes a menu drawer on phones (backdrop, Escape, page behind made `inert`, focus returns to the menu button). Moves only between existing screens: no new product features |
+| **Testing controls** | Grey, off-brand card docked at the bottom of the sidebar, labelled "Testing only" and "Mock state controls (design mock only, not part of the product)", with its own landmark. S0–S9 walkthrough plus every edge state in groups. Current state and Previous/Next stay pinned while scrolling. Collapsed rail: one icon that expands the sidebar. Phones: inside the drawer; a state jump closes it |
+| **3D effects** | Layered cards with soft depth shadows; a 3D halwa bowl illustration; cards tilt slightly towards the pointer with a light glare (mouse only, never with reduced motion) |
+| **Animations** | Screen entrance; staggered rise of cards; pop-in of new recipe steps and tags; gold glow on the corrected quantity; breathing mic with ripples and an animated waveform while listening; button sheen, hover lift and press; slowly drifting background with floating ingredient drawings. All inside `prefers-reduced-motion: no-preference`. The looping animations move only transform and opacity, except the bowl's steam lines (a small SVG repaint); the one-off gold glow animates a shadow. Checked with motion on in § 4.6 |
+| **Colours** | "Ghee & Ember": deep maroon, warm cream, carrot orange, ghee gold, with gradients and highlights. Every text/background pair was computed for WCAG AA before building, then measured in the browser (§ 4) |
+| **Screens** | Welcome hero with language cards; consent as a floating decision card; maroon voice panel; ingredient tiles with numbered badges; question card with a carrot-gold rule; recipe hero, ingredient tiles, numbered method timeline, "How to tell it's ready" callout, changes timeline, "Still unknown" card |
+| **Responsiveness** | Layouts respond to the width of the content area (container queries), so they adapt when the sidebar collapses. Works from 360 px with no sideways scroll; dock is not sticky on screens under 480 px high |
+| **Themes** | Light and dark follow the system setting; both have their own verified palette |
+
+---
+
+## 4. Testing results (fresh run, headless Microsoft Edge)
+
+### 4.1 Static checks
+
+| Check | Result |
+|---|---|
+| `npx --yes html-validate web/mock/index.html` | **0 problems** |
+| `node --check` on `mock.js` and `ui.js` | **OK** |
+| External loads (`http`, `url(`, `@import`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `getUserMedia`) | **None** |
+| Live regions | **Exactly 2** (`#live-region` polite, `#live-alert`) |
+
+### 4.2 Behaviour checks: 26/26 pass
+
+Delete dialog (opens, default focus on "Keep it", Yes deletes, Keep after an earlier Yes keeps, Escape keeps, focus returns to Delete); consent (Start disabled until a choice, hint shown and hidden); question (shown at S7, Skip focus, Confirm focus, cue tag); S6 ghee 2½ with carrots unchanged; Stop (stopping state, focus, recipe shown); incomplete recipe shows "Needs confirmation"; exactly two live regions; deep-link format; no sideways scroll at 360 px.
+
+### 4.3 UI checks: 41/41 pass
+
+| Group | Checks |
+|---|---|
+| Language (8) | Default हिंदी; Hinglish shown and English hidden; single-language legend; switch to English; English shown and Hinglish hidden; all 4 language buttons in sync; single-language text never hidden; sidebar switch back |
+| Sidebar navigation (6) | Home active on S0; Recipe opens S9; Recipe becomes active; focus moves to the recipe heading; Record opens consent; Saved recipes goes Home |
+| Collapse (5) | Sidebar narrows (296 → 88 px); `aria-expanded` false; nav keeps accessible text; expands again; drawer buttons hidden on laptop |
+| Testing card (9) | Inside the sidebar; open by default; within the sidebar width; no overlay on the right; S0–S9 all present; S5 button works; Next state works; list hidden when collapsed; card icon expands the sidebar |
+| Mobile drawer (13) | Sidebar hidden; menu button visible; drawer opens; focus moves into it; page behind inert; `aria-expanded` true; Escape closes; focus back on menu; inert removed; nav closes drawer and opens recipe; testing S7 closes drawer and shows S7; focus never left in the hidden drawer; no sideways scroll |
+
+### 4.4 Accessibility and contrast audit
+
+Every visible text node in 19 states measured against its real composited background, plus every control's size. Testing card included at 1280 px (at 360 px it is inside the closed drawer). These runs used reduced motion for stable readings; two more runs with motion **on**, taken after the animations settle, are in § 4.6.
+
+| Run | Text nodes | Lowest contrast | Contrast failures | Controls < 44 × 44 px | `scrollWidth` |
+|---|---|---|---|---|---|
+| 360 px · हिंदी · light | 472 | 5.27:1 | **0** | **0** | 345 |
+| 360 px · English · light | 474 | 5.27:1 | **0** | **0** | 345 |
+| 360 px · हिंदी · dark | 472 | 6.95:1 | **0** | **0** | 345 |
+| 360 px · English · dark | 474 | 6.95:1 | **0** | **0** | 345 |
+| 1280 px · हिंदी · light | 1,555 | 5.27:1 | **0** | **0** | 1265 |
+| 1280 px · English · light | 1,557 | 5.27:1 | **0** | **0** | 1265 |
+| 1280 px · हिंदी · dark | 1,555 | 6.95:1 | **0** | **0** | 1265 |
+| 1280 px · English · dark | 1,557 | 6.95:1 | **0** | **0** | 1265 |
+
+AA needs 4.5:1 for body text. Other gate items in place: visible 3 px focus ring (and a light ring on dark surfaces), state always in words (not colour alone), labels on all controls, `lang="hi-Latn"` on Hinglish text, skip link, `scroll-padding-bottom` so the dock never hides focus.
+
+### 4.5 Mobile checks
+
+No sideways scroll at 360 px in any state, language or theme; 0 small targets on mobile; drawer behaviour covered by 13 UI checks (§ 4.3); screenshots at 360 px in light and dark (§ 6). With motion on, there is also no sideways scroll while the entrance and floating items animate (§ 4.6).
+
+### 4.6 Motion checks with motion ON (follow-up): 31/31 pass
+
+Method: headless Edge driven in real time over the DevTools protocol (`motion/motion.mjs`), `prefers-reduced-motion: no-preference`, simulated mouse for hover and press, live viewport resizing, frames captured mid-animation. No virtual time, so animations ran at real speed.
+
+| Area | What was checked | Measured result |
+|---|---|---|
+| Entrance (Home) | Content starts hidden and rises in; fully visible when done; nothing left semi-transparent | Opacity 0 at 40 ms → 1 by 1.8 s for heading, language cards, button, bowl, saved row; 0 elements below opacity 1 after settling |
+| Ambient motion | Drift, float, bob, steam running; what each animates | All 4 running; 12 looping animations on Home. 11 animate only transform/opacity; the steam lines animate `stroke-dashoffset` (a small SVG repaint) |
+| Primary button | Hover lift, sheen, press feedback | Lifts 2 px; sheen sweeps across; press scales to 0.98 |
+| Language card | Tilt towards the pointer, glare, return to flat | Tilts (rotateX 1.5°, rotateY 2.45°); glare opacity 1; flat again after the pointer leaves |
+| Sidebar item | Hover background, icon nudge | Background highlights; icon moves 2 px and scales 1.06 |
+| Consent option | Hover lift/tilt | Transform changes on hover |
+| Screen transition | Home → Consent fades and slides; ends clean | Opacity 0.25 and 10 px offset at 30 ms → opacity 1, no transform at 900 ms |
+| Listening | Waveform moves; mic breathes and ripples | Bar heights differ frame to frame; 20 bar animations, breathing and 2 ripples running |
+| Paused | Motion stops | 0 bar animations; dot becomes a still ring |
+| Correction (S6) | "Corrected" tag pops in; quantity glows and settles | Tag opacity 0 → 1; gold glow 0.83 → 0.56 → 0.22 → none |
+| Sidebar collapse | Width animates | 296 → 218 → 111 → 89 → 88 px |
+| Live resize (recipe) | 1366 → 1024 → 820 → 600 → 360 px | No sideways scroll at any width; two columns → one; sidebar becomes a drawer below 900 px |
+| Mobile drawer | Slides in from the left | left −196 → −26 → −2 → 0 px |
+| Frame rate | Busiest screen (listening) | 60 fps in headless software rendering (not a real-device figure) |
+| Reduced motion | Everything still when the user asks for it | 0 animations, 0 s transitions, no tilt |
+| Contrast with motion on | Audit after animations settle (1.6 s per state) | 0 failures, 0 small targets at 360 px (हिंदी) and 1280 px (English); lowest 5.27:1 |
+
+**Observations (no change made):**
+- On Home, the staggered entrance takes about 1 s before everything is in place, and every screen change replays it. That is fine for a demo; for heavy daily use it could be shortened (for example to 0.4 s). That is a design choice for Sachi.
+- Tilt and hover effects only apply with a mouse; touch phones get the press feedback and transitions, not tilt. This is intended.
+
+---
+
+## 5. Functionality preservation
+
+| Item | Evidence | Status |
+|---|---|---|
+| `mock.js` | SHA-256 `d809f68c66ad7bd03ff84c155075ae56fd19f1c2ec25ca30cfdc93a5dd3acac4`, same as before all redesign passes | **Byte-identical** |
+| Original element IDs and attributes (`id`, `data-state`, `data-go`, `data-mode`, `role`, `aria-*`, `lang`, `name`, `value`, `type`, `tabindex`) | Compared with the fingerprint taken before the redesigns | **265/265 present.** The only reorder is the testing block moving into the sidebar; its 61 attributes and the other 204 each keep their original order |
+| State names | `data-go` values | **All 27 present and reachable**: S0–S9, home-empty, home-delete, consent-denied, rec-paused, rec-catching-up, rec-agent-pending, rec-gap, rec-mic-lost, rec-stopping, rec-stop-incomplete, q-confirm, q-ambiguous-target, q-ambiguous-dahi, recipe-clips, recipe-text-only, recipe-unavailable, recipe-incomplete |
+| Visible copy | Words of the original mock | **721/721 present** |
+| Screen content per state | Old mock vs current, all 27 states, both languages | **Nothing missing.** Intended differences only: the "·" and "/" that joined Hinglish and English (one language shows now), and some English-only lines that now also have Hinglish |
+| Interactions | 26 behaviour checks | **All pass** |
+| Deep links | `index.html#state=<name>` | **Unchanged** |
+
+---
+
+## 6. Screenshots
+
+Screenshots are kept locally on Sachi's laptop in a temporary folder, **not in git**. File names are listed for reference and can be shared on request.
+
+**Current layout (testing card docked in the sidebar):** `shots2/` (local)
+- `A1-home-sidebar-top.png`: welcome screen in हिंदी, sidebar, Settings, testing card
+- `A2-listening-card-scrolled.png`: S5 listening, sidebar scrolled, pinned Current and Previous/Next
+- `A3-recipe-tall.png`: S9 recipe, full height
+- `A4-collapsed-rail.png`: S7 question with the collapsed sidebar and testing icon
+- `A5-dark-scrolled.png`: S6 in dark theme, हिंदी
+- `A6-mobile.png`: phone: page, menu drawer, drawer scrolled to the testing card
+
+**v4 product screens, taken before the testing panel was docked** (screens are current; the testing panel appears on the right or as a top strip, and the sidebar is 24 px narrower): `shots/` (local)
+- `L1-welcome-hindi.png`, `L2-welcome-english.png`, `L3-consent.png`, `L4-listening.png`, `L5-carrots.png`, `L6-question.png`, `L7-recipe.png`, `L8-testing-open.png`
+- `D1-welcome-dark.png`, `D2-listening-dark.png`, `D3-recipe-dark.png`
+- `M1-mobile-light.png`, `M2-mobile-dark.png`, `M3-mobile-drawer-testing.png`
+
+**Motion frames and contact sheets (follow-up, motion on):** `motion/` (local)
+- Contact sheets: `sheet-entrance.png`, `sheet-transition.png`, `sheet-hovers.png`, `sheet-listening.png`, `sheet-correction.png`, `sheet-drawer.png`, `sheet-resize.png`
+- 34 individual frames in `frames\` (`01-entrance-*`, `02-hover-button`, `03-hover-language-card-tilt`, `04-hover-sidebar-item`, `05-transition-consent-*`, `06-hover-consent-choice`, `07-listening-frame-*`, `08-paused-still`, `09-correction-*`, `10-collapsed-recipe`, `11-resize-recipe-*`, `12-mobile-drawer-*`)
+- Numbers behind § 4.6: `motion-report.json`
+
+**Earlier passes (superseded, for comparison only):**
+- v3: `v3/` (local) (`laptop-S0/S1/S2/S5/S9.png`, `laptop-panel.png`, `mobile-light.png`, `mobile-dark.png`, `mobile-panel.png`)
+- Visual pass 1: `visual-pass/` (local) (`home.png`, `light-a.png`, `light-b.png`, `dark-a.png`)
+- First build: `mock-shots/` (local) (12 files)
+
+---
+
+## 7. Pending items
+
+| # | Item | Owner | Why it matters |
+|---|---|---|---|
+| P1 | **Keyboard walk-through by a person**: Tab through S0 → S9, the sidebar, the drawer and the testing card (about 10 min) | Sachi | Focus was checked by script only |
+| P2 | **Mridul's review** of `screens.md`, `copy.md` and the mock | Mridul | It is the T11 "done when" gate |
+| P3 | Review the **13 proposed copy rows** for the redesign (language cards, sidebar labels, Settings) | Mridul | New copy, not yet approved |
+| P4 | Answer **Q-C1–Q-C5** (copy) and confirm **D-S1–D-S7** (design defaults, including हिंदी as default) | Mridul | Defaults are in use until answered |
+| P5 | **Devanagari:** decide Q-C1 and D1–D6 in `copy-hi-devanagari.md` § 7; have a native Hindi reader check the draft | Mridul + native reader | Draft prepared (§ 1.3); nothing approved yet |
+| P5a | **Wire Devanagari into the mock** once approved: third language value, third span per string, and `mock.js` changes for its 5 string tables and the announcements | Sachi (after approval) | Not started: needs approval and a `mock.js` change, which Phase 1 rules out |
+| P5b | Fix the **Hinglish gaps** found: retention line missing "not encrypted automatically"; clips line shorter than English; informal Pause/Resume | Mridul decides, Sachi edits `copy.md` | Flagged only; copy not changed |
+| P6 | Decide on the **sidebar** for the real UI, and add a guard against leaving a recording from it | Mridul / Claude (T04) | Design proposal only; the real UI's IDs differ (F23) |
+| P7 | **PR #5 (now merged) flags F20–F26**: T11 on `main` includes a Strands trace panel, which the mock does not have yet (F20); Sachi wires screens to WebSocket events after T04 (F22); five live regions in Claude's UI (F24); preselected consent (F25) | Sachi → Mridul | Now on `main`; trace-panel gap and wiring scope need a decision |
+| P8 | Send the **live-regions handoff note** to Claude (text in `phase-1-t11-report.md` § 5) | Sachi | Not sent yet |
+| P9 | Set the T11 row in `TEAM.md` | Sachi | PR #5 is merged, so this is now possible; not part of this push (Sachi's decision) |
+| P10 | Confirm the Phase 0 defaults (demo script, mock location, consent default) and log the answers | Team | Pending in `phase-0-alignment.md` |
+| P11 | **Git safety review**, then commit and push to `sachi/my-tasks`; PR for Mridul | Sachi | Review done; push only on Sachi's approval. Screenshots, harnesses and secrets stay out of git |
+| P12 | Keep screenshots and motion frames if wanted | Sachi | They are in a temporary folder |
+| P13 | Optional: shorten the entrance animation (about 1 s on Home) | Sachi | Design choice; not a defect |
+
+---
+
+## 8. Limitations (not tested or not verified)
+
+- **Browsers:** headless Microsoft Edge (Chromium) only. Not tested in Chrome, Firefox or Safari. Safari has no `:has()` before 15.4 and handles some layout differently.
+- **Assistive technology:** no real screen reader (NVDA, Narrator, VoiceOver). Announcements are English only; Hindi announcements would also need a Hindi voice installed.
+- **Devices:** no real phone or tablet, no touch input. Mobile was checked in a 360 px viewport only.
+- **Motion:** now checked with motion on, in real time, in headless Edge with a simulated mouse (§ 4.6). Still not checked: a real GPU and screen (headless renders in software), real-device frame rate and battery use, a physical mouse or trackpad, and touch.
+- **Contrast method:** measured against each element's solid background colour. The soft radial glows on top of the hero gradients were not composited; hero text was verified against the darker gradient end.
+- **On phones**, the testing card was audited at 1280 px only, because it is hidden in the closed drawer at 360 px.
+- **Not tested:** Windows High Contrast / forced colours, browser zoom at 200–400 % (360 px reflow approximates 400 % on a 1440 px screen), right-to-left, printing.
+- **Dark theme** was triggered with Edge's forced dark mode flag, not a system setting change.
+- **Saved preferences** (language, sidebar, testing card) use `localStorage`; on browsers that block it from `file://`, the mock still works but forgets the choices.
+- **Devanagari draft:** written by Claude, not by a native Hindi speaker, and not tested on screen (not wired in). Rendering, line length and legibility of Devanagari at 12–13 px are unverified.
+- **Not the product:** no microphone, audio, speech recognition, agent or saved data. The play button and timer are sample-only, as the mock banner says.
+
+---
+
+## 9. Phase 1 completion status
+
+| | Status |
+|---|---|
+| **Technically complete** | **Yes.** All Phase 1 deliverables exist (spec, copy list, mock, README, reports). All automated checks pass: validator 0, 26/26 behaviour, 41/41 UI, 31/31 motion (motion on), 0 contrast failures and 0 small targets in 8 + 2 audit runs, `mock.js` byte-identical, 265/265 original attributes, 27/27 states, 721/721 original words |
+| **Follow-up items** | **Done:** Devanagari gap analysis and draft copy (§ 1.3); motion verified with motion on (§ 1.4, § 4.6). **Pending:** approval, native check and wiring of the Devanagari (P5–P5b) |
+| **Formally complete** | **No, pending approval:** |
+| — Sachi's approval of Phase 1 | Pending (this report) |
+| — Sachi's keyboard walk-through (P1) | Pending |
+| — Mridul's review, the T11 "done when" gate (P2–P4) | Pending |
+| — Devanagari: Mridul's decision, a native reader's check, then wiring (P5–P5b) | Draft ready; decision, check and wiring pending |
+| — Commit and PR | Not done. Waiting for the Git safety review and approval |
+| **Phase 2** | **Not started.** Waiting for approval |
