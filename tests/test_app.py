@@ -96,9 +96,35 @@ def test_live_without_audio_sends_one_notice(tmp_path: Path) -> None:
     with _client(tmp_path) as c, c.websocket_connect("/ws") as ws:
         ws.send_json({"type": "start", "mode": "live"})
         _next_state(ws)
-        ws.send_bytes(b"\x00" * 3200)
-        ws.send_bytes(b"\x00" * 3200)
+        ws.send_bytes(b"\x00\x00\x00\x00" + b"\x00" * 1024)
+        ws.send_bytes(b"\x01\x00\x00\x00" + b"\x00" * 1024)
         assert ws.receive_json()["type"] == "notice"
+
+
+class _Sink:
+    def __init__(self) -> None:
+        self.frames: list[bytes] = []
+
+    def feed(self, session_id: str, pcm16: bytes) -> None:
+        self.frames.append(pcm16)
+
+    def close(self, session_id: str) -> None:
+        pass
+
+
+def test_live_frames_strip_sequence_header(tmp_path: Path) -> None:
+    sink = _Sink()
+    app = create_app(FakePipeline(), audio=sink, fixtures_dir=FIXTURES, clips_dir=tmp_path)
+    pcm = b"\x01\x02" * 512
+    with TestClient(app) as c, c.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "start", "mode": "live"})
+        _next_state(ws)
+        ws.send_bytes((7).to_bytes(4, "little") + pcm)
+        ws.send_json({"type": "pause"})
+        ws.send_json({"type": "resume"})
+        ws.send_json({"type": "text", "text": "x"})
+        assert ws.receive_json()["type"] == "error"
+    assert sink.frames == [pcm]
 
 
 def test_server_runs_and_serves_index() -> None:

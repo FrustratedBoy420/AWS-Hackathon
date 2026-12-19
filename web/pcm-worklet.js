@@ -1,12 +1,14 @@
-// Downsamples mic audio to 16 kHz mono PCM16 and posts about 100 ms chunks (3200 bytes).
+// Downsamples mic audio to 16 kHz mono PCM16. Posts 512-sample (32 ms) frames, each prefixed
+// with a uint32 little-endian sequence number (4 + 1024 bytes).
 class PcmWorklet extends AudioWorkletProcessor {
   constructor() {
     super();
     this.ratio = sampleRate / 16000;
     this.pos = 0; // fractional read position into the current block stream
     this.carry = new Float32Array(0);
-    this.out = new Int16Array(1600);
+    this.out = new Int16Array(512);
     this.n = 0;
+    this.seq = 0;
   }
   process(inputs) {
     const ch = inputs[0] && inputs[0][0];
@@ -23,8 +25,11 @@ class PcmWorklet extends AudioWorkletProcessor {
       const v = Math.max(-1, Math.min(1, sum / (b - a)));
       this.out[this.n++] = v < 0 ? v * 0x8000 : v * 0x7fff;
       if (this.n === this.out.length) {
-        const chunk = this.out.slice();
-        this.port.postMessage(chunk.buffer, [chunk.buffer]);
+        const frame = new ArrayBuffer(4 + 1024);
+        new DataView(frame).setUint32(0, this.seq >>> 0, true);
+        new Int16Array(frame, 4, 512).set(this.out);
+        this.seq = (this.seq + 1) >>> 0;
+        this.port.postMessage(frame, [frame]);
         this.n = 0;
       }
       p += this.ratio;

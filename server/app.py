@@ -23,6 +23,7 @@ log = logging.getLogger("miraaz.app")
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 TICK_SECONDS = 0.5
+FRAME_HEADER = 4  # uint32 little-endian sequence number before each PCM16 frame
 _SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 
 
@@ -248,7 +249,8 @@ def create_app(
                                 note = "Live speech is not connected yet."
                                 await s.send([Delta(type="notice", session_id=s.id, text=note)])
                         else:
-                            audio.feed(s.id, data)
+                            if len(data) > FRAME_HEADER:
+                                audio.feed(s.id, data[FRAME_HEADER:])
                     continue
                 try:
                     msg = _CLIENT_MSG.validate_json(frame.get("text") or "")

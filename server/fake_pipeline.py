@@ -42,6 +42,7 @@ class FakePipeline:
                 id=f"s{n}",
                 ord=n,
                 kind="add",
+                phase="completed",
                 action=utterance.text,
                 evidence_ids=[utterance.id],
             )

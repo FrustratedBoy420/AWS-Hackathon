@@ -21,6 +21,7 @@ function el(tag, text, cls) {
 }
 
 // ---------- formatting ----------
+const PHASE_WORDS = { instruction: "Instruction", planned: "Planned", completed: "Done" };
 function fmtQty(q) {
   if (q == null) return null;
   const whole = Math.floor(q), frac = q - whole;
@@ -31,7 +32,12 @@ function fmtQty(q) {
 }
 function stepLine(st) {
   const qty = fmtQty(st.qty);
-  const q = qty == null ? "Not specified" : [qty, st.qty_max != null ? "to " + fmtQty(st.qty_max) : "", st.unit || ""].filter(Boolean).join(" ");
+  let q;
+  if (qty == null) q = st.amount_text ? st.amount_text : "Not specified";
+  else {
+    q = [qty, st.qty_max != null ? "to " + fmtQty(st.qty_max) : "", st.unit || ""].filter(Boolean).join(" ");
+    if (st.amount_text) q += " (" + st.amount_text + ")";
+  }
   return { q, name: [st.ingredient, st.action].filter(Boolean).join(" ") };
 }
 
@@ -44,8 +50,15 @@ function renderRecipe(box, state, revisions) {
   for (const st of state.steps) {
     const li = el("li");
     const { q, name } = stepLine(st);
+    if (st.cue_text) {
+      const c = el("p", null, "cue");
+      c.appendChild(el("span", "Cue: " + st.cue_text + " "));
+      if (state.clips_allowed && st.cue_utterance_id) addClipButton(c, st.cue_utterance_id);
+      li.appendChild(c);
+    }
     li.appendChild(el("span", name + ": "));
     li.appendChild(el("strong", q));
+    li.appendChild(el("span", PHASE_WORDS[st.phase] || "Done", "tag"));
     const fixes = revisions.filter((r) => r.step_id === st.id && r.op === "correct");
     if (fixes.length) {
       li.appendChild(el("span", "Corrected / Sudhara", "tag"));
@@ -57,12 +70,6 @@ function renderRecipe(box, state, revisions) {
       }
       d.appendChild(ul);
       li.appendChild(d);
-    }
-    if (st.cue_text) {
-      const c = el("p", null, "cue");
-      c.appendChild(el("span", "Cue: “" + st.cue_text + "” "));
-      if (state.clips_allowed && st.cue_utterance_id) addClipButton(c, st.cue_utterance_id);
-      li.appendChild(c);
     }
     ol.appendChild(li);
   }
