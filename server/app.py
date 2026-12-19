@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from server.asr import LiveSpeech, SpeechEngine
 from server.contracts import AudioSink, Delta, Pipeline, SessionSummary, Utterance
+from server.pipeline import RealPipeline
 
 log = logging.getLogger("miraaz.app")
 
@@ -31,7 +32,7 @@ _SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 class StartMsg(BaseModel):
     type: Literal["start"]
     clips_allowed: bool = False
-    mode: Literal["live", "replay", "typed"] = "live"
+    mode: Literal["live", "replay", "typed", "wav"] = "live"
     fixture: str = Field(default="halwa", pattern=r"^[A-Za-z0-9_-]{1,40}$")
     speed: float = Field(default=1.0, gt=0, le=10000)
 
@@ -72,7 +73,7 @@ class _Session:
     def __init__(self, ws: WebSocket) -> None:
         self.ws = ws
         self.id = ""
-        self.mode: Literal["live", "replay", "typed"] = "typed"
+        self.mode: Literal["live", "replay", "typed", "wav"] = "typed"
         self.paused = False
         self.stopped = False
         self.t0 = time.monotonic()
@@ -117,6 +118,10 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="Miraaz")
 
+    @app.get("/api/capabilities")
+    async def capabilities() -> dict[str, bool]:
+        return {"speech": speech is not None}
+
     @app.get("/api/sessions")
     async def list_sessions() -> list[SessionSummary]:
         return pipeline.list_sessions()
@@ -127,19 +132,34 @@ def create_app(
             state, history = pipeline.load(session_id)
         except KeyError:
             raise HTTPException(status_code=404, detail="session not found") from None
+        origin = None
+        if isinstance(pipeline, RealPipeline) and history:
+            first = pipeline.store.get_utterance(history[0].utterance_id)
+            if first:
+                origin = first.origin
         return {
+            "origin": origin,
             "state": state.model_dump(mode="json"),
             "history": [r.model_dump(mode="json") for r in history],
         }
 
-    @app.get("/api/clips/{utterance_id}")
+    @app.api_route("/api/clips/{utterance_id}", methods=["GET", "HEAD"])
     async def get_clip(utterance_id: str) -> FileResponse:
         if not _SAFE_NAME.match(utterance_id):
             raise HTTPException(status_code=404, detail="clip not found")
         path = clips_dir / f"{utterance_id}.wav"
-        if not path.is_file():
+        if isinstance(pipeline, RealPipeline):
+            utt = pipeline.store.get_utterance(utterance_id)
+            if not utt:
+                raise HTTPException(status_code=404, detail="clip not found")
+            state = pipeline.store.load_state(utt.session_id)
+            if not state.clips_allowed or not any(
+                step.cue_utterance_id == utterance_id for step in state.steps
+            ):
+                raise HTTPException(status_code=404, detail="clip not found")
+        if path.is_symlink() or not path.is_file():
             raise HTTPException(status_code=404, detail="clip not found")
-        return FileResponse(path, media_type="audio/wav")
+        return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     async def ticker(s: _Session) -> None:
         while not s.stopped:
@@ -213,14 +233,18 @@ def create_app(
             if started:
                 await s.error("already_started")
                 return True
+            if msg.mode == "wav" and not speech:
+                await s.error("speech_unavailable")
+                return False
             s.id = uuid.uuid4().hex[:12]
             s.mode = msg.mode
             s.t0 = time.monotonic()
             state = await pipeline.start(s.id, msg.clips_allowed)
             await s.send([Delta(type="state", session_id=s.id, state=state)])
-            if msg.mode == "live" and speech:
+            if msg.mode in ("live", "wav") and speech:
                 s.live = LiveSpeech(speech, s.id, pipeline, s.send,
-                                    clips_dir if state.clips_allowed else None)
+                                    clips_dir if state.clips_allowed else None,
+                                    replay=msg.mode == "wav")
             s.tasks.append(asyncio.create_task(ticker(s)))
             if msg.mode == "replay":
                 s.tasks.append(asyncio.create_task(replay(s, msg.fixture, msg.speed)))
@@ -269,7 +293,7 @@ def create_app(
                     break
                 data = frame.get("bytes")
                 if data is not None:
-                    if started and s.mode == "live" and not s.paused and not s.stopped:
+                    if started and not s.paused and not s.stopped and s.mode in ("live", "wav"):
                         if len(data) != FRAME_HEADER + 1024:
                             await s.error("invalid_audio_frame")
                             continue
@@ -330,7 +354,6 @@ def main() -> None:
 
         pipeline = FakePipeline()
     else:
-        from server.pipeline import RealPipeline
         from server.store import Store
 
         data = Path(__file__).resolve().parent.parent / "data"
@@ -342,6 +365,10 @@ def main() -> None:
             from server.agent import LocalAgent
 
             agent = LocalAgent(port=int(os.environ.get("MIRAAZ_LLM_PORT", "8080")))
+        if os.environ.get("MIRAAZ_WARMUP") == "1":
+            from server.warmup import warmup
+
+            print("Local warm-up (ms)", warmup(speech, agent), flush=True)
         pipeline = RealPipeline(Store(data / "miraaz.db"), agent)
     port = int(os.environ.get("MIRAAZ_PORT", "8000"))
     uvicorn.run(create_app(pipeline, speech=speech), host="127.0.0.1", port=port)

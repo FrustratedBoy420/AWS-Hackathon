@@ -112,3 +112,6 @@ Numbers: <only measured ones, with denominators>
 ### Codex session controls
 T11 (partial, review). Recording navigation, pause, stop, permission races and cue controls.
 The separate design mock and human review remain with Sachi and Mridul.
+
+### Codex combined follow-up
+In review for T31 (mono WAV replay), T08/T24 (evaluation runner), T27 (startup warm-up), T32 (direct dependency pins), T11 (trace and playback), and T18 (development README). Real model results, consented clips, live rehearsals, accessibility review with a person, video and owner decisions remain open.

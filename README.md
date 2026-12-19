@@ -1,12 +1,67 @@
-# AWS-Hackathon
+# Miraaz
 
-**Miraaz team: start with [TEAM.md](TEAM.md)** for setup, sync rules and your tasks. Then read [AGENTS.md](AGENTS.md).
+Miraaz keeps a recipe while a cook explains gajar ka halwa in Hindi, English or Hinglish. A late correction can change the ghee from 2 to 2½ chamach while keeping the carrots untouched. After a pause, Miraaz asks how the cook knew it was time to add milk. The amount stays unspecified unless spoken.
 
-Shared repo for the agent company. Workers push task branches here; a human merges into main.
+This is a single-machine prototype. Typed input and sample text replay work without model downloads. Live microphone and WAV replay need local Whisper weights. The optional agent uses the open-source AWS Strands SDK with a local llama.cpp server. No AWS credentials or paid inference are required.
 
-## Team
+## Run the text demo
 
-| Name | Role |
-|------|------|
-| Mridul Jaiswal | Owner |
-| Sachi Jha | Member |
+From the project root with Python 3.13, use Bash on Linux or macOS.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+MIRAAZ_PORT=8765 python -m server.app
+```
+
+On Windows use PowerShell.
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+$env:MIRAAZ_PORT = "8765"
+python -m server.app
+```
+
+Open the loopback address printed by Uvicorn in a browser on the same computer. Choose **Sample text replay** and press **Start**. Wait for the seven-line fixture to finish, press **Stop**, then reopen the saved recipe under **Recipes**. Expand **History** on ghee to inspect the correction. The text demo replays fixture lines and has no recorded voice.
+
+## Use local audio and the recipe agent
+
+1. Run `python scripts/fetch_models.py whisper` for faster-whisper small. For the agent also run `python scripts/fetch_models.py qwen`. The script checks the pinned weight digests. Downloads require access to Hugging Face and its file hosts.
+2. For the agent, run llama.cpp b13368 with the Qwen3.5-4B Q4_K_M GGUF in a separate terminal. On Windows, `python scripts/fetch_models.py llama` installs the pinned Windows binary at `tools/llama.cpp-b13368/llama-server.exe`. Other operating systems need a compatible native llama-server on PATH.
+3. Start the app with the desired flags. In PowerShell set each flag with `$env:NAME = "value"` before running the module. Omit MIRAAZ_AGENT to use rules alone. Omit MIRAAZ_ASR to use typed input or sample text only.
+
+```bash
+llama-server -m models/qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8787 -c 4096 -np 1 --reasoning off --no-webui
+```
+
+```bash
+MIRAAZ_ASR=1 MIRAAZ_AGENT=1 MIRAAZ_LLM_PORT=8787 MIRAAZ_WARMUP=1 MIRAAZ_PORT=8765 python -m server.app
+```
+
+Warm-up runs a synthetic decoder sample and an agent greeting for the enabled stages before accepting input. It reports timings without creating a recipe. For **Live mic**, allow microphone access. For **Prerecorded audio replay**, choose a consented mono WAV of the cook alone, including natural pauses. Replay plays through the speakers and sends audio through the same worklet and speech pipeline. It stops automatically. Allow time for queued utterances to finish.
+
+The browser sends 16 kHz mono PCM16 frames. Silero detects speech boundaries and faster-whisper transcribes the segments on CPU. When enabled, Strands proposes operations with a schema narrowed to the current recipe. Code checks the evidence and compares the proposal with an independent rules pass. Failed or conflicting proposals stay pending. Expand **How Miraaz decided** for the response, validation and timing. Only the reducer changes recipe steps. SQLite keeps the revision history.
+
+## Consent and limitations
+
+- Get consent before recording or replaying a voice. Text and session history persist in `data/miraaz.db`. Text-only is the default. Opting in also saves accepted cue segments in `data/clips/cues/` for playback after stopping. Keep local data private.
+- Keep both services on loopback. The prototype has no multi-user authentication. A long uninterrupted segment, a missing frame or a processing backlog can require restarting a session.
+- Text fixtures and synthetic audio tests do not establish recognition accuracy, real model latency or successful microphone rehearsals. The full model path still needs testing on the intended laptop. See [measurement notes](MEMORY.md).
+
+## Verification
+
+```bash
+python -m pytest -q
+ruff check .
+mypy server
+python -m scripts.evaluate
+```
+
+The last command uses the rules pipeline with 12 smoke transcripts, five controls and six pitfalls. Add `--agent-port 8787` to evaluate the running local agent. Add `--clips data/clips` to evaluate consented 16 kHz mono PCM16 files named 01.wav through 12.wav with automatic or forced Hindi and with or without hotwords. Each file is one transcription request. This comparison does not test live endpointing. Reports show case IDs, outcomes and timings without printing speech. A missed case, invalid result or wrong write gives a nonzero exit code.
+
+## Project notes
+
+The team used ChatGPT for planning and Claude Code and Codex for implementation and testing. Runtime components include FastAPI, SQLite, faster-whisper, Silero VAD, AWS Strands Agents, llama.cpp and Qwen. See [workflows](WORKFLOWS.md), [decisions](DECISIONS.md) and [team responsibilities](TEAM.md) before contributing. Model weights, private clips and local databases stay outside Git.

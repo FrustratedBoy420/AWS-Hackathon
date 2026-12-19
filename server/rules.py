@@ -251,6 +251,17 @@ def propose(
     toks = lx.tokens(text)
     if not toks:
         return None
+    # Quoted questions, another cook's habits and a previous batch are not
+    # evidence of a change to this recipe, even when an amount is mentioned.
+    words = set(raw)
+    if words & {"poocha", "pucha", "पूछा", "asked"}:
+        return mk(op="no_change", note="reported_question")
+    if (words & {"padosan", "पड़ोसन", "neighbour", "neighbor"}
+            and words & {"daalti", "dalti", "डालती", "adds"}):
+        return mk(op="no_change", note="other_cook")
+    if ("yesterday" in words or
+            words & {"kal", "कल"} and words & {"tha", "thi", "the", "था", "थी", "थे"}):
+        return mk(op="no_change", note="previous_batch")
     future = _is_future(raw)
 
     # 1. A pending question gets first claim on the statement.

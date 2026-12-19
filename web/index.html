@@ -26,8 +26,14 @@
   </fieldset>
   <fieldset>
     <legend>Mode</legend>
-    <label class="opt"><input type="radio" name="mode" value="live"> Live mic</label>
-    <label class="opt"><input type="radio" name="mode" value="replay"> Sample replay</label>
+    <label class="opt"><input type="radio" name="mode" value="live" disabled> Live mic</label>
+    <label class="opt"><input type="radio" name="mode" value="wav" disabled> Prerecorded audio replay</label>
+    <div id="wav-choice" hidden>
+      <label for="wav-file">Consented mono WAV · cook only, with pauses</label>
+      <input type="file" id="wav-file" accept=".wav,audio/wav">
+    </div>
+    <p class="muted" id="speech-help">Microphone and WAV replay need local speech recognition (MIRAAZ_ASR=1).</p>
+    <label class="opt"><input type="radio" name="mode" value="replay"> Sample text replay</label>
     <label class="opt"><input type="radio" name="mode" value="typed" checked> Type lines</label>
   </fieldset>
   <p id="consent-error" class="err" role="alert" hidden></p>
