@@ -1,0 +1,3 @@
+# Local text inference and the optional Strands adapter, as tested on Python 3.12.
+llama-cpp-python==0.3.38
+strands-agents==1.70.0

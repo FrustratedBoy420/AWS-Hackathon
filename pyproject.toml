@@ -1,0 +1,32 @@
+# Tool settings only. Dependencies stay in requirements*.txt (DECISIONS.md D-013).
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+# Repo tests live in tests/. baseline/ is a read-only reference with its own unittest suite,
+# run from inside that folder (WORKFLOWS.md section 3).
+testpaths = ["tests"]
+norecursedirs = [".*", "venv", "build", "dist", "node_modules", "baseline", "tools", "models", "data"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+# baseline/ is kept byte-exact (its SHA-256 fingerprints back the measured results), so it is
+# not linted.
+extend-exclude = ["baseline", "tools", "models", "data"]
+
+[tool.ruff.lint]
+# S = flake8-bandit security rules, the "Secrets" and "Security" gates in AGENTS.md.
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+# One-off smoke and fetch scripts print long report lines.
+"scripts/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+disallow_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = true
+ignore_missing_imports = true

@@ -14,9 +14,12 @@ data/
 *.sqlite-shm
 *.db
 
-# Models and secrets
+# Models, runtime binaries and secrets (scripts/fetch_models.py downloads them)
 *.gguf
+*.part
 models/
+tools/
+baseline/weights/
 .env
 .aws/
 

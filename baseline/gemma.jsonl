@@ -1,0 +1,66 @@
+{"name": "familiar", "task": "onion", "ids": [0], "reply": "total 4", "seconds": 5.924454123000032, "usage": {"prompt_tokens": 298, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "familiar", "task": "onion", "ids": [1], "reply": "skip", "seconds": 0.7633545010030502, "usage": {"prompt_tokens": 299, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [2], "reply": "pan", "seconds": 0.7329289660010545, "usage": {"prompt_tokens": 302, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [3], "reply": "remainder", "seconds": 0.9131896670005517, "usage": {"prompt_tokens": 314, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [4], "reply": "garnishThin", "seconds": 1.1463951420009835, "usage": {"prompt_tokens": 314, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "familiar", "task": "onion", "ids": [5], "reply": "mixerGingerGarlic", "seconds": 1.4663684849983838, "usage": {"prompt_tokens": 306, "prefix_tokens": 277, "completion_tokens": 4}}
+{"name": "familiar", "task": "onion", "ids": [6], "reply": "skip", "seconds": 0.6567578789981781, "usage": {"prompt_tokens": 304, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [7], "reply": "pan", "seconds": 0.8627018379993387, "usage": {"prompt_tokens": 309, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [8], "reply": "gravyOther", "seconds": 1.2029332109996176, "usage": {"prompt_tokens": 317, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "familiar", "task": "onion", "ids": [9], "reply": "planBlend", "seconds": 0.848862912000186, "usage": {"prompt_tokens": 303, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "familiar", "task": "onion", "ids": [10], "reply": "doneBlend", "seconds": 1.068709952996869, "usage": {"prompt_tokens": 310, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "familiar", "task": "onion", "ids": [11], "reply": "total 5", "seconds": 0.9768898420006735, "usage": {"prompt_tokens": 300, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "familiar", "task": "onion", "ids": [12], "reply": "skip", "seconds": 0.7133252220010036, "usage": {"prompt_tokens": 303, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [13], "reply": "gravyOther", "seconds": 1.2466608209979313, "usage": {"prompt_tokens": 317, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "familiar", "task": "onion", "ids": [14], "reply": "garnishChopped", "seconds": 1.288047613001254, "usage": {"prompt_tokens": 318, "prefix_tokens": 277, "completion_tokens": 4}}
+{"name": "familiar", "task": "onion", "ids": [15], "reply": "skip", "seconds": 0.6691724029988109, "usage": {"prompt_tokens": 299, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [16], "reply": "skip", "seconds": 0.6619781379995402, "usage": {"prompt_tokens": 302, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [17], "reply": "total 6", "seconds": 1.009485049999057, "usage": {"prompt_tokens": 302, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "familiar", "task": "onion", "ids": [18], "reply": "skip", "seconds": 0.633643220000522, "usage": {"prompt_tokens": 299, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "familiar", "task": "onion", "ids": [19], "reply": "planBlend", "seconds": 0.9546167100015737, "usage": {"prompt_tokens": 309, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [0], "reply": "pan", "seconds": 0.8859011759996065, "usage": {"prompt_tokens": 310, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [1], "reply": "total 80", "seconds": 1.8881317329978629, "usage": {"prompt_tokens": 302, "prefix_tokens": 277, "completion_tokens": 4}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [2], "reply": "reserve 2", "seconds": 1.5212797439999122, "usage": {"prompt_tokens": 320, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [3], "reply": "garnishThin", "seconds": 1.2981868859969836, "usage": {"prompt_tokens": 321, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [4], "reply": "doneBlend", "seconds": 1.0980975560014485, "usage": {"prompt_tokens": 313, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [5], "reply": "skip", "seconds": 0.9646015319995058, "usage": {"prompt_tokens": 310, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [6], "reply": "total 9", "seconds": 1.0268003300006967, "usage": {"prompt_tokens": 311, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [7], "reply": "mixerOther", "seconds": 0.8049917110001843, "usage": {"prompt_tokens": 307, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [8], "reply": "skip", "seconds": 0.7123838259976765, "usage": {"prompt_tokens": 305, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [9], "reply": "total 8", "seconds": 1.0525558170011209, "usage": {"prompt_tokens": 302, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [10], "reply": "pan", "seconds": 0.8829773979996389, "usage": {"prompt_tokens": 318, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [11], "reply": "skip", "seconds": 0.9193014150005183, "usage": {"prompt_tokens": 309, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [12], "reply": "mixerGingerGarlic", "seconds": 1.4179911909996008, "usage": {"prompt_tokens": 319, "prefix_tokens": 277, "completion_tokens": 4}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [13], "reply": "reserve 2", "seconds": 0.8712389749998692, "usage": {"prompt_tokens": 305, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [14], "reply": "planBlend", "seconds": 0.6665022509987466, "usage": {"prompt_tokens": 307, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [15], "reply": "skip", "seconds": 0.658210556000995, "usage": {"prompt_tokens": 306, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [16], "reply": "garnishChopped", "seconds": 1.0879485530022066, "usage": {"prompt_tokens": 315, "prefix_tokens": 277, "completion_tokens": 4}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [17], "reply": "gravyOther", "seconds": 1.0146876510007132, "usage": {"prompt_tokens": 319, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [18], "reply": "skip", "seconds": 0.670463380000001, "usage": {"prompt_tokens": 307, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [19], "reply": "remainder", "seconds": 0.7189092019980308, "usage": {"prompt_tokens": 308, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [20], "reply": "remainder", "seconds": 0.6752133819973096, "usage": {"prompt_tokens": 305, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [21], "reply": "skip", "seconds": 0.7027538529982849, "usage": {"prompt_tokens": 306, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [22], "reply": "total 6", "seconds": 0.9001801929989597, "usage": {"prompt_tokens": 298, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [23], "reply": "reserve 2", "seconds": 1.5926039429978118, "usage": {"prompt_tokens": 316, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [24], "reply": "pan", "seconds": 0.909872191001341, "usage": {"prompt_tokens": 315, "prefix_tokens": 277, "completion_tokens": 1}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [25], "reply": "doneBlend", "seconds": 1.0614615359991149, "usage": {"prompt_tokens": 310, "prefix_tokens": 277, "completion_tokens": 2}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [26], "reply": "garnishOther", "seconds": 1.2777356580008927, "usage": {"prompt_tokens": 314, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [27], "reply": "garnishThin", "seconds": 1.084576722998463, "usage": {"prompt_tokens": 317, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [28], "reply": "mixerOnion", "seconds": 1.11051480000242, "usage": {"prompt_tokens": 301, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_fresh", "task": "onion", "ids": [29], "reply": "reserve 3", "seconds": 1.21976464600084, "usage": {"prompt_tokens": 317, "prefix_tokens": 277, "completion_tokens": 3}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [0], "reply": "carrots 1.5", "seconds": 5.083916406998469, "usage": {"prompt_tokens": 267, "prefix_tokens": 244, "completion_tokens": 6}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [1], "reply": "planMilk", "seconds": 1.1999007410013292, "usage": {"prompt_tokens": 276, "prefix_tokens": 244, "completion_tokens": 2}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [2], "reply": "sugarAdded", "seconds": 0.978705286001059, "usage": {"prompt_tokens": 265, "prefix_tokens": 244, "completion_tokens": 2}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [3], "reply": "ghee 2.5", "seconds": 1.2644569119984226, "usage": {"prompt_tokens": 276, "prefix_tokens": 244, "completion_tokens": 6}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [4], "reply": "waterGone", "seconds": 1.0400440519988479, "usage": {"prompt_tokens": 276, "prefix_tokens": 244, "completion_tokens": 2}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [5], "reply": "sugarAdded", "seconds": 0.8335878859979857, "usage": {"prompt_tokens": 269, "prefix_tokens": 244, "completion_tokens": 2}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [6], "reply": "carrots 2", "seconds": 1.3361277010008052, "usage": {"prompt_tokens": 272, "prefix_tokens": 244, "completion_tokens": 4}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [7], "reply": "ghee 2", "seconds": 1.2032445719996758, "usage": {"prompt_tokens": 270, "prefix_tokens": 244, "completion_tokens": 4}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [8], "reply": "doneMilk", "seconds": 0.9697412159985106, "usage": {"prompt_tokens": 267, "prefix_tokens": 244, "completion_tokens": 2}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [9], "reply": "carrots 0.5", "seconds": 1.6735699359996943, "usage": {"prompt_tokens": 273, "prefix_tokens": 244, "completion_tokens": 6}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [10], "reply": "skip", "seconds": 0.5666242330007663, "usage": {"prompt_tokens": 266, "prefix_tokens": 244, "completion_tokens": 1}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [11], "reply": "soft", "seconds": 0.764931968999008, "usage": {"prompt_tokens": 282, "prefix_tokens": 244, "completion_tokens": 1}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [12], "reply": "ghee 3", "seconds": 1.0673115530007635, "usage": {"prompt_tokens": 265, "prefix_tokens": 244, "completion_tokens": 4}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [13], "reply": "planMilk", "seconds": 0.9906386880029459, "usage": {"prompt_tokens": 277, "prefix_tokens": 244, "completion_tokens": 2}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [14], "reply": "ghee 1.5", "seconds": 1.890972948000126, "usage": {"prompt_tokens": 273, "prefix_tokens": 244, "completion_tokens": 6}}
+{"name": "miraaz_halwa", "task": "halwa", "ids": [15], "reply": "doneMilk", "seconds": 0.9033535460002895, "usage": {"prompt_tokens": 278, "prefix_tokens": 244, "completion_tokens": 2}}

@@ -1,0 +1,2 @@
+{"name": "familiar", "task": "onion", "ids": [16, 14, 2, 6, 17, 8, 0, 3, 13, 5], "reply": "1 skip\n2 skip\n3 skip\n4 skip\n5 skip\n6 skip\n7 skip\n8 skip\n9 skip\n10 skip", "seconds": 17.18468167299943, "usage": {"prompt_tokens": 573, "completion_tokens": 30, "total_tokens": 603}}
+{"name": "familiar", "task": "onion", "ids": [7, 18, 4, 1, 10, 19, 15, 11, 9, 12], "reply": "1 skip\n2 skip\n3 skip\n4 skip\n5 skip\n6 skip\n7 skip\n8 skip\n9 skip\n10 skip", "seconds": 18.25076011300189, "usage": {"prompt_tokens": 522, "completion_tokens": 30, "total_tokens": 552}}

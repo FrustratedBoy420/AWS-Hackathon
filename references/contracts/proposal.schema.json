@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Miraaz proposed operation",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "add"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "phase": {
+          "enum": [
+            "instruction",
+            "planned",
+            "completed"
+          ]
+        },
+        "ingredient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "amount_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "cue_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "op",
+        "quote",
+        "action",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "correct"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "amount_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "op",
+        "quote",
+        "entry_id",
+        "amount_text",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "answer"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "cue_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "op",
+        "quote",
+        "question_id",
+        "cue_text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "clarify"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "op",
+        "quote",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "no_change"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "op",
+        "quote",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

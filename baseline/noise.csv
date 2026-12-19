@@ -1,0 +1,97 @@
+﻿voice,phrase,condition,field,text,tag,expected,exact
+priyamvada,1,noise,reference,आज मैंने चार प्याज़ लिये हैं।,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+priyamvada,1,noise,transcript,आज मैंने चार प्याज लिए हैं,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+priyamvada,1,quiet,reference,आज मैंने चार प्याज़ लिये हैं।,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+priyamvada,1,quiet,transcript,आज मैंने चार प्याज लिए है.,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+priyamvada,2,noise,reference,"तीन या चार प्याज़ थे, ठीक से याद नहीं।",skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,2,noise,transcript,3 या 4 प्यास ठे तीक से याद मेही,skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,2,quiet,reference,"तीन या चार प्याज़ थे, ठीक से याद नहीं।",skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,2,quiet,transcript,3 या 4 प्यास ते तीक से याद नहीं,skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,3,noise,reference,एक प्याज़ बिरिस्ते के लिए अलग रख दिया था।,reserve 1,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",1
+priyamvada,3,noise,transcript,एक प्याँस बिरिस्ते के लिए रग रख रख लिया था,fallback-skip,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",0
+priyamvada,3,quiet,reference,एक प्याज़ बिरिस्ते के लिए अलग रख दिया था।,reserve 1,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",1
+priyamvada,3,quiet,transcript,एक प्यास बिरिस्ते के लिए रख रख दिया था.,fallback-skip,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",0
+priyamvada,4,noise,reference,बाकी तीन प्याज़ ग्रेवी में डाल दिये।,remainder,"{""facts"": {""remainder"": true}, ""replaces"": {}}",1
+priyamvada,4,noise,transcript,बाखी ती यास ग्रेवी मेड डाल दिये,fallback-skip,"{""facts"": {""remainder"": true}, ""replaces"": {}}",0
+priyamvada,4,quiet,reference,बाकी तीन प्याज़ ग्रेवी में डाल दिये।,remainder,"{""facts"": {""remainder"": true}, ""replaces"": {}}",1
+priyamvada,4,quiet,transcript,बाखी तीन त्यास ग्रेदी मेट डाल दिये.,fallback-skip,"{""facts"": {""remainder"": true}, ""replaces"": {}}",0
+priyamvada,5,noise,reference,मिक्सर में सिर्फ अदरक और लहसुन था।,mixerGingerGarlic,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",1
+priyamvada,5,noise,transcript,मिक्सर में सिझव अदरक और लहसुड़ा,fallback-skip,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",0
+priyamvada,5,quiet,reference,मिक्सर में सिर्फ अदरक और लहसुन था।,mixerGingerGarlic,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",1
+priyamvada,5,quiet,transcript,मिक्सर में सिझ अदरक और लेह सुन्ता.,fallback-skip,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",0
+priyamvada,6,noise,reference,प्याज़ का पेस्ट नहीं बनाया था।,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,6,noise,transcript,प्यास्टा पेस्ट मेही बनाया था,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,6,quiet,reference,प्याज़ का पेस्ट नहीं बनाया था।,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,6,quiet,transcript,प्यास का पेस्ट नहीं बनाया था.,skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,7,noise,reference,ग्रेवी वाले प्याज़ छोटे टुकड़ों में काटे थे।,pieces,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",1
+priyamvada,7,noise,transcript,ग्रेदी बाले यास शुटे तुग्रूमे काते थे,fallback-skip,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",0
+priyamvada,7,quiet,reference,ग्रेवी वाले प्याज़ छोटे टुकड़ों में काटे थे।,pieces,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",1
+priyamvada,7,quiet,transcript,ग्रेदी बाले प्यास चोटे तुग्रो में काते दे.,fallback-skip,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",0
+priyamvada,8,noise,reference,अब हम ग्रेवी पीसेंगे।,planBlend,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",1
+priyamvada,8,noise,transcript,अभ हम ग्रेवी पीसेंगे,planBlend,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",1
+priyamvada,8,quiet,reference,अब हम ग्रेवी पीसेंगे।,planBlend,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",1
+priyamvada,8,quiet,transcript,अब हम ग्रेवी पीसेंगे.,planBlend,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",1
+priyamvada,9,noise,reference,ग्रेवी पीस ली है।,doneBlend,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",1
+priyamvada,9,noise,transcript,ग्रेबी पीस ली है,fallback-skip,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",0
+priyamvada,9,quiet,reference,ग्रेवी पीस ली है।,doneBlend,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",1
+priyamvada,9,quiet,transcript,ग्रेबी पीस्ली है.,fallback-skip,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",0
+priyamvada,10,noise,reference,"दो नहीं, ढाई चम्मच घी डाला था।",ghee 2.5,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",1
+priyamvada,10,noise,transcript,तो नहीं ड़ाई चम्मच गीडाला ठा,skip,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",0
+priyamvada,10,quiet,reference,"दो नहीं, ढाई चम्मच घी डाला था।",ghee 2.5,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",1
+priyamvada,10,quiet,transcript,तो नहीं दाई चम्मच गीदाला था,skip,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",0
+priyamvada,11,noise,reference,चीनी मत डालना।,skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,11,noise,transcript,जीनी मत्दालना,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,11,quiet,reference,चीनी मत डालना।,skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,11,quiet,transcript,चीनी मत्दालना,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+priyamvada,12,noise,reference,गाजर का पानी सूख जाए तब दूध डालना।,waterGone,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",1
+priyamvada,12,noise,transcript,गाजल का पानी सुख जाए तब दूद डालना,fallback-skip,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",0
+priyamvada,12,quiet,reference,गाजर का पानी सूख जाए तब दूध डालना।,waterGone,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",1
+priyamvada,12,quiet,transcript,गाजल का पानी सुख जाए तब दूद डालना,fallback-skip,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",0
+rohan,1,noise,reference,आज मैंने चार प्याज़ लिये हैं।,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+rohan,1,noise,transcript,आज मैंने चार प्याद लिए हैं,fallback-skip,"{""facts"": {""count"": 4}, ""replaces"": {}}",0
+rohan,1,quiet,reference,आज मैंने चार प्याज़ लिये हैं।,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+rohan,1,quiet,transcript,आज मैंने चार प्याज लिए है,total 4,"{""facts"": {""count"": 4}, ""replaces"": {}}",1
+rohan,2,noise,reference,"तीन या चार प्याज़ थे, ठीक से याद नहीं।",skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,2,noise,transcript,तीन या चार प्यास थे खीख से याद नहीं,skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,2,quiet,reference,"तीन या चार प्याज़ थे, ठीक से याद नहीं।",skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,2,quiet,transcript,तीन या चार प्यास थे तीक से याद नहीं,skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,3,noise,reference,एक प्याज़ बिरिस्ते के लिए अलग रख दिया था।,reserve 1,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",1
+rohan,3,noise,transcript,एक प्यास भिरिस्टे के लिए रग रख रख दिया था,fallback-skip,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",0
+rohan,3,quiet,reference,एक प्याज़ बिरिस्ते के लिए अलग रख दिया था।,reserve 1,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",1
+rohan,3,quiet,transcript,1 प्यास बिरिस्ते किलिए रड़़ग रख दिया था,fallback-skip,"{""facts"": {""reserved"": 1}, ""replaces"": {}}",0
+rohan,4,noise,reference,बाकी तीन प्याज़ ग्रेवी में डाल दिये।,remainder,"{""facts"": {""remainder"": true}, ""replaces"": {}}",1
+rohan,4,noise,transcript,बागी तीन प्यास गवेवी में डाल दिये,fallback-skip,"{""facts"": {""remainder"": true}, ""replaces"": {}}",0
+rohan,4,quiet,reference,बाकी तीन प्याज़ ग्रेवी में डाल दिये।,remainder,"{""facts"": {""remainder"": true}, ""replaces"": {}}",1
+rohan,4,quiet,transcript,बागी तीं प्यास ग्रेवी में डाल दिये,fallback-skip,"{""facts"": {""remainder"": true}, ""replaces"": {}}",0
+rohan,5,noise,reference,मिक्सर में सिर्फ अदरक और लहसुन था।,mixerGingerGarlic,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",1
+rohan,5,noise,transcript,मिक्सर में सेझ अदराख और लेसूं ता,fallback-skip,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",0
+rohan,5,quiet,reference,मिक्सर में सिर्फ अदरक और लहसुन था।,mixerGingerGarlic,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",1
+rohan,5,quiet,transcript,मिक्सर में सेझ अदरक और लेसून ठा,fallback-skip,"{""facts"": {""mixer_for"": ""ginger-garlic""}, ""replaces"": {}}",0
+rohan,6,noise,reference,प्याज़ का पेस्ट नहीं बनाया था।,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,6,noise,transcript,प्याज का पेस्त नहीं बनाया था,skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,6,quiet,reference,प्याज़ का पेस्ट नहीं बनाया था।,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,6,quiet,transcript,त्याज का पेस्त नहीं बनाया था,skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,7,noise,reference,ग्रेवी वाले प्याज़ छोटे टुकड़ों में काटे थे।,pieces,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",1
+rohan,7,noise,transcript,ग्रेवी वाले प्यास छोटे तुक्लो में काते थे,fallback-skip,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",0
+rohan,7,quiet,reference,ग्रेवी वाले प्याज़ छोटे टुकड़ों में काटे थे।,pieces,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",1
+rohan,7,quiet,transcript,ग्रेवी वाले प्यास छोटे तुक्रो में काते थे,fallback-skip,"{""facts"": {""gravy_form"": ""pieces""}, ""replaces"": {}}",0
+rohan,8,noise,reference,अब हम ग्रेवी पीसेंगे।,planBlend,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",1
+rohan,8,noise,transcript,अब हम गेवी पीसेंगे,fallback-skip,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",0
+rohan,8,quiet,reference,अब हम ग्रेवी पीसेंगे।,planBlend,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",1
+rohan,8,quiet,transcript,अब हम गेवी पीसेंगे,fallback-skip,"{""facts"": {""blend_stage"": ""planned""}, ""replaces"": {}}",0
+rohan,9,noise,reference,ग्रेवी पीस ली है।,doneBlend,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",1
+rohan,9,noise,transcript,ग्रेवी पीसली है,fallback-skip,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",0
+rohan,9,quiet,reference,ग्रेवी पीस ली है।,doneBlend,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",1
+rohan,9,quiet,transcript,गेवी पीस्ली है!,fallback-skip,"{""facts"": {""blend_stage"": ""done""}, ""replaces"": {}}",0
+rohan,10,noise,reference,"दो नहीं, ढाई चम्मच घी डाला था।",ghee 2.5,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",1
+rohan,10,noise,transcript,"दो नहीं, दाई चमच गी ताला था",skip,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",0
+rohan,10,quiet,reference,"दो नहीं, ढाई चम्मच घी डाला था।",ghee 2.5,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",1
+rohan,10,quiet,transcript,दो नहीं दाई चम्मच गी डाला था,skip,"{""facts"": {""ghee_spoons"": 2.5}, ""replaces"": {""ghee_spoons"": ""t1""}}",0
+rohan,11,noise,reference,चीनी मत डालना।,skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,11,noise,transcript,चीनी मत्तित्तालना,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,11,quiet,reference,चीनी मत डालना।,skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,11,quiet,transcript,जीनी मत्तिदालना,fallback-skip,"{""facts"": {}, ""replaces"": {}}",1
+rohan,12,noise,reference,गाजर का पानी सूख जाए तब दूध डालना।,waterGone,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",1
+rohan,12,noise,transcript,"गाजर का पानी सुखष जाए, तब दूद डालना",fallback-skip,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",0
+rohan,12,quiet,reference,गाजर का पानी सूख जाए तब दूध डालना।,waterGone,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",1
+rohan,12,quiet,transcript,"गाजर का पानी सुख जाए, तब दूद, डालना.",fallback-skip,"{""facts"": {""milk_cue"": ""dry_water""}, ""replaces"": {}}",0
