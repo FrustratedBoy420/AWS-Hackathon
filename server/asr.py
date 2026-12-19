@@ -44,6 +44,7 @@ class Silero:
 class SpeechEngine:
     recognize: Recognizer
     detector: Callable[[], Detector] = Silero
+    warm_decoder: Callable[[], None] | None = None
 
     @classmethod
     def local(cls, directory: Path) -> SpeechEngine:
@@ -61,7 +62,12 @@ class SpeechEngine:
                                                condition_on_previous_text=False)
             return "".join(seg.text for seg in segments).strip(), info.language
 
-        return cls(recognize)
+        def warm_decoder() -> None:
+            segments, _ = model.transcribe(np.zeros(16000, dtype=np.float32),
+                                           language="hi", vad_filter=False)
+            list(segments)
+
+        return cls(recognize, warm_decoder=warm_decoder)
 
 
 def _save(path: Path, pcm: bytes) -> None:
@@ -75,7 +81,8 @@ class LiveSpeech:
     """Never await inference on the socket reader. Stop drains both queues in order."""
 
     def __init__(self, engine: SpeechEngine, sid: str, pipeline: Pipeline, send: Send,
-                 clips: Path | None) -> None:
+                 clips: Path | None, replay: bool = False) -> None:
+        self.replay = replay
         self.engine = engine
         self.sid = sid
         self.pipeline = pipeline
@@ -177,6 +184,7 @@ class LiveSpeech:
                     continue
                 utt = Utterance(id=f"{self.sid}-u{seq}", session_id=self.sid, seq=seq,
                                 text=text, lang=lang, start_ms=start * FRAME_MS,
+                                origin="replay" if self.replay else "live",
                                 end_ms=end * FRAME_MS, segment_key=f"{start * 512}:{end * 512}")
                 deltas = await self.pipeline.handle_final(utt)
                 for delta in deltas:

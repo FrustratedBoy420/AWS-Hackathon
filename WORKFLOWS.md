@@ -142,3 +142,9 @@ Use the browser on the same machine and select Live mic. Text only is the defaul
 only accepted cue segments under data/clips/cues. Stop waits for pending audio before returning the final recipe.
 A frame gap or overload requires a new session. Check the trace for ASR time. The synthetic PCM tests use
 simulated transcripts and do not measure Whisper accuracy.
+
+### Integrated rehearsal and measurement
+
+Start the appropriate services in the README. Set MIRAAZ_WARMUP=1 on the app to run the enabled stages before capture. A greeting must return a validated no_change. Test typed or sample text first, then select a mono WAV with the speaker's consent for a labelled audio rehearsal. Use the microphone separately for the three live rehearsals. Record failures as well as timings.
+
+Run `python -m scripts.evaluate` for the rules baseline, then `python -m scripts.evaluate --agent-port 8787` for agent proposals plus the validator. With consented 01.wav through 12.wav under data/clips, add `--clips data/clips` for the ASR comparison. The input WAVs stay separate from the playback directory. The warm statistics exclude the first case in each group of settings. Per-case processing times exclude the separately printed ASR time.

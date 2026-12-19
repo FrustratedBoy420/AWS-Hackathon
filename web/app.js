@@ -5,10 +5,12 @@ const SCREENS = ["consent", "record", "list", "view"];
 const S = {
   ws: null, mode: "typed", paused: false, stopped: false, startedAt: 0, timer: null,
   state: null, revisions: [], traces: [], question: null,
-  audioCtx: null, stream: null,
+  audioCtx: null, stream: null, playback: null,
 };
 
 function show(name) {
+  S.playback?.pause();
+  S.playback = null;
   for (const s of SCREENS) $("screen-" + s).hidden = s !== name;
   $("main").focus();
 }
@@ -53,7 +55,7 @@ function renderRecipe(box, state, revisions) {
     if (st.cue_text) {
       const c = el("p", null, "cue");
       c.appendChild(el("span", "Cue: " + st.cue_text + " "));
-      if (state.clips_allowed && st.cue_utterance_id) addClipButton(c, st.cue_utterance_id);
+      if (state.stopped && state.clips_allowed && st.cue_utterance_id) addClipButton(c, st.cue_utterance_id);
       li.appendChild(c);
     }
     li.appendChild(el("span", name + ": "));
@@ -78,12 +80,16 @@ function renderRecipe(box, state, revisions) {
 
 async function addClipButton(parent, utteranceId) {
   try {
-    const res = await fetch("/api/clips/" + encodeURIComponent(utteranceId));
+    const url = "/api/clips/" + encodeURIComponent(utteranceId);
+    const res = await fetch(url, { method: "HEAD" });
     if (!res.ok) return; // clip missing: leave the button hidden
-    const url = URL.createObjectURL(await res.blob());
     const b = el("button", "Play cook's voice / Awaaz sunein");
     b.type = "button";
-    b.addEventListener("click", () => { new Audio(url).play().catch(() => { b.textContent = "Cannot play"; }); });
+    b.addEventListener("click", () => {
+      S.playback?.pause();
+      S.playback = new Audio(url);
+      S.playback.play().catch(() => { b.textContent = "Cannot play"; });
+    });
     parent.appendChild(b);
   } catch { /* offline: no button */ }
 }
@@ -96,6 +102,7 @@ function listenWords() {
   if (S.paused) return "Paused, not listening / Ruka hua";
   if (S.mode === "live" && !S.audioCtx) return "Waiting for microphone…";
   if (S.mode === "live") return "Listening / Sun raha hai";
+  if (S.mode === "wav") return S.playing ? "Replaying prerecorded audio" : "Loading audio…";
   if (S.mode === "replay") return "Replaying sample lines";
   return "Ready for typed lines";
 }
@@ -103,7 +110,7 @@ function refreshStatus() {
   $("listen-state").textContent = listenWords();
   $("btn-pause").textContent = S.paused ? "Resume / Phir shuru" : "Pause / Ruko";
   const busy = !S.state || S.stopped || S.stopping;
-  $("btn-pause").disabled = busy || (S.mode === "live" && !S.audioCtx);
+  $("btn-pause").disabled = busy || (S.mode === "live" && !S.audioCtx) || (S.mode === "wav" && !S.playing);
   $("btn-stop").disabled = S.stopped || S.stopping;
   for (const id of ["nav-new", "nav-list"]) $(id).disabled = !S.stopped;
   for (const id of ["q-confirm", "q-skip"]) $(id).disabled = busy || S.paused;
@@ -119,7 +126,22 @@ function send(obj) { if (S.ws && S.ws.readyState === WebSocket.OPEN) S.ws.send(J
 function renderTrace() {
   const ol = $("trace-list");
   ol.replaceChildren();
-  for (const t of S.traces) ol.appendChild(el("li", JSON.stringify(t)));
+  for (const t of S.traces) {
+    const item = el("li");
+    const verdict = t.validation?.reason || t.validation || "pending";
+    item.appendChild(el("strong", t.mode || t.decided_by || "Held fragment"));
+    item.appendChild(el("p", "Reducer · " + verdict + (t.decided_by ? " · " + t.decided_by : "")));
+    const timings = [];
+    if (t.asr_ms != null) timings.push("Speech " + t.asr_ms + " ms");
+    if (t.agent_ms != null) timings.push("Agent " + t.agent_ms + " ms");
+    if (timings.length) item.appendChild(el("p", timings.join(" · "), "muted"));
+    if (t.rules) item.appendChild(el("p", "Rules · " + JSON.stringify(t.rules)));
+    if (t.agent_raw != null) {
+      item.appendChild(el("b", "Strands proposal"));
+      item.appendChild(el("pre", t.agent_raw || "No response"));
+    }
+    ol.appendChild(item);
+  }
 }
 function renderQuestion() {
   const q = S.question;
@@ -152,6 +174,7 @@ function onDelta(d) {
     setText("notice", d.reason ? "Not applied: " + d.reason : d.text);
   } else if (d.type === "error") {
     setText("notice", "Error: " + (d.reason || "unknown"));
+    if (d.reason === "speech_unavailable") S.ws.close();
   }
 }
 
@@ -170,11 +193,18 @@ async function startSession() {
     setText("consent-error", "Is browser mein mic nahi chal sakta. Replay ya typed mode chunein. / Microphone not available here.");
     return;
   }
-  Object.assign(S, { mode, stopping: false, paused: false, stopped: false, state: null, revisions: [], traces: [], question: null });
+  const file = $("wav-file").files[0];
+  if (mode === "wav" && !file) {
+    setText("consent-error", "Select a WAV recording to replay.");
+    return;
+  }
+  Object.assign(S, { mode, playing: false, stopping: false, paused: false, stopped: false, state: null, revisions: [], traces: [], question: null });
   for (const id of ["btn-pause", "q-confirm", "q-skip"]) $(id).disabled = false;
   $("live-card").replaceChildren(); renderTrace(); renderQuestion();
   setText("notice", ""); setText("mic-error", ""); $("caption").textContent = "";
-  $("replay-label").hidden = mode !== "replay";
+  $("h-rec").textContent = mode === "live" ? "Recording" : mode === "typed" ? "Type your recipe" : "Replay";
+  setText("replay-label", mode === "wav" ? "Prerecorded audio replay, processed by Miraaz during this take"
+    : mode === "replay" ? "Sample text replayed, processed by Miraaz now" : "");
   $("typed-form").hidden = mode !== "typed";
   show("record");
   S.startedAt = Date.now(); tickClock(); S.timer = setInterval(tickClock, 1000);
@@ -184,12 +214,17 @@ async function startSession() {
   const ws = new WebSocket(`${proto}://${location.host}/ws`);
   S.ws = ws;
   ws.binaryType = "arraybuffer";
+  if (mode === "wav") {
+    try { S.audioCtx = new AudioContext(); }
+    catch { setText("mic-error", "Audio replay is unavailable in this browser."); ws.close(); }
+  }
   ws.addEventListener("open", async () => {
     send({ type: "start", clips_allowed: clips, mode, fixture: "halwa", speed: 1.0 });
     if (mode === "live") await startMic(ws);
+    if (mode === "wav") await startReplay(ws, file);
   });
   ws.addEventListener("message", (ev) => { if (S.ws !== ws) return; try { onDelta(JSON.parse(ev.data)); } catch { setText("notice", "Bad message from server."); } });
-  ws.addEventListener("close", () => { if (S.ws === ws && !S.stopped) { S.stopped = true; setText("notice", "Connection closed. / Connection band ho gaya."); stopMic(); finishUi(); refreshStatus(); } });
+  ws.addEventListener("close", () => { if (S.ws === ws && !S.stopped) { S.stopped = true; if (!$("notice").textContent) setText("notice", "Connection closed. / Connection band ho gaya."); stopMic(); finishUi(); refreshStatus(); } });
 }
 
 function stopSession() {
@@ -201,6 +236,38 @@ function stopSession() {
   else S.ws.close();
 }
 window.addEventListener("pagehide", stopSession);
+
+async function startReplay(ws, file) {
+  const ctx = S.audioCtx;
+  const current = () => S.ws === ws && !S.stopped && !S.stopping;
+  try {
+    const data = await file.arrayBuffer();
+    const header = new TextDecoder().decode(data.slice(0, 12));
+    if (!header.startsWith("RIFF") || !header.endsWith("WAVE")) throw Error();
+    const audio = await ctx.decodeAudioData(data);
+    if (audio.numberOfChannels !== 1) throw Error();
+    await ctx.audioWorklet.addModule("pcm-worklet.js");
+    if (!current()) return;
+    const source = ctx.createBufferSource();
+    // Pad the last worklet block so the final speech samples reach the server.
+    source.buffer = ctx.createBuffer(1, audio.length + Math.ceil(ctx.sampleRate * .1), ctx.sampleRate);
+    source.buffer.copyToChannel(audio.getChannelData(0), 0);
+    const node = new AudioWorkletNode(ctx, "pcm-worklet");
+    node.port.onmessage = ev => {
+      if (current() && !S.paused && ws.readyState === WebSocket.OPEN) ws.send(ev.data);
+    };
+    source.connect(node);
+    source.connect(ctx.destination);
+    source.onended = () => setTimeout(() => { if (current()) stopSession(); }, 100);
+    source.start();
+    S.playing = true;
+    refreshStatus();
+  } catch {
+    if (!current()) return;
+    setText("mic-error", "Could not replay audio. Choose a mono WAV file.");
+    stopSession();
+  }
+}
 
 async function startMic(ws) {
   const current = () => S.ws === ws && !S.stopped && !S.stopping;
@@ -270,16 +337,26 @@ async function openRecipe(id) {
     if (!res.ok) throw new Error("not found");
     const data = await res.json();
     renderRecipe($("view-card"), data.state, data.history);
+    if (data.origin === "replay") $("view-card").prepend(el("span", "Replayed session", "badge"));
   } catch { setText("view-error", "Recipe nahi mili. / Recipe not found."); }
 }
 
 // ---------- wiring ----------
+for (const choice of document.querySelectorAll('input[name="mode"]')) {
+  choice.addEventListener("change", () => { $("wav-choice").hidden = choice.value !== "wav"; });
+}
+fetch("/api/capabilities").then(res => res.json()).then(({ speech }) => {
+  if (!speech) return;
+  $("speech-help").hidden = true;
+  for (const mode of ["live", "wav"]) document.querySelector('input[value="' + mode + '"]').disabled = false;
+}).catch(() => {});
 $("btn-start").addEventListener("click", startSession);
 $("nav-new").addEventListener("click", () => show("consent"));
 $("nav-list").addEventListener("click", openList);
 $("view-back").addEventListener("click", openList);
 $("btn-pause").addEventListener("click", () => {
   S.paused = !S.paused;
+  if (S.mode === "wav") { if (S.paused) S.audioCtx.suspend(); else S.audioCtx.resume(); }
   S.stream?.getTracks().forEach(track => { track.enabled = !S.paused; });
   send({ type: S.paused ? "pause" : "resume" }); refreshStatus();
 });

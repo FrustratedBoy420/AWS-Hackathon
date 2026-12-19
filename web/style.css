@@ -44,3 +44,11 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1rem; 
 details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 #trace-list li { margin: .4rem 0; font-size: .9rem; word-break: break-word; }
 @media (max-width: 420px) { main { padding: .6rem; } .row > button { flex: 1 1 100%; } }
+[hidden] { display: none !important; }
+#wav-file { display: block; max-width: 100%; min-height: 44px; margin-top: .5rem; }
+#wav-file::file-selector-button { min-height: 44px; }
+fieldset { min-width: 0; }
+#trace-list li { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+#trace-list p { margin: .25rem 0; }
+#trace-list pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card, .caption { overflow-wrap: anywhere; }

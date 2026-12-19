@@ -52,6 +52,7 @@ def test_live_demo_flushes_on_stop_and_reopens(tmp_path: Path, consent: bool) ->
         assert finals[0]["start_ms"] == 0 and finals[0]["end_ms"] == 23 * 32
         assert len({u["segment_key"] for u in finals}) == 6
         body = client.get(f"/api/sessions/{sid}").json()
+        assert body["origin"] == "live"
         steps = body["state"]["steps"]
         assert [(s["ingredient"], s["qty"]) for s in steps] == [
             ("ghee", 2.5), ("gajar", None), ("doodh", None)]
@@ -60,6 +61,8 @@ def test_live_demo_flushes_on_stop_and_reopens(tmp_path: Path, consent: bool) ->
         response = client.get(f"/api/clips/{uid}")
         if consent:
             assert response.status_code == 200
+            assert response.headers["Cache-Control"] == "no-store"
+            assert client.head(f"/api/clips/{uid}").status_code == 200
             assert list(tmp_path.glob("*.wav")) == [tmp_path / f"{uid}.wav"]
             with wave.open(str(tmp_path / f"{uid}.wav")) as wav:
                 assert wav.getframerate() == 16000
@@ -130,3 +133,32 @@ def test_frame_overload_fails_without_blocking() -> None:
         await live.close(False)
 
     asyncio.run(run())
+
+
+def test_wav_replay_never_claims_live_input(tmp_path: Path) -> None:
+    engine = SpeechEngine(lambda pcm: ("Do chamach ghee daala.", "hi"), lambda: lambda b: True)
+    pipe = RealPipeline(Store(":memory:"))
+    with TestClient(create_app(pipe, speech=engine, clips_dir=tmp_path)) as client:
+        assert client.get("/api/capabilities").json()["speech"]
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "start", "mode": "wav"})
+            assert ws.receive_json()["type"] == "state"
+            ws.send_bytes(bytes(4) + VOICE)
+            ws.send_json({"type": "stop"})
+            assert ws.receive_json()["utterance"]["origin"] == "replay"
+            assert ws.receive_json()["state"]["steps"][0]["qty"] == 2
+            assert ws.receive_json()["state"]["stopped"]
+
+
+def test_wav_requires_speech_engine() -> None:
+    with TestClient(create_app(RealPipeline(Store(":memory:")))) as client:
+        assert not client.get("/api/capabilities").json()["speech"]
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "start", "mode": "wav"})
+            assert ws.receive_json()["reason"] == "speech_unavailable"
+
+
+def test_unattached_files_are_not_playable_in_production(tmp_path: Path) -> None:
+    (tmp_path / "unrelated.wav").write_bytes(b"RIFF")
+    with TestClient(create_app(RealPipeline(Store(":memory:")), clips_dir=tmp_path)) as client:
+        assert client.get("/api/clips/unrelated").status_code == 404
