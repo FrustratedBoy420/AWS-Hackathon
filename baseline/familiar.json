@@ -1,0 +1,390 @@
+[
+  {
+    "history": [],
+    "quote": "Aaj humne chaar pyaaz liye hain.",
+    "facts": {
+      "count": 4
+    },
+    "replaces": {}
+  },
+  {
+    "history": [],
+    "quote": "Teen ya chaar pyaaz the, yaad nahi.",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ]
+    ],
+    "quote": "Pyaaz gravy ke liye pan mein daal diye.",
+    "facts": {
+      "in_pan": true
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "Ek pehle se birista ke liye alag tha. Baaki sab gravy mein gaye.",
+    "facts": {
+      "reserved": 1,
+      "remainder": true
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ],
+      [
+        "Ek pehle se birista ke liye alag tha. Baaki sab gravy mein gaye.",
+        {
+          "reserved": 1,
+          "remainder": true
+        }
+      ]
+    ],
+    "quote": "Birista ke liye patle lambe slices kiye the.",
+    "facts": {
+      "garnish_cut": "thin slices"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "Us mixer mein sirf adrak aur lahsun the.",
+    "facts": {
+      "mixer_for": "ginger-garlic"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "Kya pyaaz ka paste daala tha?",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "Gravy ke pyaaz paste bana ke pan mein daale the.",
+    "facts": {
+      "gravy_form": "paste"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ],
+      [
+        "Gravy ke pyaaz paste bana ke pan mein daale the.",
+        {
+          "gravy_form": "paste"
+        }
+      ]
+    ],
+    "quote": "Galat bola, gravy ke pyaaz cubes mein daale the, paste nahi.",
+    "facts": {
+      "gravy_form": "cubes"
+    },
+    "replaces": {
+      "gravy_form": "t3"
+    }
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "Ab hum gravy ko peesenge.",
+    "facts": {
+      "blend_stage": "planned"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ],
+      [
+        "Ab hum gravy ko peesenge.",
+        {
+          "blend_stage": "planned"
+        }
+      ]
+    ],
+    "quote": "Ho gaya, gravy ab pees li hai.",
+    "facts": {
+      "blend_stage": "done"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ]
+    ],
+    "quote": "Nahi, total paanch pyaaz liye the.",
+    "facts": {
+      "count": 5
+    },
+    "replaces": {
+      "count": "t1"
+    }
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "क्या मिक्सर में प्याज़ था?",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ],
+      [
+        "Gravy ke pyaaz paste bana ke pan mein daale the.",
+        {
+          "gravy_form": "paste"
+        }
+      ]
+    ],
+    "quote": "नहीं, ग्रेवी वाला प्याज़ तो लम्बे स्लाइस में डाला था।",
+    "facts": {
+      "gravy_form": "slices"
+    },
+    "replaces": {
+      "gravy_form": "t3"
+    }
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ],
+      [
+        "Ek pehle se birista ke liye alag tha. Baaki sab gravy mein gaye.",
+        {
+          "reserved": 1,
+          "remainder": true
+        }
+      ]
+    ],
+    "quote": "एक बात याद आई, बिरिस्ते वाला प्याज़ बारीक चॉप किया था।",
+    "facts": {
+      "garnish_cut": "chopped"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ]
+    ],
+    "quote": "प्याज़ अभी पैन में मत डालना।",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "मिक्सर में सिर्फ टमाटर थे।",
+    "facts": {
+      "mixer_for": "other"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ]
+    ],
+    "quote": "अरे माफ़ करना, कुल छह प्याज़ लिये थे।",
+    "facts": {
+      "count": 6
+    },
+    "replaces": {
+      "count": "t1"
+    }
+  },
+  {
+    "history": [],
+    "quote": "दो या तीन प्याज़, पक्का नहीं पता।",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Aaj humne chaar pyaaz liye hain.",
+        {
+          "count": 4
+        }
+      ],
+      [
+        "Pyaaz gravy ke liye pan mein daal diye.",
+        {
+          "in_pan": true
+        }
+      ]
+    ],
+    "quote": "मैंने कहा था ग्रेवी पीसेंगे, अभी पीसी नहीं है।",
+    "facts": {
+      "blend_stage": "planned"
+    },
+    "replaces": {}
+  }
+]

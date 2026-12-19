@@ -1,0 +1,227 @@
+[
+  {
+    "history": [],
+    "quote": "गाजर धोकर तौली थी, डेढ़ किलो निकली।",
+    "facts": {
+      "carrots_kg": 1.5
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Ek kilo gajar ghis li hai.",
+        {
+          "carrots_kg": 1
+        }
+      ]
+    ],
+    "quote": "Doodh abhi nahi daala, thodi der mein daalenge.",
+    "facts": {
+      "milk_stage": "planned"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "दूध डाल चुकी हूँ।",
+        {
+          "milk_stage": "done"
+        }
+      ]
+    ],
+    "quote": "चीनी डाल दी क्या आपने?",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Do chamach ghee liya tha.",
+        {
+          "ghee_spoons": 2
+        }
+      ]
+    ],
+    "quote": "Ghee ke liye galat bol gayi, kul dhai chamach the.",
+    "facts": {
+      "ghee_spoons": 2.5
+    },
+    "replaces": {
+      "ghee_spoons": "t1"
+    }
+  },
+  {
+    "history": [
+      [
+        "आज दो किलो गाजर ली हैं।",
+        {
+          "carrots_kg": 2
+        }
+      ]
+    ],
+    "quote": "दूध डालने से पहले मेरी पहचान है कि गाजर का सारा पानी सूख जाना चाहिए।",
+    "facts": {
+      "milk_cue": "dry_water"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Saara doodh kadhai mein daal diya.",
+        {
+          "milk_stage": "done"
+        }
+      ]
+    ],
+    "quote": "Maine abhi cheeni bhi mila di hai.",
+    "facts": {
+      "sugar_added": true
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "मैंने एक किलो गाजर कद्दूकस की थी।",
+        {
+          "carrots_kg": 1
+        }
+      ]
+    ],
+    "quote": "अरे, एक किलो नहीं, पूरे दो किलो गाजर थीं।",
+    "facts": {
+      "carrots_kg": 2
+    },
+    "replaces": {
+      "carrots_kg": "t1"
+    }
+  },
+  {
+    "history": [],
+    "quote": "Ghee toh andaaz se tha, do ya teen chamach hoga.",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "अब हम इसमें दूध डालेंगे।",
+        {
+          "milk_stage": "planned"
+        }
+      ]
+    ],
+    "quote": "हाँ, अब डाल दिया है दूध।",
+    "facts": {
+      "milk_stage": "done"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Gajar ek kilo thi.",
+        {
+          "carrots_kg": 1
+        }
+      ]
+    ],
+    "quote": "Gajar ka weight galat bataya, aadha kilo tha.",
+    "facts": {
+      "carrots_kg": 0.5
+    },
+    "replaces": {
+      "carrots_kg": "t1"
+    }
+  },
+  {
+    "history": [
+      [
+        "दूध डाल दिया है मैंने।",
+        {
+          "milk_stage": "done"
+        }
+      ]
+    ],
+    "quote": "अभी चीनी बिलकुल मत डालना।",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Do kilo gajar thi.",
+        {
+          "carrots_kg": 2
+        }
+      ]
+    ],
+    "quote": "Meri nishani ye hai ki doodh daalne se pehle gajar ekdum naram ho jaye.",
+    "facts": {
+      "milk_cue": "softened"
+    },
+    "replaces": {}
+  },
+  {
+    "history": [],
+    "quote": "शुरुआत में मैंने तीन चम्मच घी गरम किया था।",
+    "facts": {
+      "ghee_spoons": 3
+    },
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "Kadhai mein do chamach ghee hai.",
+        {
+          "ghee_spoons": 2
+        }
+      ]
+    ],
+    "quote": "Doodh toh patile mein hi pada hai, halwe mein nahi gaya.",
+    "facts": {},
+    "replaces": {}
+  },
+  {
+    "history": [
+      [
+        "तीन चम्मच घी डाला था।",
+        {
+          "ghee_spoons": 3
+        }
+      ]
+    ],
+    "quote": "नहीं, घी कुल डेढ़ चम्मच ही डाला था, तीन नहीं।",
+    "facts": {
+      "ghee_spoons": 1.5
+    },
+    "replaces": {
+      "ghee_spoons": "t1"
+    }
+  },
+  {
+    "history": [
+      [
+        "Ek kilo gajar li hai.",
+        {
+          "carrots_kg": 1
+        }
+      ],
+      [
+        "Ismein teen chamach ghee daala.",
+        {
+          "ghee_spoons": 3
+        }
+      ]
+    ],
+    "quote": "Maine doodh poora kadhai mein daal diya hai.",
+    "facts": {
+      "milk_stage": "done"
+    },
+    "replaces": {}
+  }
+]
