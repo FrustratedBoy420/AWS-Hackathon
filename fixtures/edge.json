@@ -1,0 +1,209 @@
+{
+  "name": "edge-cases",
+  "description": "Single-utterance cases. Build SessionState from given (revision = given.revision or 0), run rules.propose then reducer.apply, then check expect. See docs/INTERFACES.md for the expect keys.",
+  "cases": [
+    {
+      "id": "neg_past",
+      "given": {"dish": "gajar ka halwa", "steps": []},
+      "text": "Do chamach ghee bilkul nahi daala tha.",
+      "expect": {"op": "no_change", "unchanged": true}
+    },
+    {
+      "id": "neg_imperative",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"}
+      ]},
+      "text": "Cheeni mat daalna.",
+      "expect": {"op": "no_change", "unchanged": true}
+    },
+    {
+      "id": "future_intent",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"}
+      ]},
+      "text": "Doodh baad mein daalenge.",
+      "expect": {"op": "no_change", "unchanged": true}
+    },
+    {
+      "id": "hypothetical",
+      "given": {"steps": []},
+      "text": "Agar chaar pyaaz lete toh swaad badal jaata.",
+      "expect": {"op": "no_change", "unchanged": true}
+    },
+    {
+      "id": "bare_correction_current",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"}
+      ]},
+      "text": "Nahi, dhai chamach.",
+      "expect": {"op": "correct", "steps": [{"ingredient": "ghee", "qty": 2.5, "unit": "chamach"}], "corrections": {"s1": 1}}
+    },
+    {
+      "id": "bare_correction_no_eligible",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"}
+      ]},
+      "text": "Nahi, dhai chamach.",
+      "expect": {"op": "clarify", "steps_unchanged": true, "question": {"kind": "clarify"}}
+    },
+    {
+      "id": "two_ghee_ambiguous",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"},
+        {"id": "s3", "ord": 3, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"}
+      ]},
+      "text": "Ghee do nahi, dhai chamach tha.",
+      "expect": {"op": "clarify", "steps_unchanged": true, "question": {"kind": "clarify"}, "clarify_contains": "Shuru wala"}
+    },
+    {
+      "id": "two_ghee_old_value_decides",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"},
+        {"id": "s3", "ord": 3, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 1, "unit": "chamach"}
+      ]},
+      "text": "Ghee do nahi, dhai chamach tha.",
+      "expect": {"op": "correct", "steps": [
+        {"ingredient": "ghee", "qty": 2.5}, {"ingredient": "gajar"}, {"ingredient": "ghee", "qty": 1}
+      ], "corrections": {"s1": 1}}
+    },
+    {
+      "id": "dahi_vs_dhai",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"}
+      ]},
+      "text": "Do nahi, dahi chamach ghee tha.",
+      "expect": {"op": "clarify", "steps_unchanged": true, "question": {"kind": "clarify"}, "clarify_contains": "dahi"}
+    },
+    {
+      "id": "new_instruction_not_correction",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"}
+      ]},
+      "text": "Ab dhai chamach ghee daalo.",
+      "expect": {"op": "add", "steps": [
+        {"ingredient": "ghee", "qty": 2}, {"ingredient": "gajar"}, {"ingredient": "ghee", "qty": 2.5, "unit": "chamach"}
+      ], "corrections": {}}
+    },
+    {
+      "id": "correct_back",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2.5, "unit": "chamach"}
+      ]},
+      "text": "Nahi, do hi chamach tha ghee.",
+      "expect": {"op": "correct", "steps": [{"ingredient": "ghee", "qty": 2, "unit": "chamach"}], "corrections": {"s1": 1}}
+    },
+    {
+      "id": "assistant_line_ignored",
+      "source": "assistant",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2.5, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"},
+        {"id": "s3", "ord": 3, "kind": "add", "action": "daalna", "ingredient": "doodh"}
+      ], "questions": [
+        {"id": "q1", "kind": "cue", "target_step_id": "s3", "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?", "status": "asked"}
+      ]},
+      "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+      "expect": {"unchanged": true}
+    },
+    {
+      "id": "answer_cue",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2.5, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"},
+        {"id": "s3", "ord": 3, "kind": "add", "action": "daalna", "ingredient": "doodh"}
+      ], "questions": [
+        {"id": "q1", "kind": "cue", "target_step_id": "s3", "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?", "status": "asked"}
+      ]},
+      "text": "Jab chamach chalane par paani wapas na aaye.",
+      "expect": {"op": "answer", "steps": [
+        {"ingredient": "ghee"}, {"ingredient": "gajar"}, {"ingredient": "doodh", "cue_contains": "paani wapas"}
+      ], "open_questions": 0}
+    },
+    {
+      "id": "answer_unrelated_keeps_question",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2.5, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"},
+        {"id": "s3", "ord": 3, "kind": "add", "action": "daalna", "ingredient": "doodh"}
+      ], "questions": [
+        {"id": "q1", "kind": "cue", "target_step_id": "s3", "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?", "status": "asked"}
+      ]},
+      "text": "Cheeni thodi der baad daalenge.",
+      "expect": {"op": "no_change", "unchanged": true, "open_questions": 1}
+    },
+    {
+      "id": "answer_pata_nahi_skips",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2.5, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"},
+        {"id": "s3", "ord": 3, "kind": "add", "action": "daalna", "ingredient": "doodh"}
+      ], "questions": [
+        {"id": "q1", "kind": "cue", "target_step_id": "s3", "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?", "status": "asked"}
+      ]},
+      "text": "Pata nahi beta, andaaz se.",
+      "expect": {"op": "answer", "steps": [
+        {"ingredient": "ghee"}, {"ingredient": "gajar"}, {"ingredient": "doodh", "cue_text": null}
+      ], "open_questions": 0}
+    },
+    {
+      "id": "cue_control_asks",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "cook", "action": "bhunna", "ingredient": "pyaaz"}
+      ]},
+      "text": "Ab tamatar daalo.",
+      "expect": {"op": "add", "steps": [{"ingredient": "pyaaz"}, {"ingredient": "tamatar", "kind": "add"}],
+        "open_questions": 1, "question": {"kind": "cue", "target_step_id": "s2"}}
+    },
+    {
+      "id": "cue_control_stated_no_question",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "cook", "action": "bhunna", "ingredient": "pyaaz"}
+      ]},
+      "text": "Tamatar tab daalo jab pyaaz golden ho jaaye.",
+      "expect": {"op": "add", "steps": [{"ingredient": "pyaaz"}, {"ingredient": "tamatar", "cue_contains": "golden"}],
+        "open_questions": 0}
+    },
+    {
+      "id": "opening_step_no_question",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"}
+      ]},
+      "text": "Ab gajar daal ke bhuno.",
+      "expect": {"op": "add", "steps": [{"ingredient": "ghee"}, {"ingredient": "gajar", "kind": "cook"}], "open_questions": 0}
+    },
+    {
+      "id": "devanagari_add",
+      "given": {"steps": []},
+      "text": "दो चम्मच घी डाला।",
+      "expect": {"op": "add", "steps": [{"ingredient": "ghee", "qty": 2, "unit": "chamach"}]}
+    },
+    {
+      "id": "devanagari_correct",
+      "given": {"steps": [
+        {"id": "s1", "ord": 1, "kind": "add", "action": "daalna", "ingredient": "ghee", "qty": 2, "unit": "chamach"},
+        {"id": "s2", "ord": 2, "kind": "cook", "action": "bhunna", "ingredient": "gajar"}
+      ]},
+      "text": "जो घी पहले डाला था, वो दो नहीं, ढाई चम्मच था।",
+      "expect": {"op": "correct", "steps": [{"ingredient": "ghee", "qty": 2.5, "unit": "chamach"}, {"ingredient": "gajar", "qty": null}],
+        "corrections": {"s1": 1}}
+    },
+    {
+      "id": "range_quantity",
+      "given": {"steps": []},
+      "text": "Teen chaar pyaaz daale.",
+      "expect": {"op": "add", "steps": [{"ingredient": "pyaaz", "qty": 3, "qty_max": 4}]}
+    },
+    {
+      "id": "household_unit",
+      "given": {"steps": []},
+      "text": "Dedh katori doodh daala.",
+      "expect": {"op": "add", "steps": [{"ingredient": "doodh", "qty": 1.5, "unit": "katori"}]}
+    }
+  ]
+}
