@@ -1,0 +1,369 @@
+"""Deterministic Hinglish reading of one cook statement.
+
+Used two ways (DECISIONS D-017): as an independent guard beside the Strands agent, and as the
+labelled fallback when the agent is unavailable. It returns a Proposal or None (cannot decide).
+It never writes state; reducer.apply decides.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from server import lexicon as lx
+from server.contracts import Phase, Proposal, Question, SessionState, Step, StepKind, Utterance
+
+Make = Callable[..., Proposal]
+
+_SPLIT = re.compile(r"(?<=[.?!।])\s+")
+_DIGIT = re.compile(r"^\d+(?:\.\d+)?$")
+_DISH = re.compile(r"^(?:aaj\s+)?(.+?)\s+bana\s+(?:rahe|rahi|raha|rahen|rahin)\b")
+_UNITS = set(lx.UNITS.values())
+_INGREDIENTS = set(lx.INGREDIENTS.values())
+_ADD = set(lx.ADD_VERBS.values())
+_COOK = set(lx.COOK_VERBS.values())
+_PREP = set(lx.PREP_VERBS.values())
+_FILLER = {"hi", "hee", "sirf", "toh", "to", "bas", "ki", "ka", "ke"}
+_QUAL = {"thoda", "thodi", "thode", "zara", "kuch", "halka", "halki", "andaaz"}
+_SENSORY = {"sukh", "sookh", "sookhe", "sukhe", "naram", "golden", "sunhera", "sunehra", "rang",
+            "khushboo", "dikhe", "dikh", "lage", "lagta", "raasta", "wapas", "waapas", "gaadha",
+            "pighal", "tel", "chamakne", "kadak"}
+_PAST_WORDS = {"daala", "daali", "daale", "dala", "dali", "diya", "diye", "liya", "li", "liye",
+               "kiya", "ki", "bhuna", "bhuni", "pakaya", "dalaa"}
+_RETRO = {"jo", "pehle", "woh", "tha", "thi", "the"}
+_DEV_FUTURE = ("ेंगे", "ेंगी", "ूंगा", "ूंगी", "ोगे", "ेगा", "ेगी")
+_DEV_SKIP = ("पता नहीं", "नहीं पता", "याद नहीं")
+_LIVE = ("open", "asked")
+
+
+@dataclass
+class Amount:
+    qty: float | None
+    qty_max: float | None
+    text: str | None
+    unit: str | None
+    start: int
+    end: int  # exclusive
+
+
+def _num(tok: str) -> float | None:
+    if tok in lx.QTY_WORDS:
+        return lx.QTY_WORDS[tok]
+    if _DIGIT.match(tok):
+        return float(tok)
+    return None
+
+
+def _amount_after(toks: list[str], raw: list[str], i: int) -> Amount | None:
+    """Parse an amount starting at index i: [sava|paune] num [num] [filler] [unit]."""
+    j, mod = i, 0.0
+    if j < len(toks) and toks[j] in lx.QTY_MODIFIERS:
+        mod, j = lx.QTY_MODIFIERS[toks[j]], j + 1
+    if j >= len(toks):
+        return None
+    first = _num(toks[j])
+    if first is None:
+        return None
+    qty, qmax, k = first + mod, None, j + 1
+    if k < len(toks) and (second := _num(toks[k])) is not None and second > first:
+        qmax, k = second, k + 1
+    text = " ".join(raw[i:k])
+    m = k
+    while m < len(toks) and toks[m] in _FILLER:
+        m += 1
+    unit = None
+    if m < len(toks) and toks[m] in _UNITS:
+        unit, k = toks[m], m + 1
+    return Amount(qty, qmax, text, unit, i, k)
+
+
+def parse_amount(text: str) -> Amount | None:
+    """Parse a spoken amount on its own: "dhai" -> 2.5, "teen chaar" -> 3..4, "thodi" -> None."""
+    toks = lx.tokens(text)
+    raw = lx.normalize(text).split()
+    if not toks or len(toks) != len(raw):
+        return None
+    amt = _amount_after(toks, raw, 0)
+    if amt is not None:
+        return amt
+    if toks[0] in _QUAL:
+        unit = toks[1] if len(toks) > 1 and toks[1] in _UNITS else None
+        return Amount(None, None, raw[0], unit, 0, len(toks))
+    return None
+
+
+def _amount_before(toks: list[str], raw: list[str], end: int, start: int = 0) -> Amount | None:
+    """Find the amount that ends right before index end (the ingredient)."""
+    k = end - 1
+    unit = None
+    if k >= start and toks[k] in _UNITS:
+        unit, k = toks[k], k - 1
+    while k >= start and toks[k] in _FILLER:
+        k -= 1
+    if k < start:
+        return None
+    if toks[k] in _QUAL:
+        return Amount(None, None, raw[k], unit, k, end)
+    if _num(toks[k]) is None:
+        return None
+    i = k
+    if i - 1 >= start and _num(toks[i - 1]) is not None:
+        i -= 1
+    if i - 1 >= start and toks[i - 1] in lx.QTY_MODIFIERS:
+        i -= 1
+    amt = _amount_after(toks, raw, i)
+    if amt is None:
+        return None
+    amt.unit = amt.unit or unit
+    return amt
+
+
+_FUT_SUFFIX = re.compile(r"(?:enge|engi|ega|egi|oge|unga|ungi|oonga|oongi)$")
+
+
+def _future_canon(tok: str) -> str:
+    """Map a future form to its canonical verb if the lexicon knows the stem.
+
+    Example: daalenge -> daalna.
+    """
+    if not lx.is_future_verb(tok):
+        return tok
+    stem = _FUT_SUFFIX.sub("", tok)
+    for cand in (stem + "o", stem + "na", stem):
+        got = lx.tokens(cand)
+        if got and got[0] in _ADD | _COOK | _PREP:
+            return got[0]
+    return tok
+
+
+def _verbs(toks: list[str], lo: int, hi: int) -> tuple[str | None, StepKind]:
+    rng = [_future_canon(t) for t in toks[lo:hi]]
+    if c := next((t for t in rng if t in _COOK), None):
+        return c, "cook"
+    if p := next((t for t in rng if t in _PREP), None):
+        return p, "prep"
+    if a := next((t for t in rng if t in _ADD), None):
+        return a, "add"
+    return None, "add"
+
+
+def _is_future(raw: list[str]) -> bool:
+    return any(lx.is_future_verb(w) or w.endswith(_DEV_FUTURE) for w in raw)
+
+
+def _phase(toks: list[str], raw: list[str], future: bool) -> Phase:
+    if future:
+        return "planned"
+    verbs = _ADD | _COOK | _PREP
+    for i, (t, w) in enumerate(zip(toks, raw, strict=True)):
+        if t in verbs and (w.endswith(("o", "ो", "िए", "ें")) or
+                           (i + 1 < len(raw) and raw[i + 1] in {"do", "dijiye", "dena"})):
+            return "instruction"
+    return "completed"
+
+
+def _pending(state: SessionState) -> Question | None:
+    live = [q for q in state.questions if q.status in _LIVE]
+    return live[-1] if live else None
+
+
+def _answer_like(toks: list[str], raw: list[str]) -> bool:
+    if _is_future(raw):
+        return False
+    return any(t in lx.CUE_CONNECTORS or t in lx.HYPOTHETICAL or t in _SENSORY for t in toks)
+
+
+def _clean(text: str) -> str:
+    return text.strip(" \t,.;:!?।")
+
+
+def _cue_split(text: str, toks: list[str]) -> tuple[str | None, int, int]:
+    """Return (cue text, main range lo, main range hi) for "jab" or a leading "... tab" clause."""
+    if "jab" in toks:
+        j = toks.index("jab")
+        m = re.search(r"(?:^|\s)(?:jab|जब)\s+(?:tak\s+|तक\s+)?(.*)$", text, re.IGNORECASE)
+        cue = _clean(m.group(1)) if m else None
+        return cue or None, 0, j
+    if "tab" in toks:
+        t = toks.index("tab")
+        if t > 0 and not any(x in _ADD | _COOK | _PREP for x in toks[:t]):
+            m = re.search(r"^(.*?)\s+(?:tab|तब)(?:\s|$)", text, re.IGNORECASE)
+            cue = _clean(m.group(1)) if m else None
+            return cue or None, t + 1, len(toks)
+    return None, 0, len(toks)
+
+
+def statements(state: SessionState, utt: Utterance) -> list[Utterance]:
+    q = _pending(state)
+    if q is not None and q.kind == "cue":
+        raw = lx.normalize(utt.text).split()
+        if _answer_like(lx.tokens(utt.text), raw):
+            return [utt]
+    parts = [p for p in (_SPLIT.split(utt.text.strip())) if _clean(p)]
+    if len(parts) <= 1:
+        return [utt]
+    return [utt.model_copy(update={"id": f"{utt.id}.{n}", "text": p,
+                                   "segment_key": f"{utt.segment_key}.{n}"})
+            for n, p in enumerate(parts, start=1)]
+
+
+def join(fragment: Utterance, nxt: Utterance) -> Utterance:
+    return nxt.model_copy(update={"text": f"{fragment.text.rstrip()} {nxt.text.lstrip()}",
+                                  "start_ms": fragment.start_ms})
+
+
+def _eligible_current(state: SessionState, unit: str | None) -> list[Step]:
+    if not state.steps:
+        return []
+    cur = state.steps[-1]
+    has_amount = cur.qty is not None or cur.amount_text is not None
+    unit_ok = unit is None or cur.unit is None or cur.unit == unit
+    return [cur] if has_amount and unit_ok else []
+
+
+def propose(
+    state: SessionState, utt: Utterance, fragment_ids: list[str] | None = None
+) -> Proposal | None:
+    text = utt.text.strip()
+    base = {"utterance_id": utt.id, "base_revision": state.revision, "evidence_span": text,
+            "evidence_ids": list(fragment_ids or []), "decided_by": "rules"}
+
+    def mk(**kw: object) -> Proposal:
+        return Proposal.model_validate({**base, **kw})
+
+    if utt.source == "assistant":
+        return mk(op="no_change", note="assistant")
+    norm = lx.normalize(text)
+    raw = norm.split()
+    toks = lx.tokens(text)
+    if not toks:
+        return None
+    future = _is_future(raw)
+
+    # 1. A pending question gets first claim on the statement.
+    q = _pending(state)
+    if q is not None and q.kind == "cue":
+        if any(p in norm for p in lx.SKIP_PHRASES) or any(p in text for p in _DEV_SKIP):
+            return mk(op="answer", question_id=q.id, note="skip")
+        if _answer_like(toks, raw):
+            return mk(op="answer", question_id=q.id, cue_text=_clean(text))
+    if q is not None and q.kind == "clarify" and (res := _resolve(state, q, toks, mk)):
+        return res
+
+    # 2. Dish name.
+    if (m := _DISH.match(norm)) and not any(t in _ADD | _COOK | _PREP for t in toks):
+        return mk(op="add", dish=m.group(1))
+
+    # 3. Hypothetical speech never records anything.
+    if any(t in lx.HYPOTHETICAL for t in toks):
+        return mk(op="no_change", note="hypothetical")
+
+    # 4. Repair: "<old> nahi <new>" or a leading "nahi, <new>".
+    rep = _repair(state, toks, raw, mk)
+    if rep is not None:
+        return rep
+
+    # 5. Unfinished repair ("Nahi, do nahi"): hold it for the next statement.
+    if toks[-1] == "nahi" and (len(toks) == 1 or _num(toks[-2]) is not None) and \
+            not any(t in _INGREDIENTS or t in _ADD for t in toks):
+        return mk(op="no_change", note="fragment")
+
+    # 6. Negated additions ("mat daalna", "bilkul nahi daala").
+    if any(t in lx.NEGATION for t in toks):
+        return mk(op="no_change", note="negation")
+
+    # 7. Additions, instructions and plans.
+    cue, lo, hi = _cue_split(text, toks)
+    ing_i = next((i for i in range(lo, hi) if toks[i] in _INGREDIENTS), None)
+    verb, kind = _verbs(toks, lo, hi)
+    if ing_i is None or verb is None:
+        return None
+    amt = _amount_before(toks, raw, ing_i, lo)
+    return mk(op="add", ingredient=toks[ing_i], action=verb, step_kind=kind,
+              qty=amt.qty if amt else None, qty_max=amt.qty_max if amt else None,
+              amount_text=amt.text if amt else None, unit=amt.unit if amt else None,
+              phase=_phase(toks, raw, future),
+              transition=any(t in lx.TRANSITION for t in toks), cue_text=cue)
+
+
+def _repair(state: SessionState, toks: list[str], raw: list[str], mk: Make) -> Proposal | None:
+    for i, t in enumerate(toks):
+        if t != "nahi":
+            continue
+        nxt = i + 1
+        while nxt < len(toks) and toks[nxt] in _FILLER:
+            nxt += 1
+        dahi = nxt < len(toks) and toks[nxt] == "dahi" and \
+            (nxt + 1 >= len(toks) or toks[nxt + 1] in _UNITS)
+        new = None if dahi else _amount_after(toks, raw, nxt)
+        if new is not None and new.end < len(toks) and toks[new.end] == "nahi":
+            continue  # "do nahi": that amount is the old value, not the new one
+        if new is None and not dahi:
+            continue
+        before = [x for x in toks[:i] if x not in _FILLER and x != "nahi"]
+        bare = not before
+        old = _amount_before(toks, raw, i) if i > 0 else None
+        named = next((x for x in toks if x in _INGREDIENTS and x != "dahi"), None)
+        verb_before = any(x in _ADD for x in toks[:i])
+        retro = any(x in _RETRO for x in toks[:i])
+
+        if dahi:
+            ing = named or next((s.ingredient for s in reversed(state.steps)
+                                 if s.qty is not None and s.ingredient), "ghee")
+            unit = toks[nxt + 1] if nxt + 1 < len(toks) else "chamach"
+            return mk(op="clarify", clarify_text=f"Dhai {unit} {ing}, ya dahi?",
+                      clarify_options=["dhai", "dahi"], ingredient=ing, qty=2.5,
+                      amount_text="dhai", unit=unit)
+        if new is None:
+            continue
+        # Inline self-repair inside a new addition: "Do chamach ghee daala, nahi dhai chamach."
+        if old is None and not bare and verb_before and not retro and named:
+            return mk(op="add", ingredient=named, action="daalna", step_kind="add",
+                      qty=new.qty, qty_max=new.qty_max, amount_text=new.text,
+                      unit=new.unit, phase="completed")
+        if named:
+            cands = [s for s in state.steps if s.ingredient == named]
+            if old is not None and old.qty is not None:
+                matching = [s for s in cands if s.qty == old.qty]
+                cands = matching or cands
+        elif old is not None:
+            cands = [s for s in _eligible_current(state, new.unit) if s.qty == old.qty]
+        else:
+            cands = _eligible_current(state, new.unit)
+        fields = {"qty": new.qty, "qty_max": new.qty_max, "amount_text": new.text,
+                  "unit": new.unit}
+        if len(cands) == 1:
+            return mk(op="correct", target_step_id=cands[0].id, **fields)
+        if len(cands) > 1:
+            ing = named or "ghee"
+            return mk(op="clarify", clarify_text=f"Shuru wala {ing} ya baad wala?",
+                      clarify_options=[cands[0].id, cands[-1].id], ingredient=named, **fields)
+        phrase = " ".join(x for x in (new.text, new.unit) if x)
+        return mk(op="clarify", clarify_text=f"{phrase} kis cheez ka tha?".capitalize(),
+                  ingredient=named, **fields)
+    return None
+
+
+def _resolve(state: SessionState, q: Question, toks: list[str], mk: Make) -> Proposal | None:
+    """Turn a reply to a clarify question into the pending correction."""
+    if not q.pending_proposal_json:
+        return None
+    pend = Proposal.model_validate_json(q.pending_proposal_json)
+    fields = {"qty": pend.qty, "qty_max": pend.qty_max, "amount_text": pend.amount_text,
+              "unit": pend.unit, "question_id": q.id}
+    if q.options == ["dhai", "dahi"]:
+        if "dhai" in toks:
+            cands = [s for s in state.steps
+                     if s.ingredient == pend.ingredient and s.qty is not None]
+            if len(cands) == 1:
+                return mk(op="correct", target_step_id=cands[-1].id, **fields)
+        return None
+    target = None
+    if any(t in toks for t in ("shuru", "pehla", "pehle", "pehli", "first")):
+        target = q.options[0] if q.options else None
+    elif any(t in toks for t in ("baad", "doosra", "dusra", "doosri", "second", "last")):
+        target = q.options[-1] if q.options else None
+    if target is None:
+        return None
+    return mk(op="correct", target_step_id=target, **fields)

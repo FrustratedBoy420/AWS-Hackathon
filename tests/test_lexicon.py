@@ -51,4 +51,5 @@ def test_fixture_sentences_tokenize() -> None:
     for line in halwa["lines"]:
         assert isinstance(tokens(line["text"]), list)
     for case in edge["cases"]:
-        assert isinstance(tokens(case["text"]), list)
+        for text in case.get("texts") or [case["text"]]:
+            assert isinstance(tokens(text), list)
