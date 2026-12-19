@@ -20,6 +20,10 @@ Which agent tools to use on Miraaz, and which to keep out. The audit covers what
 | Claude in Chrome | MCP | Drive the local UI at `127.0.0.1` for testing. Never for submitting the form. |
 | claude-artifacts | MCP | Private design and status pages for the team |
 
+## Which Claude model
+
+Use Opus (`claude-opus-5-5`) for design and judgment, Sonnet (`claude-sonnet-5-5`) for most implementation, and Haiku (`claude-haiku-5-5`) for mechanical work that a command can check. Each task's model is in the Model column of `TEAM.md`. The rules for moving a task up or down are in `PLAN.md` § 2. Switch with `/model opus|sonnet|haiku`, or set `model:` in a subagent's frontmatter (the role files in `.claude/agents/` set defaults). These models are coding assistants only. Miraaz itself runs the local Qwen model through Strands.
+
 ## Keep out of this project
 
 | Tool | Why |

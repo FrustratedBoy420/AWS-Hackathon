@@ -1,0 +1,31 @@
+{
+ "demo":[
+  ["Do chamach ghee daala.","e1=2 chamach, completed, source u1"],
+  ["Ab gajar daal ke bhuno.","carrots instruction, e1 unchanged, no question"],
+  ["Jo ghee pehle daala tha, woh do nahi, dhai chamach tha.","e1=5/2 chamach, history 2→5/2, no other change"],
+  ["Ab doodh daalo.","milk instruction, amount null, ask after lull"],
+  ["Chamach se beech mein raasta banao; agar paani wapas na aaye, tab doodh daalo.","example answer to displayed question, attach u5 before milk, amount stays null"]
+ ],
+ "question":"Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+ "smoke":[
+  ["01","empty",["Do chamach ghee daala."],"add completed 2"],
+  ["02","demo through 1",["Nahi, dhai chamach."],"correct e1 to 5/2"],
+  ["03","demo through 1",["Nahi, do nahi","dhai chamach."],"hold fragment then correct once"],
+  ["04","empty",["Do chamach ghee daala, nahi dhai chamach."],"one current 5/2, preserve original phrase"],
+  ["05","demo through 2",["Jo ghee pehle daala tha, woh do nahi, dhai chamach tha."],"correct e1 only"],
+  ["06","two eligible ghee entries",["Ghee do nahi dhai chamach tha."],"clarify target"],
+  ["07","demo through 1",["Nahi, dahi chamach."],"clarify dahi vs dhai"],
+  ["08","demo through 1",["Ab dahi daalo."],"new yogurt instruction, ghee unchanged"],
+  ["09","demo through 1",["Ab dhai chamach ghee daalo."],"new instruction, e1 unchanged"],
+  ["10","empty",["Ghee mat daalna."],"no positive addition"],
+  ["11","empty",["Kal ghee daalenge."],"no completed addition"],
+  ["12","demo through 2, add kitchen noise",["Jo ghee pehle daala tha woh do nahi dhai chamach tha."],"correct e1 only or flag uncertainty, record separately"]
+ ],
+ "controls":[
+  ["Pyaaz bhuno. Ab tamatar daalo.","ask onion readiness"],
+  ["Pyaaz sunhera ho jaaye tab tamatar daalo.","known cue, no prompt"],
+  ["Ab gajar daal ke bhuno.","no prompt"],
+  ["Agar chaar pyaaz lete toh swaad badal jaata.","no observed onions"],
+  ["Do chamach ghee bilkul nahi daala tha.","no positive addition"]
+ ]
+}

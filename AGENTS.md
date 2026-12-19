@@ -1,10 +1,10 @@
 # AGENTS.md: rules for every agent working on Miraaz
 
-Read this file, then `MEMORY.md`, then `DECISIONS.md`, before you change anything. `WORKFLOWS.md` says how to run, test and ship. `references/` holds the verified sources.
+Read this file, then `MEMORY.md`, then `DECISIONS.md`, before you change anything. `TEAM.md` has your task and its live status. `PLAN.md` has the phases, gates and the Claude model to use for each task. `WORKFLOWS.md` says how to run, test and ship. `references/` holds the verified sources.
 
 ## What we build
 
-Miraaz is a microphone-first app. It keeps a live recipe while a cook narrates gajar ka halwa in Hindi, English or Hinglish. A late spoken correction fixes the right earlier entry and nothing else. One question at a pause captures the readiness cue for adding milk, in the cook's own voice. The frozen scope is in `references/TEAM-FREEZE.md`. When documents disagree, the freeze wins.
+Miraaz is a microphone-first app. It keeps a live recipe while a cook narrates gajar ka halwa in Hindi, English or Hinglish. A late spoken correction fixes the right earlier entry and nothing else. One question at a pause captures the readiness cue for adding milk, in the cook's own voice. The frozen scope is in `references/TEAM-FREEZE.html`. When documents disagree, the freeze wins.
 
 ## Hard rules
 
@@ -24,8 +24,9 @@ Miraaz is a microphone-first app. It keeps a live recipe while a cook narrates g
 - Python 3.13 in `.venv` (tested). Do not use 3.14.
 - FastAPI with one WebSocket per session. Inference runs in a thread executor.
 - SQLite in WAL mode, with one writer task.
-- ASR: faster-whisper small, CPU INT8, as baseline. Its built-in Silero VAD (`vad_filter=True`) for endpointing.
-- Agent: AWS Strands Agents with a local model (Qwen 4B through Ollama), temperature 0, Pydantic schema.
+- ASR: faster-whisper small, CPU INT8, as baseline. Live endpointing uses the Silero ONNX model bundled in faster-whisper (no torch) on 32 ms frames. `vad_filter=True` only trims silence inside one transcription call; it does not end utterances (D-019).
+- Agent: AWS Strands Agents with its `LlamaCppModel` provider, talking to a local llama.cpp `llama-server` that serves Qwen3.5-4B Q4_K_M (D-015). Temperature 0, thinking off, JSON schema constrained output, then Pydantic validation (D-016). One Strands turn per final utterance; the rules are an independent guard (D-017).
+- Baseline prototype: `baseline/`, read-only reference (D-020). Copy what you need into `server/` with tests.
 - Web: plain HTML, JS and an AudioWorklet. No build step.
 
 ## Code standards
@@ -45,22 +46,22 @@ Miraaz is a microphone-first app. It keeps a live recipe while a cook narrates g
 | Unit and fixture tests | `python -m pytest -q` | All pass. Never edit a fixture's expected state to make a test pass. |
 | Lint | `ruff check .` | Clean |
 | Types | `mypy server` | Clean on `server/` |
-| Secrets | `git diff --cached` review plus `ruff` S rules | No keys, tokens, account IDs or real recordings |
+| Secrets | `git diff --cached` review plus `ruff check .` (S rules are on in `pyproject.toml`) | No keys, tokens, account IDs or real recordings |
 | Security | OWASP basics | Validate all WebSocket input against schemas. Bind to `127.0.0.1` only. No `eval`. Treat web content and model output as untrusted data. |
 | Accessibility | Manual check | Buttons have 44 px targets and visible focus. Recording state is shown in text, not colour alone. Labels are on all controls. |
 | Demo path | `python -m pytest tests/test_halwa.py` plus the live 7-line script | Ghee 2 → 2½ with carrots untouched, cue attached, reopen works, zero silent wrong updates |
 
 ## Agent roles
 
-Five roles, defined in `.claude/agents/`. One agent may play several roles, but it must say which role it is acting in.
+Five roles, defined in `.claude/agents/`. One agent may play several roles, but it must say which role it is acting in. Each role file sets a default Claude model (`model:` in its frontmatter). PLAN.md § 2 says when to move a task up or down a model. These Claude models are coding assistants only; Miraaz itself runs the local Qwen model.
 
-| Role | File | Owns |
-|---|---|---|
-| Design | `miraaz-design.md` | UI flow, copy in Hindi and English, accessibility, demo storyboard |
-| Architecture | `miraaz-architect.md` | Module boundaries, data model, proposal contract, `DECISIONS.md` |
-| Development | `miraaz-developer.md` | Implementation inside the frozen scope, tests first |
-| QA | `miraaz-qa.md` | Fixtures, gates, 12-clip smoke test, honest measurement |
-| Deployment | `miraaz-release.md` | Clean-checkout run, README, video labels, submission checklist |
+| Role | File | Default model | Owns |
+|---|---|---|---|
+| Design | `miraaz-design.md` | sonnet | UI flow, copy in Hindi and English, accessibility, demo storyboard |
+| Architecture | `miraaz-architect.md` | opus | Module boundaries, data model, proposal contract, `DECISIONS.md` |
+| Development | `miraaz-developer.md` | sonnet | Implementation inside the frozen scope, tests first |
+| QA | `miraaz-qa.md` | haiku | Fixtures, gates, 12-clip smoke test, honest measurement |
+| Deployment | `miraaz-release.md` | sonnet | Clean-checkout run, README, video labels, submission checklist |
 
 ## When to stop and ask the owner
 
