@@ -38,16 +38,21 @@ AgentFn = Callable[[SessionState, Utterance], str]
 def _agrees(agent: Proposal, guard: Proposal | None) -> bool:
     """True when the rules guard does not contradict the agent's proposal."""
     if guard is None:
-        return True  # the rules cannot read this statement; the validator still applies
+        return agent.op in ("no_change", "clarify")
     if agent.op != guard.op:
         # Either side saying "write nothing" wins: no silent write on disagreement.
         return False
+    if agent.op in ("correct", "add"):
+        if (agent.qty, agent.qty_max, agent.unit) != (guard.qty, guard.qty_max, guard.unit):
+            return False
     if agent.op == "correct":
         return agent.target_step_id == guard.target_step_id and agent.qty == guard.qty
     if agent.op == "add":
-        return agent.ingredient == guard.ingredient and agent.phase == guard.phase
+        return (agent.ingredient == guard.ingredient and agent.phase == guard.phase
+                and agent.step_kind == guard.step_kind and agent.action == guard.action
+                and agent.cue_text == guard.cue_text)
     if agent.op == "answer":
-        return agent.question_id == guard.question_id
+        return agent.question_id == guard.question_id and guard.note != "skip"
     return True
 
 
@@ -172,10 +177,15 @@ class RealPipeline:
                 return self._pending(s, utt, parsed.reason, trace)
             parsed = parsed.model_copy(update={"evidence_ids": frag_ids})
             trace["agent"] = _brief(parsed)
-            if not _agrees(parsed, guard):
+            # The owner schema cannot represent a dish title. Keep metadata rule-labelled
+            # only when the agent agrees that there is no cooking step.
+            if guard and guard.dish and parsed.op == "no_change":
+                chosen = guard
+            elif not _agrees(parsed, guard):
                 trace["validation"] = "guard_disagreement"
                 return self._pending(s, utt, "guard_disagreement", trace)
-            chosen = parsed
+            else:
+                chosen = parsed
 
         if chosen is None:
             return self._pending(s, utt, "unread", trace)
@@ -184,6 +194,7 @@ class RealPipeline:
             trace["validation"] = res.model_dump()
             return self._pending(s, utt, res.reason, trace)
         trace["validation"] = "accepted"
+        trace["decided_by"] = chosen.decided_by
         return self._commit(s, utt, chosen, res, trace)
 
     def _commit(self, s: _Session, utt: Utterance, p: Proposal, res: ApplyResult,
@@ -261,10 +272,12 @@ class RealPipeline:
             pend = Proposal.model_validate_json(q.pending_proposal_json or "{}") \
                 if q.pending_proposal_json else None
             utt = self.store.get_utterance(pend.utterance_id) if pend else None
-            if pend is None or utt is None or pend.target_step_id is None:
+            if pend is None or utt is None or (pend.target_step_id is None
+                                               and pend.note != "repeat"):
                 return [Delta(type="notice", session_id=session_id,
                               text="Kaun sa? Bol kar bata dijiye.")]
-            p = pend.model_copy(update={"op": "correct", "base_revision": s.state.revision,
+            op = "add" if pend.note == "repeat" else "correct"
+            p = pend.model_copy(update={"op": op, "base_revision": s.state.revision,
                                         "question_id": q.id, "clarify_text": None})
             res = reducer.apply(s.state, utt, p)
             trace: dict[str, object] = {"utterance_id": utt.id, "mode": "explicit confirm"}

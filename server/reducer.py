@@ -84,7 +84,9 @@ def apply(state: SessionState, utt: Utterance, p: Proposal) -> ApplyResult | Rej
     if utt.id in new.pending_utterance_ids:
         new.pending_utterance_ids.remove(utt.id)
     if p.op == "no_change":
-        return ApplyResult(state=new)
+        cq = _question(new, p.question_id)
+        if cq is None or cq.kind != "clarify" or cq.status not in _LIVE_Q:
+            return ApplyResult(state=new)
 
     rev = new.revision + 1
     pj = p.model_dump_json()
@@ -171,7 +173,7 @@ def apply(state: SessionState, utt: Utterance, p: Proposal) -> ApplyResult | Rej
         log("question", p.target_step_id, None, f"{qid} open")
 
     # A proposal that resolves a clarify question closes it.
-    if p.op in ("add", "correct") and p.question_id:
+    if p.op in ("add", "correct", "no_change") and p.question_id:
         cq = _question(new, p.question_id)
         if cq is not None and cq.kind == "clarify" and cq.status in _LIVE_Q:
             log("question", cq.target_step_id, f"{cq.id} {cq.status}", f"{cq.id} answered")

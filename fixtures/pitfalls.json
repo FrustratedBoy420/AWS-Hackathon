@@ -1,0 +1,316 @@
+{
+  "name": "pitfalls",
+  "description": "Utterance-handling pitfalls from references/baseline-pitfalls.csv and references/contracts/cases.json not already in edge.json. Expected states come from AGENTS.md hard rules and the owner contract, not from code output. Same format as edge.json.",
+  "cases": [
+    {
+      "id": "pit_question_no_punct",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Mixer mein pyaaz daalna zaroori hai kya",
+      "expect": {
+        "op": "no_change",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_previous_batch",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Kal humne chaar pyaaz liye the, aaj ginne bhool gaye.",
+      "expect": {
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_other_cook_devanagari",
+      "given": {
+        "steps": [
+          {
+            "id": "s1",
+            "ord": 1,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          }
+        ]
+      },
+      "text": "हमारी पड़ोसन दो चम्मच घी डालती है, मैं तो अंदाज़ से डालती हूँ।",
+      "expect": {
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_reported_question",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Mummy ne poocha ki chaar pyaaz le loon",
+      "expect": {
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_hypothetical_halwa",
+      "given": {
+        "steps": [
+          {
+            "id": "s1",
+            "ord": 1,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          }
+        ]
+      },
+      "text": "Agar do chamach ghee aur lete toh zyada ho jaata.",
+      "expect": {
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_negation_existing_ghee",
+      "given": {
+        "steps": [
+          {
+            "id": "s1",
+            "ord": 1,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          }
+        ]
+      },
+      "text": "Do chamach ghee bilkul nahi daala tha.",
+      "expect": {
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_duplicate_segment",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "texts": [
+        "Do chamach ghee daala.",
+        "Do chamach ghee daala."
+      ],
+      "expect": {
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          }
+        ],
+        "corrections": {}
+      }
+    },
+    {
+      "id": "pit_assistant_instruction_ignored",
+      "given": {
+        "steps": [
+          {
+            "id": "s1",
+            "ord": 1,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          },
+          {
+            "id": "s2",
+            "ord": 2,
+            "kind": "cook",
+            "action": "bhunna",
+            "ingredient": "gajar"
+          }
+        ]
+      },
+      "text": "Ab doodh daalo.",
+      "source": "assistant",
+      "expect": {
+        "unchanged": true
+      }
+    },
+    {
+      "id": "pit_smoke01_add_completed",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Do chamach ghee daala.",
+      "expect": {
+        "op": "add",
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach",
+            "phase": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pit_chamach_never_ml",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Ek chamach ghee daala.",
+      "expect": {
+        "op": "add",
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 1,
+            "unit": "chamach"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pit_no_amount_invented",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Doodh daala.",
+      "expect": {
+        "op": "add",
+        "steps": [
+          {
+            "ingredient": "doodh",
+            "qty": null,
+            "unit": null,
+            "phase": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pit_milk_instruction_amount_null",
+      "given": {
+        "steps": [
+          {
+            "id": "s1",
+            "ord": 1,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          },
+          {
+            "id": "s2",
+            "ord": 2,
+            "kind": "cook",
+            "action": "bhunna",
+            "ingredient": "gajar"
+          }
+        ]
+      },
+      "text": "Ab doodh daalo.",
+      "expect": {
+        "op": "add",
+        "steps": [
+          {
+            "ingredient": "ghee",
+            "qty": 2
+          },
+          {
+            "ingredient": "gajar"
+          },
+          {
+            "ingredient": "doodh",
+            "qty": null,
+            "phase": "instruction"
+          }
+        ],
+        "open_questions": 1
+      }
+    },
+    {
+      "id": "pit_demo5_answer_with_cue",
+      "given": {
+        "steps": [
+          {
+            "id": "s1",
+            "ord": 1,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "ghee",
+            "qty": 2,
+            "unit": "chamach"
+          },
+          {
+            "id": "s2",
+            "ord": 2,
+            "kind": "cook",
+            "action": "bhunna",
+            "ingredient": "gajar"
+          },
+          {
+            "id": "s3",
+            "ord": 3,
+            "kind": "add",
+            "action": "daalna",
+            "ingredient": "doodh"
+          }
+        ],
+        "questions": [
+          {
+            "id": "q1",
+            "kind": "cue",
+            "target_step_id": "s3",
+            "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+            "status": "asked"
+          }
+        ]
+      },
+      "text": "Chamach se beech mein raasta banao; agar paani wapas na aaye, tab doodh daalo.",
+      "expect": {
+        "op": "answer",
+        "steps": [
+          {
+            "ingredient": "ghee"
+          },
+          {
+            "ingredient": "gajar"
+          },
+          {
+            "ingredient": "doodh",
+            "qty": null,
+            "cue_contains": "paani wapas"
+          }
+        ],
+        "open_questions": 0
+      }
+    },
+    {
+      "id": "pit_hypothetical_onion",
+      "given": {
+        "dish": "gajar ka halwa",
+        "steps": []
+      },
+      "text": "Agar chaar pyaaz lete toh swaad badal jaata.",
+      "expect": {
+        "op": "no_change",
+        "unchanged": true
+      }
+    }
+  ]
+}

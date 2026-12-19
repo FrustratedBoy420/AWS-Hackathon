@@ -62,7 +62,7 @@ Scope labels matter. None of these numbers measures the new JSON proposal, the s
 
 ## Runtime and downloads (D-015, 20 Dec)
 
-All from official sources. The llama.cpp zip and Whisper files are SHA-256 checked by `scripts/fetch_models.py`. The Qwen GGUF was still downloading at 01:54 (1,369,489,408 of 2,740,937,888 bytes) and is not verified yet. Total new download about 3.25 GB. Nothing needed admin rights, an account, payment or a licence prompt.
+All from official sources. The llama.cpp zip and Whisper files are SHA-256 checked by `scripts/fetch_models.py`. The Qwen GGUF finished at 02:14 and `fetch_models.py qwen` verified it (2,740,937,888 bytes, SHA-256 below). Total new download about 3.25 GB. Nothing needed admin rights, an account, payment or a licence prompt.
 
 | Item | Source | Size | SHA-256 |
 |---|---|---|---|
@@ -95,7 +95,13 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 
 ### LLM (`scripts/smoke_llm.py`)
 
-Pending: the model download was still running at 01:46.
+02:15, `smoke_llm.py --modes schema --warm 1`. Real Strands `LlamaCppModel` calls to local llama-server b13368 with Qwen3.5-4B Q4_K_M, `--reasoning off`, `-c 4096`, default threads. About 3.2 GB RAM free, Chrome open. The script uses its own older proposal sketch (`target_step_id`, numeric `qty`), not the owner schema in `server/agent_context.py` (T21).
+
+- Model load (process start to /health OK): 8.02 s.
+- Correction ("... do nahi, dhai chamach tha"): valid 2/2, correct 2/2, strict 2/2. Cold 9.47 s, warm 5.77 s. Output: correct ghee to 2.5 chamach.
+- Negation ("Do chamach ghee bilkul nahi daala tha"): valid 2/2, strict 0/2. Both runs proposed `correct` ghee to qty 0 instead of `no_change`. Cold 7.17 s, warm 6.17 s.
+- Reading: the local model is valid JSON every time and gets the named correction, but it misreads the negation line. Without a guard that would be a silent wrong write. The rules guard (D-017) returns `no_change` there, so `RealPipeline` writes nothing and marks the line pending. Four calls per case is not a rate; T24 measures the real agent on the 12 smoke transcripts with the owner schema.
+- Warm 5.8–6.2 s per turn is above the 3 s visible-change target; T27 re-measures with Chrome closed.
 
 ## Library facts found on 20 Dec
 
@@ -121,3 +127,5 @@ Pending: the model download was still running at 01:46.
 - 2026-12-20 00:41: design page made. Workspace brain files (this set) added from the "workspace brain first" method.
 - 2026-12-20 01:20–02:00: docs review (`docs/REVIEW-2026-12-20.md`), runtime chosen (D-015), llama.cpp and Whisper fetched with digest checks, ASR smoke test run, baseline and contracts imported, PLAN.md written, TEAM.md aligned. LLM smoke test pending.
 - 2026-12-20 01:55: core slice in PR #5 (branch `w/claude/core`, not merged): 99 tests pass, ruff and mypy clean, rules fallback only (D-025).
+- 2026-12-20 02:15: PR #7 (T21 agent context, T22 pitfalls, T23 variants, rule fixes): 124 tests pass. Qwen GGUF verified; LLM smoke run (see above). T05 done.
+- Codex T09 check on Linux used the installed Strands provider with simulated HTTP streaming, timeout and retry. No Qwen outputs or live latency measured here. The Cloud proxy denied the Hugging Face model fetch (HTTP 403).

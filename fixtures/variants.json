@@ -1,0 +1,601 @@
+{
+  "description": "Spelling and filler variants of the halwa demo. Each script copies halwa.json lines; only cook text changes, every expect block is identical, and the assistant line a1 is unchanged.",
+  "scripts": [
+    {
+      "name": "lowercase_no_punct",
+      "description": "All lowercase, no punctuation. Cook lines only.",
+      "lines": [
+        {
+          "id": "h1",
+          "t_ms": 0,
+          "source": "cook",
+          "text": "aaj gajar ka halwa bana rahe hain",
+          "expect": {
+            "dish": "gajar ka halwa",
+            "steps": [],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h2",
+          "t_ms": 5000,
+          "source": "cook",
+          "text": "do chamach ghee daala",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "kind": "add",
+                "qty": 2,
+                "unit": "chamach",
+                "phase": "completed",
+                "amount_text": "do"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h3",
+          "t_ms": 11000,
+          "source": "cook",
+          "text": "ab gajar daal ke bhuno",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2,
+                "unit": "chamach"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h4",
+          "t_ms": 19000,
+          "source": "cook",
+          "text": "jo ghee pehle daala tha woh do nahi dhai chamach tha",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5,
+                "unit": "chamach",
+                "amount_text": "dhai"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null
+              }
+            ],
+            "corrections": {
+              "s1": 1
+            },
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h5",
+          "t_ms": 27000,
+          "source": "cook",
+          "text": "ab doodh daalo",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "kind": "add",
+                "qty": null,
+                "unit": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 1,
+            "question": {
+              "kind": "cue",
+              "target_step_id": "s3"
+            }
+          }
+        },
+        {
+          "id": "a1",
+          "t_ms": 31000,
+          "source": "assistant",
+          "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+          "expect": {
+            "steps_unchanged": true,
+            "open_questions": 1,
+            "question": {
+              "status": "asked"
+            }
+          }
+        },
+        {
+          "id": "h6",
+          "t_ms": 37000,
+          "source": "cook",
+          "text": "chamach se beech mein raasta banao agar paani wapas na aaye tab doodh daalo",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "qty": null,
+                "cue_contains": "paani wapas",
+                "cue_utterance": "h6"
+              }
+            ],
+            "open_questions": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "devanagari",
+      "description": "Devanagari spelling for every cook line, same meaning.",
+      "lines": [
+        {
+          "id": "h1",
+          "t_ms": 0,
+          "source": "cook",
+          "text": "आज गाजर का हलवा बना रहे हैं।",
+          "expect": {
+            "dish": "gajar ka halwa",
+            "steps": [],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h2",
+          "t_ms": 5000,
+          "source": "cook",
+          "text": "दो चम्मच घी डाला।",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "kind": "add",
+                "qty": 2,
+                "unit": "chamach",
+                "phase": "completed",
+                "amount_text": "do"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h3",
+          "t_ms": 11000,
+          "source": "cook",
+          "text": "अब गाजर डालके भूनो।",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2,
+                "unit": "chamach"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h4",
+          "t_ms": 19000,
+          "source": "cook",
+          "text": "जो घी पहले डाला था, वो दो नहीं, ढाई चम्मच था।",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5,
+                "unit": "chamach",
+                "amount_text": "dhai"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null
+              }
+            ],
+            "corrections": {
+              "s1": 1
+            },
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h5",
+          "t_ms": 27000,
+          "source": "cook",
+          "text": "अब दूध डालो।",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "kind": "add",
+                "qty": null,
+                "unit": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 1,
+            "question": {
+              "kind": "cue",
+              "target_step_id": "s3"
+            }
+          }
+        },
+        {
+          "id": "a1",
+          "t_ms": 31000,
+          "source": "assistant",
+          "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+          "expect": {
+            "steps_unchanged": true,
+            "open_questions": 1,
+            "question": {
+              "status": "asked"
+            }
+          }
+        },
+        {
+          "id": "h6",
+          "t_ms": 37000,
+          "source": "cook",
+          "text": "चम्मच से बीच में रास्ता बनाओ, अगर पानी वापस न आए, तब दूध डालो।",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "qty": null,
+                "cue_contains": "paani wapas",
+                "cue_utterance": "h6"
+              }
+            ],
+            "open_questions": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "latin_spelling_variants",
+      "description": "Common Latin spellings: dalaa, chammach, ghi, dudh, gaajar, dhaai.",
+      "lines": [
+        {
+          "id": "h1",
+          "t_ms": 0,
+          "source": "cook",
+          "text": "Aaj gaajar ka halwa bana rahe hain.",
+          "expect": {
+            "dish": "gajar ka halwa",
+            "steps": [],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h2",
+          "t_ms": 5000,
+          "source": "cook",
+          "text": "Do chammach ghi dalaa.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "kind": "add",
+                "qty": 2,
+                "unit": "chamach",
+                "phase": "completed",
+                "amount_text": "do"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h3",
+          "t_ms": 11000,
+          "source": "cook",
+          "text": "Ab gaajar daal ke bhuno.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2,
+                "unit": "chamach"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h4",
+          "t_ms": 19000,
+          "source": "cook",
+          "text": "Jo ghi pehle dalaa tha, woh do nahi, dhaai chammach tha.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5,
+                "unit": "chamach",
+                "amount_text": "dhai"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null
+              }
+            ],
+            "corrections": {
+              "s1": 1
+            },
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h5",
+          "t_ms": 27000,
+          "source": "cook",
+          "text": "Ab dudh daalo.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "kind": "add",
+                "qty": null,
+                "unit": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 1,
+            "question": {
+              "kind": "cue",
+              "target_step_id": "s3"
+            }
+          }
+        },
+        {
+          "id": "a1",
+          "t_ms": 31000,
+          "source": "assistant",
+          "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+          "expect": {
+            "steps_unchanged": true,
+            "open_questions": 1,
+            "question": {
+              "status": "asked"
+            }
+          }
+        },
+        {
+          "id": "h6",
+          "t_ms": 37000,
+          "source": "cook",
+          "text": "Chammach se beech mein raasta banao, agar paani wapas na aaye, tab dudh daalo.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "qty": null,
+                "cue_contains": "paani wapas",
+                "cue_utterance": "h6"
+              }
+            ],
+            "open_questions": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "filler_words",
+      "description": "Filler words haan, toh, accha, dekho at the start of cook lines.",
+      "lines": [
+        {
+          "id": "h1",
+          "t_ms": 0,
+          "source": "cook",
+          "text": "Dekho, aaj gajar ka halwa bana rahe hain.",
+          "expect": {
+            "dish": "gajar ka halwa",
+            "steps": [],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h2",
+          "t_ms": 5000,
+          "source": "cook",
+          "text": "Haan, do chamach ghee daala.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "kind": "add",
+                "qty": 2,
+                "unit": "chamach",
+                "phase": "completed",
+                "amount_text": "do"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h3",
+          "t_ms": 11000,
+          "source": "cook",
+          "text": "Toh ab gajar daal ke bhuno.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2,
+                "unit": "chamach"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h4",
+          "t_ms": 19000,
+          "source": "cook",
+          "text": "Accha, jo ghee pehle daala tha, woh do nahi, dhai chamach tha.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5,
+                "unit": "chamach",
+                "amount_text": "dhai"
+              },
+              {
+                "ingredient": "gajar",
+                "kind": "cook",
+                "qty": null
+              }
+            ],
+            "corrections": {
+              "s1": 1
+            },
+            "open_questions": 0
+          }
+        },
+        {
+          "id": "h5",
+          "t_ms": 27000,
+          "source": "cook",
+          "text": "Dekho, ab doodh daalo.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "kind": "add",
+                "qty": null,
+                "unit": null,
+                "phase": "instruction"
+              }
+            ],
+            "open_questions": 1,
+            "question": {
+              "kind": "cue",
+              "target_step_id": "s3"
+            }
+          }
+        },
+        {
+          "id": "a1",
+          "t_ms": 31000,
+          "source": "assistant",
+          "text": "Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?",
+          "expect": {
+            "steps_unchanged": true,
+            "open_questions": 1,
+            "question": {
+              "status": "asked"
+            }
+          }
+        },
+        {
+          "id": "h6",
+          "t_ms": 37000,
+          "source": "cook",
+          "text": "Haan, chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo.",
+          "expect": {
+            "steps": [
+              {
+                "ingredient": "ghee",
+                "qty": 2.5
+              },
+              {
+                "ingredient": "gajar"
+              },
+              {
+                "ingredient": "doodh",
+                "qty": null,
+                "cue_contains": "paani wapas",
+                "cue_utterance": "h6"
+              }
+            ],
+            "open_questions": 0
+          }
+        }
+      ]
+    }
+  ]
+}

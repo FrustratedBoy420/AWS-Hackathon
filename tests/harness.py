@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from server import cuepolicy, reducer, rules
+from server import cuepolicy, lexicon, reducer, rules
 from server.contracts import (
     ApplyResult,
     Proposal,
@@ -84,6 +84,14 @@ class Driver:
             self.state.questions.append(q)
 
 
+def _contains(text: str, words: str) -> bool:
+    """Substring match, or the same canonical tokens in order (Devanagari or Latin)."""
+    if words.casefold() in text.casefold():
+        return True
+    have, want = lexicon.tokens(text), lexicon.tokens(words)
+    return any(have[i:i + len(want)] == want for i in range(len(have)))
+
+
 def state_from(given: dict[str, Any]) -> SessionState:
     steps = [Step(**s) for s in given.get("steps", [])]
     qs = [Question(**q) for q in given.get("questions", [])]
@@ -111,7 +119,7 @@ def check(drv: Driver, before: SessionState, exp: dict[str, Any], label: str) ->
             got = s.model_dump()
             for k, v in e.items():
                 if k == "cue_contains":
-                    if v.casefold() not in (s.cue_text or "").casefold():
+                    if not _contains(s.cue_text or "", v):
                         errs.append(f"{s.id} cue {s.cue_text!r}")
                 elif k == "cue_utterance":
                     if s.cue_utterance_id != v:
