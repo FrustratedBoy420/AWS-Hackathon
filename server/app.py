@@ -146,6 +146,8 @@ def create_app(
             await asyncio.sleep(TICK_SECONDS)
             if s.stopped:
                 break
+            if s.paused:
+                continue
             deltas = await pipeline.tick(s.id, s.now_ms(), s.last_speech_end_ms)
             if deltas:
                 await s.send(deltas)
@@ -228,6 +230,8 @@ def create_app(
             return False
         if s.stopped:
             await s.error("session_stopped")
+        elif s.paused and isinstance(msg, (TextMsg, ConfirmMsg)):
+            await s.error("session_paused")
         elif isinstance(msg, TextMsg):
             if s.mode != "typed":
                 await s.error("text_only_in_typed_mode")
@@ -243,6 +247,7 @@ def create_app(
             s.resume_event.clear()
         elif isinstance(msg, ResumeMsg):
             s.paused = False
+            s.last_speech_end_ms = s.now_ms()
             s.resume_event.set()
         elif isinstance(msg, ConfirmMsg):
             await s.send(await pipeline.confirm(s.id, msg.question_id, msg.accept))

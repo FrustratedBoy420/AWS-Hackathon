@@ -150,3 +150,15 @@ def test_server_runs_and_serves_index() -> None:
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+
+
+def test_pause_blocks_typed_updates_until_resume(tmp_path: Path) -> None:
+    with _client(tmp_path) as client, client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "start", "mode": "typed"})
+        _next_state(ws)
+        ws.send_json({"type": "pause"})
+        ws.send_json({"type": "text", "text": "Do chamach ghee daala."})
+        assert ws.receive_json()["reason"] == "session_paused"
+        ws.send_json({"type": "resume"})
+        ws.send_json({"type": "text", "text": "Do chamach ghee daala."})
+        assert len(_next_state(ws)["state"]["steps"]) == 1  # type: ignore[index]
