@@ -289,9 +289,14 @@ def main() -> None:
 
         data = Path(__file__).resolve().parent.parent / "data"
         data.mkdir(exist_ok=True)
-        # No agent is wired yet (T09): RealPipeline then runs the labelled rules fallback.
-        pipeline = RealPipeline(Store(data / "miraaz.db"))
-    uvicorn.run(create_app(pipeline), host="127.0.0.1", port=8000)
+        agent = None
+        if os.environ.get("MIRAAZ_AGENT") == "1":
+            from server.agent import LocalAgent
+
+            agent = LocalAgent(port=int(os.environ.get("MIRAAZ_LLM_PORT", "8080")))
+        pipeline = RealPipeline(Store(data / "miraaz.db"), agent)
+    port = int(os.environ.get("MIRAAZ_PORT", "8000"))
+    uvicorn.run(create_app(pipeline), host="127.0.0.1", port=port)
 
 
 if __name__ == "__main__":

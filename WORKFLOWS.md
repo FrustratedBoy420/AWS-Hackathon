@@ -123,3 +123,11 @@ The schedule, gates and cut lists live in `PLAN.md` (D-022). Summary, IST, 20 De
 | 16:00 | Final cut |
 | 18:00 | README, clean checkout, honesty review |
 | 21:00 | Submitted (owner) |
+
+### Local Strands mode (T09)
+
+Start the local llama-server from §1 with thinking off. On machines where port 8080 is reserved, use `--port 8787` and match it in the app. From the activated repository root in Bash run
+`MIRAAZ_PORT=8765 MIRAAZ_AGENT=1 MIRAAZ_LLM_PORT=8787 python -m server.app`.
+In PowerShell set the corresponding process environment variables before running the module.
+Inspect **How Miraaz decided** for the raw proposal, validation decision and attribution.
+Each request has a 20 second deadline and one retry on provider errors. An invalid or conflicting response stays pending. Omit MIRAAZ_AGENT for labelled rules mode.
