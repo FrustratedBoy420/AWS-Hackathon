@@ -3,15 +3,31 @@
 ## Layout (target)
 
 ```
-server/        app.py, asr.py, agent.py, rules.py, reducer.py, cuepolicy.py, store.py
+server/        app.py, asr.py, agent.py, proposal.py, rules.py, reducer.py, cuepolicy.py, store.py
 web/           index.html, app.js, pcm-worklet.js
 fixtures/      halwa.json, edge.json
 tests/         test_reducer.py, test_cue.py, test_dedupe.py, test_halwa.py
-references/    verified sources (read-only for agents)
-data/          recordings and SQLite files (git-ignored)
+scripts/       fetch_models.py, smoke_llm.py, smoke_asr.py (setup and smoke tests, not product code)
+baseline/      the baseline prototype, byte-exact, read-only (D-020)
+references/    verified sources, including contracts/ (read-only for agents)
+data/          recordings, clips, SQLite files, smoke output (git-ignored)
+models/        Qwen3.5-4B GGUF, faster-whisper small (git-ignored)
+tools/         llama.cpp build (git-ignored)
 ```
 
-Code from the baseline prototype (`Miraaz-Handoff/baseline/Miraaz-Model-Trials/`) moves into `server/` module by module. Each move comes with its tests.
+### Baseline reuse map (D-009, D-020)
+
+The baseline is a reference, not a drop-in. Its halwa state has five fixed fields (`carrots_kg`, `ghee_spoons`, `milk_cue`, `milk_stage`, `sugar_added`) and no steps or entries, so the reducer is new. Copy the parts below into `server/` with their tests.
+
+| Baseline file | Reuse in | What to take | Leave behind |
+|---|---|---|---|
+| `evidence.py` | `server/rules.py` | Number words (do, dedh, dhai, Devanagari), unit and food word groups, negation, question and range checks, tokeniser | Onion and mixer routing (parked). Note: it maps "Ab dhai chamach ghee daalo" to a ghee correction and "Do chamach ghee bilkul nahi daala tha" to 2 spoons, both wrong under the freeze |
+| `decisions.py` | `server/rules.py`, `server/agent.py` | `validate_evidence` guard ideas, the halwa prompt rules | The one-word action grammar (D-018 replaces it) |
+| `halwa.py` | `server/reducer.py` | Idempotent apply, stale-revision rejection, typed value checks | The 5-field state |
+| `quantity_guard.py` | `server/rules.py` | Range detection ("teen chaar") so ranges stay ranges | Onion-only logic |
+| `local_agent.py`, `smoke_strands.py` | `server/agent.py` | One shared model behind a lock, a fresh `Agent` per call, control-token check on the quote | The llama-cpp-python provider (we use `LlamaCppModel`, D-015) |
+| `voice.py`, `connect.py` | `server/asr.py` | Frame segmentation with pre-roll and trailing silence, capture never waits on ASR, flush on stop | torch Silero and SraVaani (D-019) |
+| `engine.py`, `kitchen.py` | nothing now | Ideas for idempotency and replay order | Butter-chicken onion graph (parked) |
 
 ## 1. Set up (once per machine)
 
@@ -20,33 +36,43 @@ py -3.13 -m venv .venv            # tested; 3.14 is not
 .venv\Scripts\Activate.ps1
 python -m pip install -U pip
 python -m pip install -r requirements-dev.txt
+python scripts\fetch_models.py    # about 3.25 GB: llama.cpp b13368, Qwen3.5-4B Q4_K_M, faster-whisper small
 ```
 
-- Ollama path: install Ollama, then `ollama pull qwen3:4b`. Set `OLLAMA_NO_CLOUD=1` for offline rehearsal.
-- llama.cpp path (baseline): `python download.py 4b` checks the GGUF digest in `weights.json`.
+- `fetch_models.py` downloads only from the official sources and checks each SHA-256. An existing file is verified, never replaced.
+- Start the local model server (D-015, D-016). Keep it bound to 127.0.0.1:
+
+```powershell
+tools\llama.cpp-b13368\llama-server.exe -m models\qwen3.5-4b\Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 4096 -np 1 --reasoning off --no-webui
+```
+
+- Smoke tests: `python scripts\smoke_llm.py` (starts and stops its own server) and `python scripts\smoke_asr.py`.
+- Ollama is not used (D-015). The baseline's `download.py` and llama-cpp-python path are for reproducing the baseline only.
 - Never put AWS keys in the repo. Use a named profile in `~/.aws` only if the owner approves a cloud call.
 
 ## 2. Develop (each task)
 
-1. Read `AGENTS.md`, `MEMORY.md`, `DECISIONS.md`.
-2. Branch from `main`: `git switch -c w/<role>/<short-task>`.
-3. Write or extend a fixture and a failing test first.
-4. Implement the smallest change that passes it.
-5. Run the gates (section 3).
-6. Commit with a clear message. Open a PR. A human merges.
-7. If you made a decision, add a row to `DECISIONS.md`. If a fact changed, update `MEMORY.md`.
+1. Read `AGENTS.md`, `MEMORY.md`, `DECISIONS.md`. Find your task in `TEAM.md` and its phase in `PLAN.md`.
+2. Pick the Claude model from the task's Model column (`/model opus`, `/model sonnet`, `/model haiku`).
+3. Branch from `main`: `git switch -c w/<name>/<task>`.
+4. Write or extend a fixture and a failing test first.
+5. Implement the smallest change that passes it.
+6. Run the gates (section 3).
+7. Commit with a clear message. Open a PR. Mridul merges.
+8. If you made a decision, add a row to `DECISIONS.md`. If a fact changed, update `MEMORY.md`. Update your row in `TEAM.md`.
 
 ## 3. Test gates
 
 ```powershell
-python -m pytest -q
-ruff check .
+python -m pytest -q        # tests/ only (pyproject.toml)
+ruff check .               # includes the S security rules; skips baseline/
 mypy server
 ```
 
 - Fixture tests replay events one at a time. Assertions hold before the next event is supplied.
 - Reducer tests need no ASR and no model. Proposals come from `rules.py` or stored agent outputs.
-- Live smoke test: 12 short clips (Hindi, English, mixed, fan noise, self-corrections, true "dahi", negation, future intent). Record per clip: first-pass correct, correct clarification, missed, silent wrong update, invalid tool call. One silent wrong update on the core path is a no-go.
+- Baseline reference suite (not a merge gate unless `baseline/` changes): `cd baseline; ..\.venv\Scripts\python.exe -X utf8 -m unittest`. Without `-X utf8`, 2 of 18 tests fail on Windows (cp1252 encoding).
+- Live smoke test: the 12 clips in `references/contracts/cases.json` (Hindi, English, mixed, fan noise, self-corrections, true "dahi", negation, future intent). Record per clip: first-pass correct, correct clarification, missed, silent wrong update, invalid tool call. One silent wrong update on the core path is a no-go.
 
 ## 4. Debug
 
@@ -58,12 +84,15 @@ mypy server
 | Question asked twice | Question status in the `questions` table |
 | UI frozen while model runs | Inference must run in the executor, not on the event loop |
 | Slow turn | Time each stage: VAD end, ASR final, agent, validate, commit, push |
+| Agent output is not JSON | Is llama-server running with `--reasoning off`? Is `json_schema` set in the `LlamaCppModel` params (D-016)? |
+| Agent call very slow or the laptop swaps | Free RAM. Close Chrome tabs and other apps. The model needs about 3 GB, Whisper about 0.5 GB. |
+| `UnicodeDecodeError` in baseline code | Run with `python -X utf8` |
 
 Keep a short note of each real bug and its fix in the iteration log in `DECISIONS.md`.
 
 ## 5. Rehearse and record the demo
 
-1. Warm ASR and the model before recording. Keep the cold start out of the take.
+1. Close memory-heavy apps. Warm ASR and the model before recording (T27 adds a warm-up script). Keep the cold start out of the take.
 2. Run the 7-line script from `MEMORY.md` live. Keep the correction and its screen update in one continuous shot.
 3. Show the Strands output beside the reducer decision.
 4. Label the take: "Scripted test lines, processed live" or "Prerecorded audio replay, processed by Miraaz during this take".
@@ -72,22 +101,25 @@ Keep a short note of each real bug and its fix in the iteration log in `DECISION
 
 ## 6. Ship (owner approves each step)
 
-1. Clean checkout on a second folder: set up, run tests, start the app.
-2. README: problem, how it works, AWS contribution (only true claims), how to run, measured results with denominators, limitations, AI tools disclosure, credits.
-3. Check that no recordings, keys or personal data are in git history.
+1. Clean checkout on a second folder: set up, fetch models, run tests, start the app (T30).
+2. README: problem, how it works, AWS contribution (only true claims), how to run, measured results with denominators, limitations, AI tools disclosure (planning and coding, including the Claude models), credits.
+3. Check that no recordings, keys or personal data are in git history. Settle which private planning docs stay (T26).
 4. Make the repo public. **Owner only.**
 5. Submit the official form by 21:00 IST. **Owner only.** Save the confirmation.
 
-## Schedule (IST, 20 Dec)
+## Schedule
+
+The schedule, gates and cut lists live in `PLAN.md` (D-022). Summary, IST, 20 Dec:
 
 | By | Milestone |
 |---|---|
-| 03:00 | Reducer, rules, fixtures, tests pass with no model |
-| 06:00 | Server, recorder, live recipe view, replay mode |
-| 09:00 | Live ASR and real Strands smoke test, or choose a fallback |
+| 03:00 | Runtime chosen, smoke numbers recorded, baseline imported, plan merged |
+| 06:00 | Reducer, rules, store, cue policy and fixtures pass with no model |
+| 07:30 | Server and web UI in labelled replay mode |
+| 09:00 | Real Strands proposal for the correction line, live mic finals reach the server |
 | 10:00 | 7-line script passes on the mic |
-| 12:00 | 12-clip smoke test and outsider usability check |
+| 13:30 | 12-clip smoke test, usability check, fixes; feature freeze |
 | 14:00 | First complete take |
-| 16:00 | Final cut, no new features |
-| 18:00 | README, repo, links checked |
-| 21:00 | Submit |
+| 16:00 | Final cut |
+| 18:00 | README, clean checkout, honesty review |
+| 21:00 | Submitted (owner) |
