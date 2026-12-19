@@ -13,8 +13,9 @@ Persistent facts for any agent picking up this repo. Update this file when a fac
 ## Team
 
 - Mridul Jaiswal: owner, cooking expertise (nihari, makhni, korma, yakhni pulao), systems engineering.
-- Sachi Jha: member. The handoff also names Shreyash as an engineer.
-- Owners for timeline rows are not assigned yet.
+- Sachi Jha: member (design, QA, video).
+- Varun: member (speech and Strands agent). Takes the engineering role the handoff docs name "Shreyash".
+- Task owners: see TEAM.md task board.
 
 ## Product in one line
 
