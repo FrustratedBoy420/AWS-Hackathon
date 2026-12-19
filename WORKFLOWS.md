@@ -131,3 +131,14 @@ Start the local llama-server from §1 with thinking off. On machines where port 
 In PowerShell set the corresponding process environment variables before running the module.
 Inspect **How Miraaz decided** for the raw proposal, validation decision and attribution.
 Each request has a 20 second deadline and one retry on provider errors. An invalid or conflicting response stays pending. Omit MIRAAZ_AGENT for labelled rules mode.
+
+### Local microphone (T07, T10)
+
+From the repository root, run `python scripts/fetch_models.py whisper` once. Start the server with
+`MIRAAZ_ASR=1 MIRAAZ_PORT=8765 python -m server.app` in the activated Bash environment.
+On PowerShell set `$env:MIRAAZ_ASR="1"` before `python -m server.app`. Add the T09 variables to use Strands.
+The local weights must be present at startup. No remote inference fallback is configured.
+Use the browser on the same machine and select Live mic. Text only is the default. With opt-in, the server writes
+only accepted cue segments under data/clips/cues. Stop waits for pending audio before returning the final recipe.
+A frame gap or overload requires a new session. Check the trace for ASR time. The synthetic PCM tests use
+simulated transcripts and do not measure Whisper accuracy.

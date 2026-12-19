@@ -129,3 +129,4 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 - 2026-12-20 01:55: core slice in PR #5 (branch `w/claude/core`, not merged): 99 tests pass, ruff and mypy clean, rules fallback only (D-025).
 - 2026-12-20 02:15: PR #7 (T21 agent context, T22 pitfalls, T23 variants, rule fixes): 124 tests pass. Qwen GGUF verified; LLM smoke run (see above). T05 done.
 - Codex T09 check on Linux used the installed Strands provider with simulated HTTP streaming, timeout and retry. No Qwen outputs or live latency measured here. The Cloud proxy denied the Hugging Face model fetch (HTTP 403).
+- Codex T07/T10 on Linux exercised the bundled Silero model with silence. Synthetic PCM plus a deterministic recognizer drove the WebSocket, real rules, SQLite, clip consent and reopen tests. No microphone accuracy or demo timing claimed.
