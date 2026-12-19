@@ -181,3 +181,39 @@ def test_question_text_cook_kind_new_step() -> None:
         step(2, "cook", "bhunna", None), step(1, "cook", "bhunna", "pyaaz")
     )
     assert text == "Bhoonne se pehle kaise pata chala ki pyaaz taiyaar tha?"
+
+
+def test_due_none_while_finals_queued() -> None:
+    st = state([], [q("q1", "open")])
+    assert cuepolicy.due(st, 99999, 0, queued_finals=1) is None
+    assert cuepolicy.due(st, 99999, 0, queued_finals=0) is not None
+
+
+def asked_q(qid: str, at: int | None) -> Question:
+    return q(qid, "asked").model_copy(update={"asked_at_ms": at})
+
+
+def test_expire_stale_timeout_boundary() -> None:
+    st = state([], [asked_q("q1", 1000)])
+    before = st.model_copy(deep=True)
+    assert cuepolicy.expire_stale(st, now_ms=30999) == []
+    got = cuepolicy.expire_stale(st, now_ms=31000)
+    assert [x.id for x in got] == ["q1"]
+    assert got[0].status == "expired"
+    assert st == before
+
+
+def test_expire_stale_only_asked() -> None:
+    st = state(
+        [],
+        [
+            q("q1", "open"),
+            q("q2", "answered"),
+            q("q3", "skipped"),
+            q("q4", "expired"),
+            asked_q("q5", None),
+            asked_q("q6", 0),
+        ],
+    )
+    assert [x.id for x in cuepolicy.expire_stale(st, now_ms=100000)] == ["q6"]
+    assert [x.id for x in cuepolicy.expire_stale(st, 5000, timeout_ms=5000)] == ["q6"]

@@ -51,14 +51,30 @@ def maybe_open(state_after: SessionState, proposal: Proposal, now_ms: int) -> Qu
 
 
 def due(
-    state: SessionState, now_ms: int, last_speech_end_ms: int, quiet_ms: int = 3000
+    state: SessionState,
+    now_ms: int,
+    last_speech_end_ms: int,
+    quiet_ms: int = 3000,
+    queued_finals: int = 0,
 ) -> Question | None:
+    if queued_finals > 0:
+        return None
     if now_ms - last_speech_end_ms < quiet_ms:
         return None
     for q in state.questions:
         if q.status == "open":
             return q.model_copy(update={"status": "asked", "asked_at_ms": now_ms})
     return None
+
+
+def expire_stale(state: SessionState, now_ms: int, timeout_ms: int = 30000) -> list[Question]:
+    return [
+        q.model_copy(update={"status": "expired"})
+        for q in state.questions
+        if q.status == "asked"
+        and q.asked_at_ms is not None
+        and now_ms - q.asked_at_ms >= timeout_ms
+    ]
 
 
 def expire_all(state: SessionState) -> list[Question]:
