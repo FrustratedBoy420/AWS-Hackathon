@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS steps (
     qty REAL,
     qty_max REAL,
     unit TEXT,
-    status TEXT NOT NULL,
+    amount_text TEXT,
+    phase TEXT NOT NULL,
     cue_text TEXT,
     cue_utterance_id TEXT,
     evidence_ids TEXT NOT NULL DEFAULT '[]',
@@ -276,8 +277,8 @@ class Store:
         self._conn.execute("DELETE FROM questions WHERE session_id = ?", (sid,))
         self._conn.executemany(
             "INSERT INTO steps (session_id, id, ord, kind, action, ingredient, qty, qty_max,"
-            " unit, status, cue_text, cue_utterance_id, evidence_ids, position)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " unit, amount_text, phase, cue_text, cue_utterance_id, evidence_ids, position)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [
                 (
                     sid,
@@ -289,7 +290,8 @@ class Store:
                     s.qty,
                     s.qty_max,
                     s.unit,
-                    s.status,
+                    s.amount_text,
+                    s.phase,
                     s.cue_text,
                     s.cue_utterance_id,
                     json.dumps(s.evidence_ids),
@@ -344,7 +346,8 @@ class Store:
                 qty=r["qty"],
                 qty_max=r["qty_max"],
                 unit=r["unit"],
-                status=r["status"],
+                amount_text=r["amount_text"],
+                phase=r["phase"],
                 cue_text=r["cue_text"],
                 cue_utterance_id=r["cue_utterance_id"],
                 evidence_ids=json.loads(r["evidence_ids"]),

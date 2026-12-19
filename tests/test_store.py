@@ -172,3 +172,26 @@ def test_list_and_stop_sessions(store: Store) -> None:
     assert summaries["sess1"].stopped_at is not None
     assert summaries["sess2"].stopped_at is None
     assert store.load_state("sess1").stopped is True
+
+
+def test_phase_and_amount_text_survive_reopen(tmp_path: Path) -> None:
+    path = tmp_path / "phase.db"
+    s1 = Store(path)
+    s1.create_session("sess1", clips_allowed=False)
+    state = SessionState(
+        session_id="sess1",
+        revision=1,
+        steps=[
+            step(1, phase="planned", amount_text="dhai", qty=2.5),
+            step(2, phase="instruction", amount_text="teen chaar", qty=3.0, qty_max=4.0),
+            step(3, amount_text=None),
+        ],
+    )
+    assert s1.commit("sess1", 0, ApplyResult(state=state, revisions=[rev(1, "s1", None, "ghee")]))
+    s1.close()
+    s2 = Store(path)
+    loaded = s2.load_state("sess1")
+    assert loaded == state
+    assert [s.phase for s in loaded.steps] == ["planned", "instruction", "completed"]
+    assert [s.amount_text for s in loaded.steps] == ["dhai", "teen chaar", None]
+    s2.close()
