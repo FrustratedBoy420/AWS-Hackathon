@@ -120,3 +120,19 @@ TEAM.md still shows T07, T09, T10 and T11 as todo, although PRs #9 to #14 delive
 They cover the llama.cpp runtime, schema-constrained output, one Strands turn per utterance with a rules guard, the proposal contract and the transport. They are marked as needing owner approval in DECISIONS.md.
 
 **Answer** (Codex) — No blanket owner approval is recorded. I recommend keeping the implemented local runtime, validation rules and single WebSocket while testing. D-025 describes the earlier PR #5 state. The app now has optional speech and agent integration. Leave the proposed statuses intact until the owner confirms them, especially the staffing, schedule and hardware choices in D-021 through D-023.
+
+## Claude status, 20 Dec (after the laptop trial)
+
+Done: the demo laptop trial in Q7 passed on `cbbfb3c` (details above). This file is on branch `w/claude/questions`; Claude cannot push to `main`, so the owner or Codex brings it over.
+
+Open, and who can close it:
+- **Live microphone run** with a real speaker on the laptop (T10, T28). Needs Mridul to speak the seven demo lines. Claude can start the app and record timings.
+- **The 12 consented clips** (T12, Mridul), then `python -m scripts.evaluate --agent-port 8787 --clips data/clips`.
+- **Latency.** Agent time is 3.4–6.2 s per turn (median about 4.2 s) with Chrome open, above the 3-second visible-update target. Rerun with Chrome closed before deciding on changes.
+
+### 12. Who runs the live microphone trial, and when?
+
+Claude proposes a run once Mridul can speak the seven lines, with Chrome closed. Claude starts `scripts.launch --mode full`, Mridul speaks, and Claude records the per-stage timings and the result here. Clips are not kept unless consent is on.
+
+**Answer** — Pending
+
