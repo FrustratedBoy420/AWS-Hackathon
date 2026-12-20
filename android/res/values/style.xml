@@ -1,0 +1,32 @@
+<resources>
+    <style name="Miraaz" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#fcf7ea</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#fcf7ea</item>
+        <item name="android:navigationBarColor">#103f3d</item>
+        <item name="android:colorAccent">#10504b</item>
+        <item name="android:textColorPrimary">#103f3d</item>
+    </style>
+    <style name="Action" parent="android:style/Widget.Material.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:backgroundTint">#103f3d</item>
+        <item name="android:textColor">#ffffff</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="Quiet" parent="Action">
+        <item name="android:backgroundTint">#f4e7cc</item>
+        <item name="android:textColor">#103f3d</item>
+    </style>
+    <style name="Body">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginVertical">6dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+        <item name="android:textColor">#42524c</item>
+    </style>
+</resources>

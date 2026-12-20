@@ -4,6 +4,7 @@ import { el, button, clock, renderGuide, renderRecipe, renderTrace, silence, sta
 import { dish, initLanguage, kitchenCover, lang, question, reasonKey, setLanguage, t } from "./locale.js";
 
 const $ = id => document.getElementById(id);
+const androidClient = navigator.userAgent.endsWith(" MiraazAndroid/1");
 const S = { stopped: true, ws: null, stream: null, audioCtx: null, page: "", version: 0 };
 let currentRecipe;
 let deleting;
@@ -218,7 +219,13 @@ $("pdf").onclick = async () => {
   message("view-error", "");
   try {
     const sid = encodeURIComponent(data.state.session_id);
-    const response = await fetch("/api/sessions/" + sid + "/recipe.pdf?lang=" + lang);
+    const path = "/api/sessions/" + sid + "/recipe.pdf?lang=" + lang;
+    // Let Android open its Save dialog for this same-origin URL. WebView cannot download blob URLs.
+    if (androidClient) {
+      location.assign(path);
+      return;
+    }
+    const response = await fetch(path);
     if (!response.ok || !response.headers.get("content-type")?.startsWith("application/pdf")) {
       throw Error();
     }
@@ -385,6 +392,13 @@ async function stopSession() {
   else S.ws?.close();
 }
 window.addEventListener("pagehide", stopSession);
+if (androidClient) {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && S.mode === "live" && !S.stopped && !S.stopping && !S.paused) {
+      $("btn-pause").click();
+    }
+  });
+}
 
 initWriter(async payload => {
   const result = await api("written", {method: "POST",
@@ -836,10 +850,12 @@ $("nav-list").onclick = () => {
   $("library").focus();
   $("library").scrollIntoView();
 };
-if (document.documentElement.dataset.cloudStorage === "true" ||
-    (location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname))) {
+const hosted = document.documentElement.dataset.cloudStorage === "true" ||
+  (location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname));
+if (hosted || androidClient) {
   for (const name of ["consent", "local", "photoHint"]) {
-    document.querySelector('[data-i18n="' + name + '"]').dataset.i18n = "hosted_" + name;
+    const prefix = hosted ? "hosted_" : "computer_";
+    document.querySelector('[data-i18n="' + name + '"]').dataset.i18n = prefix + name;
   }
 }
 initLanguage();

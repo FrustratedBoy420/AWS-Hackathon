@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp"
+    android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:fillColor="#fcf7ea" android:pathData="M48 0a48 48 0 1 0 0 96a48 48 0 1 0 0 -96"/>
+    <group android:translateX="16" android:translateY="10">
+        <path android:fillColor="#10504b" android:pathData="M32 69Q19 64 13 48Q23 50 30 61Q28 41 13 40Q3 40 4 52Q-4 35 11 33Q29 30 32 62"/>
+        <path android:fillColor="#20746d" android:pathData="M31 69C5 70 0 46 11 45Q17 45 16 53Q11 47 10 54Q12 63 31 69"/>
+        <path android:fillColor="#b94025" android:pathData="M32 40C13 36 21 20 10 12Q25 15 32 35"/>
+        <path android:fillColor="#15524e" android:pathData="M32 43Q15 37 20 28Q24 34 32 36"/>
+        <path android:fillColor="#c48e40" android:pathData="M15 29Q6 29 8 20Q13 21 15 29"/>
+        <path android:fillColor="#a83e2a" android:pathData="M4 29a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>
+        <group android:scaleX="-1" android:translateX="64">
+        <path android:fillColor="#10504b" android:pathData="M32 69Q19 64 13 48Q23 50 30 61Q28 41 13 40Q3 40 4 52Q-4 35 11 33Q29 30 32 62"/>
+        <path android:fillColor="#20746d" android:pathData="M31 69C5 70 0 46 11 45Q17 45 16 53Q11 47 10 54Q12 63 31 69"/>
+        <path android:fillColor="#b94025" android:pathData="M32 40C13 36 21 20 10 12Q25 15 32 35"/>
+        <path android:fillColor="#15524e" android:pathData="M32 43Q15 37 20 28Q24 34 32 36"/>
+        <path android:fillColor="#c48e40" android:pathData="M15 29Q6 29 8 20Q13 21 15 29"/>
+        <path android:fillColor="#a83e2a" android:pathData="M4 29a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>
+        </group>
+        <path android:fillColor="#cc522e" android:pathData="M32 3Q20 18 32 31Q44 18 32 3"/>
+        <path android:fillColor="@android:color/transparent" android:strokeColor="#f3bb6d" android:strokeWidth="2" android:pathData="M32 13v13"/>
+        <path android:fillColor="@android:color/transparent" android:strokeColor="#13504c" android:strokeWidth="2" android:pathData="M32 39v29"/>
+        <path android:fillColor="#b08743" android:pathData="M32 65l5 5-5 5-5-5z"/>
+    </group>
+</vector>

@@ -11,11 +11,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 INCLUDE = (
     "deploy/README.md", "deploy/constraints.txt", "deploy/install.py", "deploy/miraaz.service",
-    "scripts/launch.py", "scripts/check_recording.py", "scripts/fetch_models.py",
+    "scripts/launch.py", "scripts/connect_android.py", "scripts/check_recording.py", "scripts/fetch_models.py",
     "server/*.py", "server/recipe.typ", "web/*.js", "web/*.css", "web/index.html",
     "web/*.svg", "web/recipe-terms.json", "web/kitchen/*.webp", "web/fonts/*.woff2",
     "web/fonts/*-LICENSE.txt", "fixtures/halwa.json", "references/contracts/proposal.schema.json",
-    "requirements.txt", "deploy/aws/*",
+    "requirements.txt", "deploy/aws/*", "android/README.md", "android/*.cmd", "docs/RECORDINGS.md",
 )
 
 

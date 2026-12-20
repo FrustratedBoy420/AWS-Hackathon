@@ -1,0 +1,20 @@
+<resources>
+    <string name="heading">परिवार की रेसिपी की किताब खोलें</string>
+    <string name="usb">USB से लैपटॉप से जुड़ें</string>
+    <string name="usb_help">पहले कंप्यूटर पर Miraaz और USB कनेक्टर चलाएँ। रेसिपी और रिकॉर्डिंग उसी कंप्यूटर पर प्रोसेस होंगी।</string>
+    <string name="https">निजी HTTPS सर्वर से जुड़ें</string>
+    <string name="server_help">अपने भरोसेमंद Miraaz सर्वर का पता डालें। रेसिपी और ऑडियो उसी सर्वर पर जाएँगे।</string>
+    <string name="connect">जुड़ें</string>
+    <string name="sample">नमूना रेसिपी देखें</string>
+    <string name="sample_help">ये ऑफ़लाइन देख सकते हैं। रिकॉर्डिंग, वॉइस नोट और रेसिपी सहेजने के लिए कनेक्शन चाहिए।</string>
+    <string name="checking">कनेक्शन जाँच रहे हैं…</string>
+    <string name="invalid">सिर्फ़ HTTPS पता लिखें। पाथ, पासवर्ड या क्वेरी न जोड़ें।</string>
+    <string name="unavailable">Miraaz सर्वर नहीं मिला। सार्वजनिक डेमो में बैकएंड नहीं है। पता जाँचकर फिर कोशिश करें।</string>
+    <string name="offline">USB केबल जाँचें। लैपटॉप पर सर्वर शुरू करके adb reverse tcp:8765 tcp:8765 चलाएँ। फिर दोबारा जुड़ें।</string>
+    <string name="close">कनेक्शन स्क्रीन पर लौटें?</string>
+    <string name="unfinished">पहले रिकॉर्डिंग पूरी करें या बदलाव सहेजें। यह पन्ना बंद हो जाएगा।</string>
+    <string name="leave">कनेक्शन बंद करें</string>
+    <string name="no_picker">फ़ाइल चुनने की सुविधा नहीं मिली।</string>
+    <string name="failed">PDF नहीं सहेजी जा सकी। कनेक्शन जाँचकर फिर कोशिश करें।</string>
+    <string name="saved">रेसिपी की PDF सहेजी गई।</string>
+</resources>

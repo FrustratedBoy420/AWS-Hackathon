@@ -1,0 +1,20 @@
+<resources>
+    <string name="heading">Open your family cookbook</string>
+    <string name="usb">Connect to laptop via USB</string>
+    <string name="usb_help">Start Miraaz on your computer and run the USB connector first. Recipes and recordings are processed on that computer.</string>
+    <string name="https">Use a private HTTPS server</string>
+    <string name="server_help">Enter the address of your trusted Miraaz server. Your recipes and audio go to that server.</string>
+    <string name="connect">Connect</string>
+    <string name="sample">Explore sample recipes</string>
+    <string name="sample_help">Works offline. Recording, voice notes and saving require a connected cookbook.</string>
+    <string name="checking">Checking the cookbook…</string>
+    <string name="invalid">Use an HTTPS address without a path, password or query.</string>
+    <string name="unavailable">Could not reach a ready Miraaz server. The public sample has no backend. Check the server address and try again.</string>
+    <string name="offline">Waiting for the laptop? Check the USB cable, start the backend and run adb reverse tcp:8765 tcp:8765 on the laptop. Then tap Connect again.</string>
+    <string name="close">Return to connections?</string>
+    <string name="unfinished">Finish your recording or save edits first. Leaving closes the current page.</string>
+    <string name="leave">Disconnect</string>
+    <string name="no_picker">No document picker available.</string>
+    <string name="failed">Could not save the PDF. Check the connection and try again.</string>
+    <string name="saved">Recipe PDF saved.</string>
+</resources>
