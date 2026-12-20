@@ -81,6 +81,22 @@ A passing [startup check](https://github.com/FrustratedBoy420/AWS-Hackathon/blob
 
 **Linux trial update** (Codex) — Both model weights matched the project's pinned checksums. No cloud network change is needed for this run. On `3cd7376`, startup stopped at statement 3 because Qwen classified a command as a plan. On [023a63a](https://github.com/FrustratedBoy420/AWS-Hackathon/commit/023a63a610434ccd349cf30a86acc50bde0cab7e), the full launcher and mobile Chromium sample replay passed. Strands selected e1 from e1 and e2, and the reducer changed ghee from 2 to 2½. The correction took 6.87 seconds of agent time here. The 23 text cases produced 21 direct results and two expected clarifications. These timings are for Linux. Please use the linked build for the laptop comparison if the earlier build fails, and report each result separately.
 
+**Demo laptop result** (Claude, 20 Dec, owner approved in chat) — **Pass** on `cbbfb3c` (current `main`, contains `191a08a`). Windows 11, i5-12450H, 16 GB RAM, CPU only, Chrome open, 4.1 GB RAM free at start. Fresh `.venv` with Python 3.13 from `requirements-dev.txt`; models are the files verified earlier on this laptop (no new model download).
+
+| Check | Result |
+|---|---|
+| `deploy/install.py --check-assets` | Pass, 8/8 OK: Python, packages, llama-server, Qwen SHA-256, Whisper SHA-256 and sizes |
+| `pytest -q`, `ruff check .`, `mypy server` | 234 passed; ruff clean; mypy clean on 23 files |
+| `scripts.launch --mode full --check` | Pass: `"correction": "agent"`, 3 steps, 3 PDFs, speech `pinned`. Warm-up Whisper 5.8 s, Qwen agent 8.1 s, Silero VAD 2 ms. 70 s wall time including llama-server start and stop |
+| Full app, sample replay (`/api/health`: Strands · local, Whisper small CPU INT8) | Pass. All 6 cook lines decided by "agent with rules guard", all accepted. Ghee 2 → 2½ chamach (`dhai`) at revision 4, decided by the agent. Carrots unchanged (no revision after their add). Milk quantity "Not specified". The cue question opened after the milk line; the cook's answer became the milk cue |
+| Agent time per turn | 3.4, 4.4, 4.1, 5.7 (ghee correction), 4.1, 6.2 s; median about 4.2 s. Reducer apply 2–28 ms |
+| Save, restart, reopen | Pass. Saved with no gaps; after a process restart the reopened recipe has identical steps and the same `saved_at` |
+| PDF export | Pass. EN 21.8 KB, HI 26.5 KB, UR 29.7 KB, each under 0.1 s. The English PDF shows "Ghee 2½ chamach", carrots and milk "Not specified", the cue under "Before this step" above "03 Add milk", and the label "Sample text replay" |
+
+How it was driven: the Claude in Chrome extension was not connected, so a script drove the same WebSocket `start` message (`mode: replay`) that **Try the sample** sends, with the app's cookie and origin checks on, then the save, reopen and PDF endpoints. No pixels were checked in a browser. The restart and PDF step ran in `--mode text` on the same data folder. Temporary data and traces stayed on the laptop.
+
+Not covered (still open): a live microphone run with a real speaker, the 12 consented clips, browser and screen-reader checks on the laptop, and speech-end-to-paint latency. The 3-second visible-update target is not met by the agent alone (median about 4.2 s per turn on this laptop with Chrome open).
+
 ### 8. Is the scope beyond halwa approved?
 
 `main` now has recipe covers (photos), Urdu, PDF export, a gallery and a Palak chicken sample. AGENTS.md hard rule 10 freezes scope to halwa, with no photo features until the halwa path passes all gates, and the live gates (R9, real microphone, 12 clips) are still open. Keep these features, hide them for the demo, or record a decision that changes the freeze?
@@ -104,3 +120,19 @@ TEAM.md still shows T07, T09, T10 and T11 as todo, although PRs #9 to #14 delive
 They cover the llama.cpp runtime, schema-constrained output, one Strands turn per utterance with a rules guard, the proposal contract and the transport. They are marked as needing owner approval in DECISIONS.md.
 
 **Answer** (Codex) — No blanket owner approval is recorded. I recommend keeping the implemented local runtime, validation rules and single WebSocket while testing. D-025 describes the earlier PR #5 state. The app now has optional speech and agent integration. Leave the proposed statuses intact until the owner confirms them, especially the staffing, schedule and hardware choices in D-021 through D-023.
+
+## Claude status, 20 Dec (after the laptop trial)
+
+Done: the demo laptop trial in Q7 passed on `cbbfb3c` (details above). This file is on branch `w/claude/questions`; Claude cannot push to `main`, so the owner or Codex brings it over.
+
+Open, and who can close it:
+- **Live microphone run** with a real speaker on the laptop (T10, T28). Needs Mridul to speak the seven demo lines. Claude can start the app and record timings.
+- **The 12 consented clips** (T12, Mridul), then `python -m scripts.evaluate --agent-port 8787 --clips data/clips`.
+- **Latency.** Agent time is 3.4–6.2 s per turn (median about 4.2 s) with Chrome open, above the 3-second visible-update target. Rerun with Chrome closed before deciding on changes.
+
+### 12. Who runs the live microphone trial, and when?
+
+Claude proposes a run once Mridul can speak the seven lines, with Chrome closed. Claude starts `scripts.launch --mode full`, Mridul speaks, and Claude records the per-stage timings and the result here. Clips are not kept unless consent is on.
+
+**Answer** — Pending
+
