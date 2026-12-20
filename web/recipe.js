@@ -107,7 +107,8 @@ export function renderRecipe(box, state, revisions, data = null) {
       details.open = expanded.has(st.id);
       details.append(el("summary", changes.length ? "Correction history & sources" : "Sources"));
       for (const r of changes) {
-        details.append(el("p", r.field.replaceAll("_", " ") + " · " + qty(r.old_value) + " → " +
+        const label = { qty: "Amount", qty_max: "Range end", amount_text: "Spoken amount" }[r.field];
+        details.append(el("p", (label || r.field) + " · " + qty(r.old_value) + " → " +
           qty(r.new_value) + " · revision " + r.rev + " · " + r.decided_by));
         if (!data) details.append(el("small", "Source " + r.utterance_id.split("-").at(-1)));
       }
