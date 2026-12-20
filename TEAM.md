@@ -44,16 +44,16 @@ Status: todo, doing, review, done. "Claude" means the Claude Code agent on Mridu
 | ID | Task | Owner | Ph | Model | Due (IST) | Depends on | Done when | Status |
 |---|---|---|---|---|---|---|---|---|
 | T01 | Workspace brain: AGENTS, MEMORY, DECISIONS, WORKFLOWS, TEAM, references, roles, venv | Claude | 0 | opus | 01:30 | none | Files merged, venv imports pass | done |
-| T02 | New reducer on the freeze data shape (steps, entries, append-only events) plus the rules guard, reusing baseline `evidence.py` word tables and negation checks | Claude | 1 | opus | 05:00 | T21, T22 | `test_reducer.py` and `test_halwa.py` pass with no model | review, PR #5 |
-| T03 | SQLite store with events, revisions, questions, dedupe by final ID; cue policy with control fixtures | Claude | 1 | opus | 06:00 | T02 | `test_cue.py`, `test_dedupe.py` pass; restart and reopen keep state | review, PR #5 |
-| T04 | FastAPI server, one WebSocket per session, replay mode, plain web recipe view | Claude | 2 | sonnet | 07:30 | T21, T03 | Labelled replay of the halwa fixture updates the browser live | review, PR #5 |
+| T02 | New reducer on the freeze data shape (steps, entries, append-only events) plus the rules guard, reusing baseline `evidence.py` word tables and negation checks | Claude | 1 | opus | 05:00 | T21, T22 | `test_reducer.py` and `test_halwa.py` pass with no model | done (PR #5; tests on main) |
+| T03 | SQLite store with events, revisions, questions, dedupe by final ID; cue policy with control fixtures | Claude | 1 | opus | 06:00 | T02 | `test_cue.py`, `test_dedupe.py` pass; restart and reopen keep state | done (PR #5; tests on main) |
+| T04 | FastAPI server, one WebSocket per session, replay mode, plain web recipe view | Claude | 2 | sonnet | 07:30 | T21, T03 | Labelled replay of the halwa fixture updates the browser live | done (PR #5) |
 | T05 | Choose the runtime (D-015); fetch llama.cpp, Qwen3.5-4B and Whisper small with digest checks; Strands and ASR smoke tests | Claude | 0 | opus | 03:00 | none | Real Strands output printed; times recorded in `MEMORY.md` | done (smoke in MEMORY.md, PR #7) |
-| T06 | Commit the baseline prototype folder into the repo (`baseline/`) after a secrets check | Claude | 0 | opus | 03:00 | none | `baseline/` on `main`, no keys or recordings; test counts in `MEMORY.md` | review |
-| T07 | Live ASR: AudioWorklet 16 kHz PCM16 → WebSocket → Silero ONNX endpointing → faster-whisper small INT8; kitchen words in `hotwords` | Varun | 1–3 | sonnet | 07:00 | T01 | Final utterances with IDs and sample ranges reach a test endpoint; capture never waits on ASR | todo |
+| T06 | Commit the baseline prototype folder into the repo (`baseline/`) after a secrets check | Claude | 0 | opus | 03:00 | none | `baseline/` on `main`, no keys or recordings; test counts in `MEMORY.md` | done (PR #6) |
+| T07 | Live ASR: AudioWorklet 16 kHz PCM16 → WebSocket → Silero ONNX endpointing → faster-whisper small INT8; kitchen words in `hotwords` | Varun | 1–3 | sonnet | 07:00 | T01 | Final utterances with IDs and sample ranges reach a test endpoint; capture never waits on ASR | review (PR #11; live audio on the demo laptop not yet checked) |
 | T08 | ASR comparison on the 12 clips: plain, hotwords or prompt, forced `hi` versus auto | Varun | 5 | sonnet | 12:00 | T07, T12 | Table in `MEMORY.md`: ghee correction right or wrong per clip, latency | todo |
-| T09 | Strands agent module (`server/agent.py`): `LlamaCppModel`, schema-constrained Proposal, timeout, retry once, then pending; raw proposal kept for the trace view | Varun | 3 | sonnet | 08:30 | T05, T21 | Agent output and reducer decision shown together for line 5 | todo |
-| T10 | Wire live path end to end: mic → ASR → agent and rules guard → reducer → UI, pause timer | Claude + Varun | 4 | sonnet | 10:00 | T04, T07, T09, T11 | 7-line script passes on the mic | todo |
-| T11 | Screens and copy: consent, recording state, question card, recipe with history and play button, Strands trace panel; accessibility | Sachi | 1–2 | sonnet | 06:30 | T01 | Mock in `web/` reviewed by Mridul; 44 px targets, visible focus | todo |
+| T09 | Strands agent module (`server/agent.py`): `LlamaCppModel`, schema-constrained Proposal, timeout, retry once, then pending; raw proposal kept for the trace view | Varun | 3 | sonnet | 08:30 | T05, T21 | Agent output and reducer decision shown together for line 5 | review (PR #10; no real Qwen correction trace yet, R9 0 live trials) |
+| T10 | Wire live path end to end: mic → ASR → agent and rules guard → reducer → UI, pause timer | Claude + Varun | 4 | sonnet | 10:00 | T04, T07, T09, T11 | 7-line script passes on the mic | review (PR #11, #12; seven-line mic run not yet done) |
+| T11 | Screens and copy: consent, recording state, question card, recipe with history and play button, Strands trace panel; accessibility | Sachi | 1–2 | sonnet | 06:30 | T01 | Mock in `web/` reviewed by Mridul; 44 px targets, visible focus | review (PR #9, #13; owner and accessibility review open) |
 | T12 | Record 12 consented test clips from `references/contracts/cases.json` (one speaker, unchanged WAVs) | Mridul | 1 | none | 06:00 | none | WAV files in `data/clips/` locally (never in git), list in `MEMORY.md` | todo |
 | T13 | Culinary review: fixtures, question wording, cue answer | Mridul | 1 | opus (prepares questions) | 05:00 | T22 | Approved or changed in `DECISIONS.md` | todo |
 | T14 | QA: run gates and 12-clip smoke test; report with denominators | Sachi | 5 | haiku | 12:00 | T10, T12, T28 | Smoke table in `MEMORY.md`; zero silent wrong updates on the core path | todo |
@@ -62,10 +62,10 @@ Status: todo, doing, review, done. "Claude" means the Claude Code agent on Mridu
 | T17 | Video: storyboard, record first take, edit under 3:00 with labels | Sachi | 6 | sonnet (captions) | 14:00 first take, 16:00 final | T16, T27, T28 | Video file approved by Mridul | todo |
 | T18 | README, submission text, AI tools disclosure, credits | Claude (draft) + Sachi (check) | 7 | sonnet | 17:30 | T16, T25 | Draft PR; every claim matches the video | todo |
 | T19 | Make repo public, upload video (unlisted), check signed out, submit form | Mridul | 7 | haiku (checklist) | 21:00 | T17, T18, T26, T29, T30 | Submission confirmation saved | todo |
-| T20 | Docs review, PLAN.md, decisions D-015 to D-024 | Claude | 0 | opus | 03:00 | T01 | `docs/REVIEW-2026-12-20.md` and PLAN.md merged | review |
-| T21 | Freeze the Proposal contract (D-018) as `server/proposal.py`, the agent context bundle and system prompt; map baseline functions to modules | Claude | 1 | opus | 03:30 | T20, T06 | Contract merged; DECISIONS.md row updated | review, PR #5 (contract) and #7 (agent context) |
-| T22 | Fixtures and failing tests from `references/contracts/cases.json`, the freeze lines and the pitfalls | Claude | 1 | sonnet | 04:00 | T21 | Tests exist and fail for the right reason | review, PR #7 |
-| T23 | Fixture spelling variants (Devanagari, Latin, no punctuation); expected states unchanged | Claude | 1 | haiku | 04:30 | T22 | Variants added; expected states identical | review, PR #7 |
+| T20 | Docs review, PLAN.md, decisions D-015 to D-024 | Claude | 0 | opus | 03:00 | T01 | `docs/REVIEW-2026-12-20.md` and PLAN.md merged | done (PR #6) |
+| T21 | Freeze the Proposal contract (D-018) as `server/proposal.py`, the agent context bundle and system prompt; map baseline functions to modules | Claude | 1 | opus | 03:30 | T20, T06 | Contract merged; DECISIONS.md row updated | done (PR #5 contract, PR #8 agent context) |
+| T22 | Fixtures and failing tests from `references/contracts/cases.json`, the freeze lines and the pitfalls | Claude | 1 | sonnet | 04:00 | T21 | Tests exist and fail for the right reason | done (PR #8) |
+| T23 | Fixture spelling variants (Devanagari, Latin, no punctuation); expected states unchanged | Claude | 1 | haiku | 04:30 | T22 | Variants added; expected states identical | done (PR #8) |
 | T24 | Agent text eval: 12 smoke transcripts, 5 controls, 6 pitfalls through the real agent and validator | Varun | 3 | sonnet | 09:00 | T09, T22 | Table in `MEMORY.md` with denominators and warm latency | todo |
 | T25 | Record the exact rules line that allows local Strands as AWS use; recheck form fields and deadline | Mridul | 3 | haiku | 10:00 | none | Quote in `MEMORY.md` | todo |
 | T26 | Publication decision: which private docs stay public, the `site/` folder, clean history or not (Q-5) | Mridul | 5 | opus (options) | 14:00 | none | Decision in `DECISIONS.md` | todo |
@@ -73,10 +73,10 @@ Status: todo, doing, review, done. "Claude" means the Claude Code agent on Mridu
 | T28 | Rehearse the 7-line script 3 times and before each take; log stage timings | Mridul + Claude | 4, 6 | haiku | 10:00 | T10 | 3 runs logged; failures filed | todo |
 | T29 | Final honesty review of README, submission text and video captions | Claude | 7 | opus | 18:00 | T17, T18 | Every claim traced to a measured number or removed | todo |
 | T30 | Clean-checkout run in a new folder (clone, venv, fetch models, tests, start app) | Claude | 7 | haiku | 18:00 | T18 | Commands and output recorded | todo |
-| T31 | Labelled audio-replay fallback: Mridul records the 7 demo lines once; replay feeds the WAV through the real pipeline | Claude | 3 | sonnet | 09:00 | T04, T07 | Replay of the WAV reaches the reducer, labelled "Prerecorded audio replay" | todo |
+| T31 | Labelled audio-replay fallback: Mridul records the 7 demo lines once; replay feeds the WAV through the real pipeline | Claude | 3 | sonnet | 09:00 | T04, T07 | Replay of the WAV reaches the reducer, labelled "Prerecorded audio replay" | review (PR #12 audio replay; demo-line recording not yet made) |
 | T32 | Pin exact versions after the green smoke (D-013): requirements, llama.cpp build, model digest, Whisper revision | Claude | 2 | haiku | 07:30 | T05 | Pinned file merged; versions in `MEMORY.md` | todo |
 
-| T33 | Lexicon (`server/lexicon.py`): number words, units, food and action aliases, negation and intent words used by rules and reducer (named T20 in docs/INTERFACES.md) | Claude | 1 | opus | 05:00 | T21 | Lexicon tests pass | review, PR #5 |
+| T33 | Lexicon (`server/lexicon.py`): number words, units, food and action aliases, negation and intent words used by rules and reducer (named T20 in docs/INTERFACES.md) | Claude | 1 | opus | 05:00 | T21 | Lexicon tests pass | done (PR #5) |
 
 ## Per-person view
 

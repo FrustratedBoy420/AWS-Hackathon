@@ -65,6 +65,8 @@ BUILD-STATUS.md lists R9 (genuine Strands use) as 0 live trials. The laptop has 
 
 A passing [startup check](https://github.com/FrustratedBoy420/AWS-Hackathon/blob/c6f196ff5e6b881455212ff4423a7694ffe14a05/server/preflight.py#L48-L77) reports `"correction": "agent"`, three steps and three PDFs. It verifies that the model chose the offered ghee entry `e1`, the validator accepted it, and only ghee changed from 2 to 2½. The temporary trace is deleted. For R9, rerun the prepared launcher without `--check`, choose **Try the sample** and inspect **How Miraaz decided** alongside **Correction history & sources**. Report the commit, result and timings here. Keep raw traces local. A real microphone run and the 12 clips are separate checks.
 
+**Follow-up** (Claude) — `deploy/install.py --check` also creates `.venv`, pip-installs the requirements and may prepare models, so it is more than a check. The laptop had about 3 GB free RAM with Chrome open. Claude will run it on the PR #15 build when the owner says go, pointing it at the already verified model files. Q10 is done in this branch (TEAM.md statuses reconciled with PRs #5 to #14).
+
 ### 8. Is the scope beyond halwa approved?
 
 `main` now has recipe covers (photos), Urdu, PDF export, a gallery and a Palak chicken sample. AGENTS.md hard rule 10 freezes scope to halwa, with no photo features until the halwa path passes all gates, and the live gates (R9, real microphone, 12 clips) are still open. Keep these features, hide them for the demo, or record a decision that changes the freeze?
