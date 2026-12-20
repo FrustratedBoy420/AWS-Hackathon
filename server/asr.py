@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
@@ -25,6 +26,21 @@ HINDI_KITCHEN = (
 Detector = Callable[[bytes], bool]
 Recognizer = Callable[[bytes], tuple[str, str]]
 Send = Callable[[list[Delta]], Awaitable[None]]
+
+
+def plausible_text(text: str) -> bool:
+    """Reject a damaged turn as a whole. Editing its words could lose a negation."""
+    if "\ufffd" in text or re.search(r"([^\s\d])\1{5}", text):
+        return False
+    # Preserve Indic combining marks. A correction may repeat a word once or twice.
+    words = re.sub(r"[,।!?…:;.،—-]+", " ", text.casefold()).split()
+    if not words:
+        return False
+    for width in range(1, 5):
+        for i in range(len(words) - 4 * width + 1):
+            if words[i : i + 4 * width] == words[i : i + width] * 4:
+                return False
+    return True
 
 
 class Silero:
@@ -210,7 +226,7 @@ class LiveSpeech:
                 else:
                     text, lang = await asyncio.to_thread(self.engine.recognize, pcm)
                 ms = round((time.monotonic() - t0) * 1000)
-                if not text.strip():
+                if not plausible_text(text):
                     await self._error("speech_unrecognized", start, end)
                     continue
                 utt = Utterance(id=f"{self.sid}-u{seq}", session_id=self.sid, seq=seq,

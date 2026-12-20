@@ -36,6 +36,7 @@ Each decision has a status: **Agreed** (owner endorsed, keep it), **Proposed** (
 | D-030 | 20 Dec | Export saved recipes as tagged A4 PDFs using Typst, the cookbook fonts and shared localized terms. | Owner requested | Carry the selected cover, current values and cook’s cues offline. Exclude audio and transcript history. | docs/COOKBOOK.md, tests/test_pdf.py |
 | D-031 | 20 Dec | Write independent, text-only review drafts from explicit instructions and measures. | Implementation | A cook can repair unsupported speech while preserving the original evidence and correction history. | server/written.py, tests/test_written.py |
 | D-032 | 20 Dec | Deploy the local app with a single household lock and a disposable startup check. Full mode manages its own model server. | Implementation | Verify the selected mode before live capture and keep a failed agent check visible. No automatic cloud fallback. | deploy/README.md, server/preflight.py |
+| D-033 | 20 Dec | For live and WAV capture, report an unrecognized turn before interpretation if decoding produced a replacement character, a repeated character loop or four consecutive copies of a short phrase. Keep the next turn independent. | Proposed | Editing generated repetitions could remove a negation. Check false rejections on consented speech in T08. | T07, `tests/test_asr.py` |
 
 ## Open questions for the owner
 
