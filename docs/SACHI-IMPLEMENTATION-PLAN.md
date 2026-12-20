@@ -224,6 +224,11 @@ Times are IST on 20 Dec. Each phase lists what can run without teammates.
 
 ### Phase 3 · T14 QA and T15 usability (10:00–12:00, 2 h) · blocked on T10 and T12
 
+- **Status (20 Dec, Phase 3 prep):**
+  - **Prepared, uncommitted:** gate report and results templates, `summarize_eval.py`, `repo_scan.py`, T11 keyboard check (81/81 walks, 20/20 scenario checks), T18 claims inventory. Tracker: `docs/qa/phase-3-readiness.md`; report: `docs/sachi/phase-3-report.md`.
+  - **Not run:** T14 and T15 (demo laptop, T10, T12, participant). **Not done by others:** T10, T12, T27, T28.
+  - **Changed from the plan above:** gate results go in `docs/qa/gate-report.md` (template ready) and the results PR waits until PR #21 is merged. Step 2 uses `scripts.evaluate` and never records transcripts.
+
 - **Objective:** a go/no-go with real numbers, plus outsider notes, by 12:00.
 - **Steps:**
   1. **Gates** (20 min): pull `main`, reinstall if requirements changed, run all gates, and paste the outputs into `docs/qa/gate-report.md`.

@@ -51,7 +51,8 @@ Owner: Sachi (T14). Final version, 20 Dec 2026, 12:30 IST, written against `main
    python -m scripts.evaluate --clips data/eval-clips --agent-port 8787
    ```
 5. **Live checks** (not covered by the tool). Copy the 3 logged T28 rehearsals of the 7-line script: mic endpointing, the WebSocket path, the pause before the cue question, reopen and play. Do not rerun them.
-6. **When a clip fails,** open that clip in the app's **Import a recording** screen (`docs/RECORDINGS.md`, on `main`) to see its transcript locally. Then record "recognition" (transcript wrong) or "reasoning" (transcript right, result wrong). Do not paste transcripts into git.
+6. **Save and summarize.** Run steps 3–4 with the log redirects in `docs/qa/t14-results-draft.md` § 1, then `python docs/qa/summarize_eval.py` on the saved logs (§ 7).
+7. **When a clip fails,** open that clip in the app's **Import a recording** screen (`docs/RECORDINGS.md`, on `main`) to see its transcript locally. Then record "recognition" (transcript wrong) or "reasoning" (transcript right, result wrong). Do not paste transcripts into git.
 
 Time on the laptop: pass A a few seconds rules-only; with Strands, about 5 s per case on Linux (`MEMORY.md`). Pass B about 4 × 12 Whisper calls, plus the agent if on.
 
@@ -159,38 +160,13 @@ Lines 1–4 are checked through smoke 01, C3 and 05 and the halwa test (B4). The
 | Stale or bad agent output writes nothing | `test_stale_proposal_is_rejected`, `test_agent_disagreement_and_bad_output_write_nothing` |
 | The app's own question is ignored | `assistant_line_ignored` (edge fixture) |
 
-## 7. Report template
+## 7. Report
 
-```
-Run: date, start and end (IST) | laptop: HP Victus (D-023) | commit: _______
-Models: Whisper 536b066 | Qwen3.5-4B Q4_K_M digest _______ | llama.cpp b13368
-Gates: pytest __ passed | ruff clean / __ | mypy clean / __ | demo-path tests __ passed
-Launcher check (B6): correction = agent / ___ | Chrome closed: yes / no
-```
+The report template now lives in two files:
+- `docs/qa/gate-report.md`: gates G1–G8, models and startup (B1–B7);
+- `docs/qa/t14-results-draft.md`: pass A and B tables, failures, live and timing, verdict, and the text for `MEMORY.md`.
 
-**Pass A (text):** one block per mode. Paste the tool's summary line (it contains no speech):
-
-| Mode | n | correct | clarified | missed | wrong_write | invalid | first (ms) | warm median (ms) | p95 / max (ms) |
-|---|---|---|---|---|---|---|---|---|---|
-| rules | 23 | | | | | | | | |
-| strands | 23 | | | | | | | | |
-
-**Pass B (audio):** one row per setting and mode:
-
-| Setting | Mode | correct | clarified | missed | wrong_write | invalid | Case 12 | ASR median (ms) | warm median (ms) |
-|---|---|---|---|---|---|---|---|---|---|
-| auto / plain | rules | __ / 11 | | | | | | | |
-| auto / hotwords | rules | __ / 11 | | | | | | | |
-| hi / plain | rules | __ / 11 | | | | | | | |
-| hi / hotwords | rules | __ / 11 | | | | | | | |
-| (same 4) | strands | | | | | | | | |
-
-**Failures:** one row per failed case.
-
-| Case | Pass and setting | Outcome | Recognition or reasoning | Core? | Bug filed |
-|---|---|---|---|---|---|
-
-**Verdict:** silent wrong updates on core cases: **__ (0 required)**. Go / no-go: ____. Cases not run, with the reason: ____ (they never count as passes).
+Save each `scripts.evaluate` run to `data/t14/` (git-ignored). Then `python docs/qa/summarize_eval.py data/t14/*.txt` prints the filled tables, and it counts silent wrong updates on the core cases. It reads only the tool's own result lines, so no transcript can reach the report. The audio tables have a denominator of **12** clips (one per smoke case).
 
 ## 8. Bug template
 

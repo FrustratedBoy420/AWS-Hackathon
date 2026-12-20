@@ -4,6 +4,10 @@ Owner of this check: Sachi. **Claude drafts** the README and submission text (T1
 
 Prepared 20 Dec 2026 in Phase 2. **Empty template; nothing has been checked yet.** It is used once the T18 draft PR exists (it depends on T16 and T25).
 
+**Ready for the check (Phase 3 prep):**
+- `docs/qa/t18-claims-inventory.md`: 23 claims from the current README, each with the evidence to look for. Diff the draft against it and copy the rows into § 1.
+- `docs/qa/repo_scan.py`: the privacy checks P1–P3. It prints paths and pattern names, never values.
+
 Sachi **does not edit** the README directly. Each problem goes back as a comment on the draft PR, with the line and the evidence.
 
 | Input | Where |
@@ -66,9 +70,9 @@ Spot checks only. T30 and Mridul's T19 checklist are the full checks.
 
 | # | Check | How | Pass |
 |---|---|---|---|
-| P1 | No recordings, WAVs or transcripts with personal details in the draft PR | `git diff --stat` of the PR; look for `.wav` and `data/` | |
-| P2 | No keys, tokens, account IDs or personal emails | Read the diff; `ruff check .` (S rules) | |
-| P3 | No local paths (e.g. `C:\Users\...`) in the README | Search the diff | |
+| P1 | No recordings, WAVs or transcripts with personal details in the draft PR | `python docs/qa/repo_scan.py --range origin/main...<draft head>`; read `git diff --stat` | |
+| P2 | No keys, tokens, account IDs or personal emails | Same scan; read the diff; `ruff check .` (S rules) | |
+| P3 | No local paths (e.g. `C:\Users\...`) in the README | Same scan ("User home path"); search the diff | |
 | P4 | Contributor names appear only as the team agreed | Compare with `TEAM.md` | |
 | P5 | Links in the README open signed out (once the repo is public; Mridul, T19) | — | |
 

@@ -31,6 +31,37 @@ Edge headless on Sachi's laptop, 20 Dec, after the D3 change (40 Hindi strings).
 
 **Objective defects found in this review: none.** The only design change is D3, which is a vocabulary decision.
 
+## 2a. Automated keyboard check (Phase 3, 20 Dec)
+
+`docs/qa/mock-keyboard-check.mjs` presses real keys (Tab, Shift+Tab, Enter, Space, arrows, Escape) in headless Edge through the DevTools protocol. Run: `node docs/qa/mock-keyboard-check.mjs web/mock/index.html <scratch>/kbd.json`.
+
+**Coverage.**
+- All 27 states, in 3 runs: 1280 px हिंदी, 360 px हिंदी and 1280 px English (81 walks, 2,229 Tab stops).
+- Six keyboard scenarios.
+- Reduced motion on.
+
+| Check | Result |
+|---|---|
+| Every focusable, visible control is reached by Tab; nothing hidden or off-screen is reached | **81 / 81 walks clean** |
+| A visible focus indicator on every stop (3 px outline, or the choice card's outline for radio buttons); every stop matches `:focus-visible` | **pass**; outline contrast at least **5.46 : 1** (3 : 1 needed) |
+| Every stop has an accessible name; none is inside `aria-hidden` | **pass** |
+| Skip link is the first stop; Enter moves focus into the main content | **pass** |
+| Consent: Tab reaches the first choice, Space selects it, ArrowDown moves to the second; Start is disabled until a choice is made | **pass** |
+| Delete dialog: opens with focus on "Keep it"; Tab stays inside; Escape closes it and returns focus to Delete | **pass** |
+| Question card: Enter on Skip moves focus to the note | **pass** |
+| Phone width: Enter opens the menu with focus inside it; 25 Tabs stay inside; Escape closes it and returns focus to the menu button | **pass** |
+| Shift+Tab visits the same stops in reverse (recipe screen, 41 stops) | **pass** |
+| **Total** | 81 / 81 walks, **20 / 20** scenario checks |
+
+**Observation (mock only, not a defect).** At 1280 px the sidebar's Testing card (30 buttons) comes before the screen content in Tab order; the skip link jumps past it. The real app has no Testing card.
+
+**What it does not cover.**
+- A screen reader.
+- A human's judgement of whether the order makes sense.
+- Pointer and touch.
+
+Sachi's manual walk-through (§ 5) stays open.
+
 ## 3. Review checklist for Mridul
 
 Tick or comment. Screens are grouped as in `docs/design/screens.md`.
@@ -77,5 +108,6 @@ The real app (Codex PRs #9 and #13, D-028) uses Devanagari for Hindi, like the m
 | Mridul's review | Mridul | **Approved** (relayed 20 Dec) |
 | D3: one vocabulary for mock and app | Mridul / Sachi | **Done** |
 | Native-reader check of the mock's Hindi (`docs/design/copy-hi-devanagari.md` §§ 9–10) | A native Hindi reader | Pending; request in `docs/qa/native-review-request.md` |
-| Manual keyboard walk-through: Tab through every state | Sachi (human check) | Pending |
+| Automated keyboard check | Sachi | **Done** (§ 2a): 81 / 81 walks, 20 / 20 scenario checks |
+| Manual keyboard walk-through: Tab through every state, judge the order, try a screen reader (Narrator or NVDA) on S1, S7 and S9 | Sachi (human check) | Pending |
 | Mark T11 done in `TEAM.md` | Sachi | After the two items above |
