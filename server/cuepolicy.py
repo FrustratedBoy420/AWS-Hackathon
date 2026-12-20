@@ -34,7 +34,7 @@ def maybe_open(state_after: SessionState, proposal: Proposal, now_ms: int) -> Qu
     if len(steps) < 2:
         return None
     new_step, prior = steps[-1], steps[-2]
-    if prior.kind != "cook":
+    if prior.kind != "cook" or prior.cue_text or prior.phase == "planned":
         return None
     if any(q.status in ("open", "asked") for q in state_after.questions):
         return None
@@ -57,7 +57,7 @@ def due(
     quiet_ms: int = 3000,
     queued_finals: int = 0,
 ) -> Question | None:
-    if queued_finals > 0:
+    if queued_finals > 0 or any(q.status == "asked" for q in state.questions):
         return None
     if now_ms - last_speech_end_ms < quiet_ms:
         return None
@@ -69,7 +69,7 @@ def due(
 
 def expire_stale(state: SessionState, now_ms: int, timeout_ms: int = 30000) -> list[Question]:
     return [
-        q.model_copy(update={"status": "expired"})
+        q.model_copy(update={"status": "expired", "pending_proposal_json": None})
         for q in state.questions
         if q.status == "asked"
         and q.asked_at_ms is not None

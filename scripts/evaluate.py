@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import statistics
 import time
 import wave
@@ -128,7 +129,9 @@ def report(label: str, rows: list[Result]) -> bool:
     for r in rows:
         print(f"{label} {r.label} {r.outcome} {r.milliseconds} ms")
     warm = [r.milliseconds for r in rows[1:]]
-    print(f"{label} n={len(rows)} {dict(counts)} warm median={statistics.median(warm)} ms max={max(warm)} ms")
+    p95 = sorted(warm)[math.ceil(len(warm) * .95) - 1]
+    print(f"{label} n={len(rows)} {dict(counts)} first={rows[0].milliseconds} ms "
+          f"warm median={statistics.median(warm)} ms p95={p95} ms max={max(warm)} ms")
     return counts["correct"] + counts["clarified"] == len(rows)
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from threading import Lock
 
+import httpx
 from strands import Agent
 from strands.models.llamacpp import LlamaCppModel
 
@@ -18,6 +19,14 @@ class LocalAgent:
         self.url = f"http://127.0.0.1:{port}"
         self.timeout = timeout
         self._slot = Lock()
+        self.attempts = 0
+
+    async def ready(self) -> bool:
+        async with httpx.AsyncClient(timeout=1, trust_env=False) as client:
+            try:
+                return (await client.get(self.url + "/health")).is_success
+            except httpx.HTTPError:
+                return False
 
     def __call__(self, state: SessionState, utt: Utterance) -> str:
         # llama-server runs one slot. Bound queue wait as well as generation.
@@ -36,6 +45,7 @@ class LocalAgent:
         )
         try:
             for attempt in range(2):
+                self.attempts = attempt + 1
                 try:
                     async with asyncio.timeout(self.timeout):
                         agent = Agent(model=model, system_prompt=SYSTEM_PROMPT,

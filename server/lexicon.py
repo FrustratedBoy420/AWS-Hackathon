@@ -64,6 +64,7 @@ UNITS: dict[str, str] = {
 
 # Variant -> canonical ingredient.
 INGREDIENTS: dict[str, str] = {
+    "tel": "tel", "तेल": "tel", "oil": "tel",
     "ghee": "ghee",
     "ghi": "ghee",
     "घी": "ghee",

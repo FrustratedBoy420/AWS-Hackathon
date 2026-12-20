@@ -7,86 +7,89 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to recipe</a>
 <header class="top">
-  <h1>Miraaz</h1>
-  <nav aria-label="Main">
-    <button type="button" id="nav-new">Nayi recipe</button>
-    <button type="button" id="nav-list">Recipes</button>
-  </nav>
+  <h1><span aria-hidden="true">✳︎</span> Miraaz</h1>
+  <nav aria-label="Main"><button id="nav-list">Recipes</button><button id="nav-new">＋ New recipe</button></nav>
 </header>
 <main id="main" tabindex="-1">
-
-<section id="screen-consent" aria-labelledby="h-consent">
-  <h2 id="h-consent">Shuru karein</h2>
-  <p>Aap bolein, Miraaz recipe likhta hai. / You talk, Miraaz writes the recipe.</p>
-  <fieldset>
-    <legend>Voice clips / Awaaz ki clip</legend>
-    <label class="opt"><input type="radio" name="clips" value="yes"> Haan, clips save karo (cue ki awaaz sunne ke liye)</label>
-    <label class="opt"><input type="radio" name="clips" value="no" checked> Nahi, sirf text</label>
-  </fieldset>
-  <fieldset>
-    <legend>Mode</legend>
-    <label class="opt"><input type="radio" name="mode" value="live" disabled> Live mic</label>
-    <label class="opt"><input type="radio" name="mode" value="wav" disabled> Prerecorded audio replay</label>
-    <div id="wav-choice" hidden>
-      <label for="wav-file">Consented mono WAV · cook only, with pauses</label>
-      <input type="file" id="wav-file" accept=".wav,audio/wav">
+<p id="announce" class="sr" aria-live="polite"></p>
+<section id="screen-list" aria-labelledby="h-list">
+  <div class="hero">
+    <div>
+      <p class="kicker">From the family kitchen</p>
+      <h2 id="h-list">Gajar ka halwa</h2>
+      <p class="intro">Keep the little details, from the first spoonful of ghee to the moment the carrots are ready.</p>
+      <button id="record-recipe" class="primary">Record a recipe <span aria-hidden="true">→</span></button>
     </div>
-    <p class="muted" id="speech-help">Microphone and WAV replay need local speech recognition (MIRAAZ_ASR=1).</p>
-    <label class="opt"><input type="radio" name="mode" value="replay"> Sample text replay</label>
-    <label class="opt"><input type="radio" name="mode" value="typed" checked> Type lines</label>
-  </fieldset>
-  <p id="consent-error" class="err" role="alert" hidden></p>
-  <button type="button" id="btn-start" class="primary">Start / Shuru</button>
-</section>
-
-<section id="screen-record" aria-labelledby="h-rec" hidden>
-  <h2 id="h-rec">Recording</h2>
-  <p id="replay-label" class="badge" hidden>Sample lines replayed, processed by Miraaz now</p>
-  <p class="status"><strong id="listen-state" role="status" aria-live="polite">Not started</strong> <span id="elapsed">0:00</span></p>
-  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
-  <p id="mic-error" class="err" role="alert" hidden></p>
-  <div class="row">
-    <button type="button" id="btn-pause">Pause / Ruko</button>
-    <button type="button" id="btn-stop" class="danger">Stop / Khatam</button>
+    <img src="halwa.svg" alt="" width="360" height="260">
   </div>
-  <p id="caption" class="caption" aria-live="polite"></p>
-  <form id="typed-form" hidden>
-    <label for="typed-text">Ek line likhein / Type a line</label>
-    <div class="row">
-      <input id="typed-text" type="text" autocomplete="off" maxlength="1000">
-      <button type="submit">Bhejo / Send</button>
-    </div>
-  </form>
-  <div id="question" class="card q" hidden aria-live="polite">
-    <p id="question-text"></p>
-    <div class="row">
-      <button type="button" id="q-confirm" class="primary">Confirm / Haan</button>
-      <button type="button" id="q-skip">Skip / Chhodo</button>
-    </div>
-  </div>
-  <h3>Recipe</h3>
-  <div id="live-card" class="card"></div>
-  <details id="trace-box">
-    <summary>How Miraaz decided</summary>
-    <ol id="trace-list"></ol>
-  </details>
-</section>
-
-<section id="screen-list" aria-labelledby="h-list" hidden>
-  <h2 id="h-list">Recipes</h2>
+  <h3>Recent recipes</h3>
   <ul id="recipes" class="plain"></ul>
-  <p id="list-empty" hidden>Abhi koi recipe nahi. / No recipes yet.</p>
+  <p id="list-empty" class="empty" hidden>Your first recipe will appear here. You can try a sample without using the microphone.</p>
 </section>
-
+<section id="screen-consent" aria-labelledby="h-consent" hidden>
+  <p class="kicker">New recipe &nbsp; / &nbsp; Gajar ka halwa</p>
+  <h2 id="h-consent">How will you cook?</h2>
+  <p>Speak in Hindi or Hinglish. Aap bolein, Miraaz likhega.</p>
+  <fieldset id="modes">
+    <legend>Choose input</legend>
+    <label class="opt"><input type="radio" name="mode" value="live" disabled> Live microphone</label>
+    <label class="opt"><input type="radio" name="mode" value="wav" disabled> Prerecorded WAV</label>
+    <label class="opt"><input type="radio" name="mode" value="typed" checked> Type lines</label>
+    <label class="opt"><input type="radio" name="mode" value="replay"> Sample text replay</label>
+    <div id="wav-choice" hidden><label for="wav-file">Choose a consented mono WAV with the cook’s voice only</label>
+      <input type="file" id="wav-file" accept=".wav,audio/wav"></div>
+    <p class="muted" id="speech-help">Live mic and WAV need local Whisper. Start the server with MIRAAZ_ASR=1 after installing the weights.</p>
+  </fieldset>
+  <fieldset id="clip-choice" hidden>
+    <legend>Keep voice clips?</legend>
+    <p>Audio is processed on this computer. Choose whether to keep the cook’s original words as playable clips.</p>
+    <label class="opt"><input type="radio" name="clips" value="no" checked> Text only · discard audio after processing</label>
+    <label class="opt"><input type="radio" name="clips" value="yes"> Save voice clips with this recipe</label>
+  </fieldset>
+  <p class="muted">Starting keeps the recipe, transcript, decision history and any selected clips locally until you delete them. Storage is unencrypted. Only record with permission.</p>
+  <p id="consent-error" class="err" role="alert" hidden></p>
+  <div class="row"><button id="btn-start" class="primary">Start / Shuru</button><button id="cancel">Cancel</button></div>
+</section>
+<section id="screen-record" aria-labelledby="h-rec" hidden>
+  <div class="status"><strong id="listen-state" role="status">Connecting…</strong><span id="elapsed">0:00</span></div>
+  <p id="backlog" role="status" hidden></p>
+  <h2 id="h-rec">Recording</h2>
+  <p id="replay-label" class="badge" hidden></p>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <p id="mic-error" class="err" role="alert" hidden></p>
+  <div id="question" class="card" hidden aria-live="polite">
+    <span class="kicker">Miraaz asks</span>
+    <p id="question-text" lang="hi-Latn"></p>
+    <p id="question-hint"></p>
+    <div id="choices" class="row"></div>
+  </div>
+  <p id="caption" class="caption"></p>
+  <form id="typed-form" hidden>
+    <label for="typed-text">Type a line / Ek line likhein</label>
+    <div class="row"><input id="typed-text" type="text" autocomplete="off" maxlength="1000" required><button type="submit" class="primary">Send</button></div>
+  </form>
+  <div id="live-card" class="card"></div>
+  <details id="trace-box"><summary>How Miraaz decided</summary><ol id="trace-list"></ol></details>
+  <div class="row controls"><button id="btn-pause">Pause / Ruko</button><button id="btn-stop" class="danger">Finish &amp; review</button></div>
+</section>
 <section id="screen-view" aria-labelledby="h-view" hidden>
-  <h2 id="h-view">Recipe</h2>
+  <p id="view-mode" class="kicker"></p>
+  <h2 id="h-view">Review your recipe</h2>
   <p id="view-error" class="err" role="alert" hidden></p>
   <div id="view-card" class="card"></div>
-  <button type="button" id="view-back">Wapas / Back</button>
+  <details id="saved-trace"><summary>How Miraaz decided</summary><ol id="saved-attempts"></ol></details>
+  <div class="row controls"><button id="save" class="primary">Save recipe</button><button id="view-back">Recipes</button><button id="delete" class="danger">Delete</button></div>
 </section>
-
+<footer><span id="runtime">Checking local services…</span><span>Local storage · This device</span></footer>
 </main>
+<dialog id="confirm-delete" aria-labelledby="delete-title">
+  <h3 id="delete-title">Delete this recipe?</h3>
+  <p id="delete-name"></p>
+  <p>Its transcript, voice clips and full history will be removed from this device. This cannot be undone.</p>
+  <form method="dialog" class="row"><button value="cancel" autofocus>Cancel</button><button id="delete-yes" value="delete" class="danger">Delete recipe</button></form>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

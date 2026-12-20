@@ -12,14 +12,16 @@ import uuid
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from server.asr import LiveSpeech, SpeechEngine
-from server.contracts import AudioSink, Delta, Pipeline, SessionSummary, Utterance
+from server.contracts import AudioSink, Delta, Pipeline, Utterance
+from server.local import LocalAccess
 from server.pipeline import RealPipeline
+from server.recordings import locate, reconcile
 
 log = logging.getLogger("miraaz.app")
 
@@ -31,8 +33,10 @@ _SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 
 class StartMsg(BaseModel):
     type: Literal["start"]
-    clips_allowed: bool = False
+    clips_allowed: bool = Field(False, strict=True)
     mode: Literal["live", "replay", "typed", "wav"] = "live"
+    consent: bool = Field(False, strict=True)
+    dish: Literal["gajar ka halwa"] | None = None
     fixture: str = Field(default="halwa", pattern=r"^[A-Za-z0-9_-]{1,40}$")
     speed: float = Field(default=1.0, gt=0, le=10000)
 
@@ -54,6 +58,27 @@ class StopMsg(BaseModel):
     type: Literal["stop"]
 
 
+class PaintMsg(BaseModel):
+    utterance_id: str = Field(max_length=80)
+    ms: int = Field(ge=0, le=3600000)
+
+
+class SaveMsg(BaseModel):
+    revision: int = Field(ge=0)
+    incomplete: bool = False
+
+
+class LostMsg(BaseModel):
+    type: Literal["device_lost", "buffer_full"]
+
+
+class ChoiceMsg(BaseModel):
+    type: Literal["choose"]
+    question_id: str = Field(pattern=r"^q[0-9]{1,8}$")
+    choice: str = Field(min_length=1, max_length=40)
+    revision: int = Field(ge=0)
+
+
 class ConfirmMsg(BaseModel):
     type: Literal["confirm"]
     question_id: str = Field(min_length=1, max_length=40)
@@ -61,7 +86,7 @@ class ConfirmMsg(BaseModel):
 
 
 ClientMsg = Annotated[
-    StartMsg | TextMsg | PauseMsg | ResumeMsg | StopMsg | ConfirmMsg,
+    StartMsg | TextMsg | PauseMsg | ResumeMsg | StopMsg | ConfirmMsg | ChoiceMsg | LostMsg,
     Field(discriminator="type"),
 ]
 _CLIENT_MSG: TypeAdapter[ClientMsg] = TypeAdapter(ClientMsg)
@@ -75,6 +100,7 @@ class _Session:
         self.id = ""
         self.mode: Literal["live", "replay", "typed", "wav"] = "typed"
         self.paused = False
+        self.paused_at = 0.0
         self.stopped = False
         self.t0 = time.monotonic()
         self.seq = 0
@@ -115,50 +141,129 @@ def create_app(
     fixtures_dir: Path = Path("fixtures"),
     clips_dir: Path = Path("data/clips/cues"),
     speech: SpeechEngine | None = None,
+    protected: bool = False,
 ) -> FastAPI:
     app = FastAPI(title="Miraaz")
+
+    app.add_middleware(LocalAccess, protected=protected)
+    active: dict[str, _Session] = {}
+    real = pipeline if isinstance(pipeline, RealPipeline) else None
+    if real:
+        real.store.recover()
+        reconcile(real.store, clips_dir)
 
     @app.get("/api/capabilities")
     async def capabilities() -> dict[str, bool]:
         return {"speech": speech is not None}
 
+    @app.get("/api/health")
+    async def health() -> dict[str, object]:
+        check = getattr(real.agent, "ready", None) if real else None
+        return {
+            "agent_ready": await check() if check else None,
+            "speech": speech.label if speech else None,
+            "backend": "Mock" if not real else "Strands · local" if real.agent else "Rules",
+            "active": bool(active),
+            "last_frame": next((s.frame_seq for s in active.values()), None),
+            "backlog": sum(s.live.backlog for s in active.values() if s.live),
+            "buffered_frames": sum(s.live.frames.qsize() for s in active.values() if s.live),
+        }
+
     @app.get("/api/sessions")
-    async def list_sessions() -> list[SessionSummary]:
-        return pipeline.list_sessions()
+    def list_sessions() -> list[dict[str, object]]:
+        return [{**row.model_dump(), **(real.store.details(row.session_id) if real else {})}
+                for row in pipeline.list_sessions()]
 
     @app.get("/api/sessions/{session_id}")
-    async def get_session(session_id: str) -> dict[str, object]:
+    def get_session(session_id: str) -> dict[str, object]:
         try:
             state, history = pipeline.load(session_id)
+            info = real.store.details(session_id) if real else {}
+            utterances = real.store.evidence(session_id) if real else []
         except KeyError:
             raise HTTPException(status_code=404, detail="session not found") from None
-        origin = None
-        if isinstance(pipeline, RealPipeline) and history:
-            first = pipeline.store.get_utterance(history[0].utterance_id)
-            if first:
-                origin = first.origin
+        evidence = []
+        for u in utterances:
+            clip = state.clips_allowed and locate(clips_dir, u.id, u.clip_path) is not None
+            evidence.append({**u.model_dump(exclude={"clip_path"}), "clip": clip})
         return {
-            "origin": origin,
+            **info, "origin": utterances[0].origin if utterances else None,
+            "evidence": evidence, "attempts": real.store.attempts(session_id) if real else [],
             "state": state.model_dump(mode="json"),
             "history": [r.model_dump(mode="json") for r in history],
         }
 
+    @app.post("/api/sessions/{session_id}/paint", status_code=204)
+    def paint(session_id: str, event: PaintMsg) -> Response:
+        if not real or not real.store.paint(session_id, event.utterance_id, event.ms):
+            raise HTTPException(409, "Missing or duplicate measurement")
+        return Response(status_code=204)
+
+    @app.post("/api/sessions/{session_id}/resolve")
+    async def resolve(session_id: str, command: ChoiceMsg) -> dict[str, object]:
+        if not real:
+            raise HTTPException(409, "Mock session")
+        try:
+            result = await real.choose(session_id, command.question_id, command.choice,
+                                       command.revision, review=True)
+        except KeyError:
+            raise HTTPException(404, "Unknown recipe") from None
+        if result[0].type == "rejected":
+            raise HTTPException(409, result[0].reason)
+        return {"revision": result[0].state.revision if result[0].state else command.revision}
+
+    @app.post("/api/sessions/{session_id}/save")
+    async def save(session_id: str, command: SaveMsg) -> dict[str, object]:
+        if not real:
+            raise HTTPException(409, "Mock session")
+        try:
+            return real.store.save_recipe(session_id, command.revision, command.incomplete)
+        except KeyError:
+            raise HTTPException(404, "Unknown recipe") from None
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+
+    @app.delete("/api/sessions/{session_id}", status_code=204)
+    async def delete(session_id: str, confirmed: Literal["true"]) -> Response:
+        if not real:
+            raise HTTPException(404, "Unknown recipe")
+        if session_id in active:
+            raise HTTPException(409, "Finish recording first.")
+        try:
+            real.store.details(session_id)
+        except KeyError:
+            raise HTTPException(404, "Unknown recipe") from None
+        for u in real.store.evidence(session_id):
+            path = locate(clips_dir, u.id, u.clip_path)
+            if path:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    raise HTTPException(409, "Stop playback and retry deletion.") from None
+        real.store.purge(session_id)
+        real.forget(session_id)
+        return Response(status_code=204)
+
+    @app.get("/api/sessions/{session_id}/clips/{utterance_id}")
+    def scoped_clip(session_id: str, utterance_id: str) -> FileResponse:
+        if not real or not (u := real.store.get_utterance(utterance_id)) or (
+            u.session_id != session_id
+        ):
+            raise HTTPException(404, "Clip not found")
+        return get_clip(utterance_id)
+
     @app.api_route("/api/clips/{utterance_id}", methods=["GET", "HEAD"])
-    async def get_clip(utterance_id: str) -> FileResponse:
-        if not _SAFE_NAME.match(utterance_id):
-            raise HTTPException(status_code=404, detail="clip not found")
-        path = clips_dir / f"{utterance_id}.wav"
-        if isinstance(pipeline, RealPipeline):
-            utt = pipeline.store.get_utterance(utterance_id)
-            if not utt:
-                raise HTTPException(status_code=404, detail="clip not found")
-            state = pipeline.store.load_state(utt.session_id)
-            if not state.clips_allowed or not any(
-                step.cue_utterance_id == utterance_id for step in state.steps
-            ):
-                raise HTTPException(status_code=404, detail="clip not found")
-        if path.is_symlink() or not path.is_file():
-            raise HTTPException(status_code=404, detail="clip not found")
+    def get_clip(utterance_id: str) -> FileResponse:
+        if not _SAFE_NAME.fullmatch(utterance_id):
+            raise HTTPException(404, "Clip not found")
+        path: Path | None = clips_dir / f"{utterance_id}.wav"
+        if real:
+            utt = real.store.get_utterance(utterance_id)
+            if not utt or not real.store.load_state(utt.session_id).clips_allowed:
+                raise HTTPException(404, "Clip not found")
+            path = locate(clips_dir, utterance_id, utt.clip_path)
+        if path is None or path.is_symlink() or not path.is_file():
+            raise HTTPException(404, "Clip not found")
         return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     async def ticker(s: _Session) -> None:
@@ -233,13 +338,24 @@ def create_app(
             if started:
                 await s.error("already_started")
                 return True
-            if msg.mode == "wav" and not speech:
+            if protected and not msg.consent:
+                await s.error("consent_required")
+                return False
+            if active and real:
+                await s.error("recording_in_progress")
+                return False
+            if (msg.mode == "wav" or (msg.mode == "live" and real and not audio)) and not speech:
                 await s.error("speech_unavailable")
                 return False
-            s.id = uuid.uuid4().hex[:12]
+            s.id = uuid.uuid4().hex
+            active[s.id] = s
             s.mode = msg.mode
             s.t0 = time.monotonic()
             state = await pipeline.start(s.id, msg.clips_allowed)
+            if real:
+                real.store.begin_capture(s.id, msg.mode)
+                if msg.dish:
+                    state = real.title(s.id, msg.dish)
             await s.send([Delta(type="state", session_id=s.id, state=state)])
             if msg.mode in ("live", "wav") and speech:
                 s.live = LiveSpeech(speech, s.id, pipeline, s.send,
@@ -254,7 +370,7 @@ def create_app(
             return False
         if s.stopped:
             await s.error("session_stopped")
-        elif s.paused and isinstance(msg, (TextMsg, ConfirmMsg)):
+        elif s.paused and isinstance(msg, (TextMsg, ConfirmMsg, ChoiceMsg)):
             await s.error("session_paused")
         elif isinstance(msg, TextMsg):
             if s.mode != "typed":
@@ -267,17 +383,29 @@ def create_app(
             if s.live and not s.paused:
                 s.live.feed(b"")
                 s.frame_seq = None
+            if not s.paused:
+                s.paused_at = time.monotonic()
             s.paused = True
             s.resume_event.clear()
         elif isinstance(msg, ResumeMsg):
+            if s.paused:
+                s.t0 += time.monotonic() - s.paused_at
             s.paused = False
             s.last_speech_end_ms = s.now_ms()
             s.resume_event.set()
+        elif isinstance(msg, LostMsg) and real:
+            real.store.incident(s.id, msg.type)
+        elif isinstance(msg, ChoiceMsg) and real:
+            await s.send(await real.choose(s.id, msg.question_id, msg.choice, msg.revision))
         elif isinstance(msg, ConfirmMsg):
-            await s.send(await pipeline.confirm(s.id, msg.question_id, msg.accept))
+            if protected:
+                await s.error("revision_required")
+            else:
+                await s.send(await pipeline.confirm(s.id, msg.question_id, msg.accept))
         elif isinstance(msg, StopMsg):
             await finish(s, drain=True)
             state = await pipeline.stop(s.id)
+            active.pop(s.id, None)
             await s.send([Delta(type="state", session_id=s.id, state=state)])
         return True
 
@@ -302,6 +430,9 @@ def create_app(
                             if seq == s.frame_seq:
                                 continue
                             if seq != (s.frame_seq + 1) % (2**32):
+                                if real:
+                                    real.store.incident(s.id, "missing_audio",
+                                                        (s.frame_seq + 1) * 512, seq * 512)
                                 await s.error("audio_gap_restart_session")
                                 break
                         s.frame_seq = seq
@@ -324,6 +455,8 @@ def create_app(
                     continue
                 started = await handle(s, msg, started)
         except asyncio.QueueFull:
+            if real:
+                real.store.incident(s.id, "buffer_full", (s.frame_seq or 0) * 512)
             await s.error("audio_overload_restart_session")
         except WebSocketDisconnect:
             pass
@@ -331,8 +464,11 @@ def create_app(
             was_stopped = s.stopped
             await finish(s)
             if started and not was_stopped:
+                if real:
+                    real.store.incident(s.id, "connection_lost")
                 with contextlib.suppress(Exception):
                     await pipeline.stop(s.id)
+            active.pop(s.id, None)
             with contextlib.suppress(RuntimeError, WebSocketDisconnect):
                 await ws.close()
 
@@ -371,7 +507,8 @@ def main() -> None:
             print("Local warm-up (ms)", warmup(speech, agent), flush=True)
         pipeline = RealPipeline(Store(data / "miraaz.db"), agent)
     port = int(os.environ.get("MIRAAZ_PORT", "8000"))
-    uvicorn.run(create_app(pipeline, speech=speech), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(pipeline, speech=speech, protected=True),
+                host="127.0.0.1", port=port, access_log=False)
 
 
 if __name__ == "__main__":
