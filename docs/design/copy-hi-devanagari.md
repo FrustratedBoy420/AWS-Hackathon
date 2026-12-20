@@ -135,7 +135,7 @@ These show in **English even in हिंदी mode**. Each needs a Hinglish li
 | `nav.skip` | Skip to main content | मुख्य भाग पर जाएँ | Skip link | |
 | `nav.saved` / `home.recent_heading` | Saved recipes | सहेजी गई रेसिपियाँ | Sidebar, Home heading | Hinglish is also English today |
 | `nav.recipe` | Recipe | रेसिपी | Sidebar | |
-| `settings.heading` | Settings | सेटिंग्स | Sidebar | |
+| `settings.heading` | Settings | सेटिंग्स | Sidebar | Dropped in v5 (§ 11) |
 | `mode.mock_banner` | Design mock · sample data, not a live result | डिज़ाइन मॉक · नमूना डेटा, असली नतीजा नहीं | Top bar, voice panel | Honest-mode label (copy rule 5) |
 | `home.status_saved` | Saved · {date} | सहेजी गई · {date} | Home row | Date as "20 दिसंबर 2026" |
 | `home.sample` (new) | Sample | नमूना | Home row, recipe tag | |
@@ -156,7 +156,7 @@ These show in **English even in हिंदी mode**. Each needs a Hinglish li
 | `nav.collapse` / `nav.expand` | Collapse sidebar / Expand sidebar | साइडबार छोटा करें / साइडबार बड़ा करें | Accessible names | |
 | `nav.open_menu` / `nav.close_menu` | Open menu / Close menu | मेन्यू खोलें / मेन्यू बंद करें | Accessible names | |
 | `nav.main_label` (new) | Main | मुख्य | Navigation landmark name | |
-| `mock.testing_label` | Testing controls (design mock only) | — | Testing landmark | Testing tool: stays English |
+| `mock.testing_label` | Testing controls (design mock only) | जाँच के बटन (सिर्फ़ डिज़ाइन नमूना) | Testing landmark | v5: translated (§ 12) |
 
 ## 5. Group C: screen-reader announcements (all English today, set in `mock.js`)
 
@@ -188,6 +188,8 @@ These show in **English even in हिंदी mode**. Each needs a Hinglish li
 Screen readers need a Hindi voice to read these well (NVDA and Narrator use the system's Hindi voice; it must be installed). Set `lang="hi"` on the live regions when they carry Devanagari.
 
 ## 6. Group D: the cook's own words (policy decision, not a translation)
+
+*Superseded in the mock by § 12 (Sachi's decision, 20 Dec 2026).*
 
 Copy rules 3 and 7 say the cook's words are kept as spoken, and quotes are shown verbatim in the script speech recognition produced. So Devanagari here is **transliteration of the same words, not translation**. It should be shown only if (a) speech recognition outputs Devanagari, or (b) Mridul approves transliterating for display. The Devanagari below is for reference only.
 
@@ -239,7 +241,7 @@ Two languages, not three: `data-ui-lang` stays `hi` | `en`, so saved choices kee
 | Accessible names (new) | साइडबार छोटा करें / साइडबार बड़ा करें · मेन्यू खोलें / मेन्यू बंद करें · “Gajar ka halwa” मिटाएँ · मुख्य | Set by `ui.js` in the chosen language |
 | Ingredient gloss | English "(carrots)", "(milk)" hidden in हिंदी mode | § 4 note; the cook's word stays, no Hindi gloss added |
 
-**Kept as spoken (D3):** dish name, ingredient words, the 7 spoken lines, the quotes. They keep `lang="hi-Latn"`. Interface sentences that mention ingredients (announcements, "How this was decided") use Hindi words (घी, गाजर, दूध, चम्मच), as the English sentences use "milk" and "carrots".
+**Kept as spoken (D3; superseded by § 12):** dish name, ingredient words, the 7 spoken lines, the quotes. They keep `lang="hi-Latn"`. Interface sentences that mention ingredients (announcements, "How this was decided") use Hindi words (घी, गाजर, दूध, चम्मच), as the English sentences use "milk" and "carrots".
 
 **Still English, by design:** the testing card ("Testing only"); brand names Miraaz and Strands (`lang="en"`); the language name "English".
 
@@ -272,3 +274,54 @@ Mridul approved D3: the mock uses the real app's Hindi words (`web/locale.js`, `
 
 **Checks after the change:** language test 9 / 9; behaviour 26 / 26; UI 41 / 41; contrast and target audit clean in 8 of 8 runs (reduced motion; lowest contrast 5.27 light, 6.95 dark; no targets under 44 px; no overflow); `html-validate` and `node --check` OK; no Devanagari spelling variants.
 
+## 11. v5 top bar (20 Dec 2026)
+
+The language switch moved from the sidebar's Settings card to the top bar, next to a new light/dark theme toggle.
+
+| Key | English | Devanagari | Where | Note |
+|---|---|---|---|---|
+| `settings.language` | Language | भाषा | Top-bar switch, accessible group name | Unchanged text, new place |
+| `theme.dark` (new) | Dark theme | गहरी थीम | Theme toggle, accessible name and tooltip | **Proposed; for the native reader.** Alternative: डार्क थीम (the loanword many phones use) |
+| `settings.heading` | Settings | — | — | No longer shown |
+
+**Checks after the change:** behaviour 26 / 26; UI 41 / 41; contrast and target audit clean in 8 of 8 runs (lowest contrast 5.35 light, 7.13 dark; no targets under 44 px; no overflow at 360 px); keyboard walk 81 / 81 with 0 problems; Hindi-mode language checks pass. The English-mode comparison with the committed mock differs only where intended (no "Settings" text; two new accessible names).
+
+## 12. v5 strict language: no Hinglish in either mode (Sachi's decision, 20 Dec 2026)
+
+Sachi asked that every section be fully English in English mode and fully Devanagari Hindi in हिंदी mode, with no Hinglish. This replaces copy rules 3 and 7 and § 6 **in the mock only**; the real app (`web/`) still keeps "Gajar ka halwa" and "chamach" in English mode. Hindi dish and ingredient words follow the app's `web/recipe-terms.json`.
+
+| Was (both modes) | हिंदी | English |
+|---|---|---|
+| Miraaz (brand) | मिराज़ (as `web/locale.js`) | Miraaz |
+| Gajar ka halwa | गाजर का हलवा | Carrot halwa |
+| ghee · 2 chamach | घी · 2 चम्मच | Ghee · 2 spoons |
+| gajar (carrots) · bhuno | गाजर · भूनें | Carrots · roast |
+| doodh (milk) | दूध | Milk |
+| Aaj gajar ka halwa bana rahe hain. | आज गाजर का हलवा बना रहे हैं। | Today we’re making carrot halwa. |
+| Do chamach ghee daala. | दो चम्मच घी डाला। | I added two spoons of ghee. |
+| Ab gajar daal ke bhuno. | अब गाजर डाल के भूनो। | Now add the carrots and roast them. |
+| Jo ghee pehle daala tha, woh do nahi, dhai chamach tha. | जो घी पहले डाला था, वो दो नहीं, ढाई चम्मच था। | The ghee I added earlier wasn’t two spoons, it was two and a half. |
+| Ab doodh daalo. | अब दूध डालो। | Now add the milk. |
+| Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo. | चम्मच से बीच में रास्ता बनाओ, अगर पानी वापस न आए, तब दूध डालो। | Draw a line through the middle with a spoon. If the liquid doesn’t flow back, add the milk. |
+| 2½ chamach ghee / Dahi (yogurt) | ढाई चम्मच घी / दही | 2½ spoons of ghee / Yogurt |
+| Original words: | मूल शब्द: | What the cook said (translated): |
+| Strands agent | स्ट्रैंड्स एजेंट | Strands agent |
+| Testing card (all labels, 27 state names, "Testing only" chip, "Current:") | Hindi, e.g. पिछली स्थिति, अगली स्थिति, अभी:, सिर्फ़ जाँच के लिए | unchanged |
+
+**Plainer Hindi** instead of English words in Devanagari:
+
+| Was | Now |
+|---|---|
+| डिज़ाइन मॉक · नमूना डेटा, असली नतीजा नहीं | डिज़ाइन का नमूना · उदाहरण की जानकारी, असली नतीजा नहीं |
+| 2 बातें प्रोसेस नहीं हो पाईं / नहीं हुईं | 2 बातें समझी नहीं जा सकीं |
+| मॉक: इस डिज़ाइन मॉक में कोई ऑडियो नहीं | नमूना: इस डिज़ाइन नमूने में आवाज़ नहीं चलती |
+| चल रहा है (मॉक) | चल रहा है (नमूना) |
+| जवाब नोट किया गया (मॉक: …) | जवाब दर्ज किया गया (नमूना: …) |
+| मॉक में नमूना मान हैं; असली बिल्ड में … | इस नमूने में उदाहरण के मान हैं; असली ऐप में … |
+| (लोकल मॉडल) | (इसी लैपटॉप पर चलने वाले मॉडल) |
+| साइडबार छोटा करें / बड़ा करें | किनारे का मेन्यू छोटा करें / बड़ा करें |
+| Page title: Miraaz design mock | मिराज़ · डिज़ाइन का नमूना |
+
+**Kept on purpose:** common loanwords that everyday Hindi and the app already use (रेसिपी, रिकॉर्ड, माइक, लैपटॉप, ब्राउज़र, मेन्यू, ऐप, थीम, एजेंट, मॉडल, एन्क्रिप्ट); the language names "English" and "हिंदी" on the switch and cards, so a person in the wrong mode can still find their language; state codes S0–S9 and numbers.
+
+**Checks:** strict per-language test (all 27 states and 10 interactions, both modes): 0 strings in the wrong script or `lang` across 5,946 text nodes and 814 accessible names, tooltips, page title and announcements. Behaviour 26 / 26; UI 41 / 41; contrast and target audit 8 / 8 clean; keyboard walk passes; `html-validate` OK. **For the native reader:** § 12 strings, especially the spoken lines and the testing-card labels.

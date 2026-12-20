@@ -15,7 +15,7 @@ A message Sachi can copy (English or Hindi):
 | Part | File | Lines | Priority |
 |---|---|---|---|
 | A. T15 usability script: intro, tasks, prompts, questions, script card | `docs/qa/hindi-review-sheet.md` | 33 | **First**: needed before a session in Hindi |
-| B. Mock interface copy (Phase 1, updated for D3) | `docs/design/copy-hi-devanagari.md` §§ 3–5 and § 10 | about 115 | Second: needed to finish T11 |
+| B. Mock interface copy (Phase 1, updated for D3 and v5) | `docs/design/copy-hi-devanagari.md` §§ 3–5, § 10, § 11 and § 12 | about 160 | Second: needed to finish T11 |
 
 **For part B, ask the reviewer to look closely at:**
 - the D3 words, taken from the real app: सहेजें, मिटाएँ, आवाज़, लिखे शब्द, नहीं बताया, संकेत, पुष्टि करें;

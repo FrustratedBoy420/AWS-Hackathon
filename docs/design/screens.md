@@ -160,7 +160,7 @@ Regions, top to bottom: header and Back; `<h1>` dish (`recipe.heading`); mode ba
 |---|---|---|---|
 | `recipe-back` | Button | `nav.back` | Design default D-S4. |
 | `cue-play` | Button | `recipe.play_cue` | 44 px. Toggles to stop while playing; name stays. |
-| `cue-text` | Text, `lang="hi-Latn"` | `recipe.cue_label` | |
+| `cue-text` | Text; mock v5: a `.hi` (Devanagari) and `.en` (translation) pair | `recipe.cue_label` | |
 | `history-list` | `<ol>` | `recipe.history_heading` | |
 | `history-row-<revision_id>` | `<li>` | `recipe.history_row` | Order, oldest first. |
 | `recipe-details` | `<details>` | `recipe.details_toggle` | Closed on load. |
@@ -217,7 +217,7 @@ Notes on the table: in S6 the "decided by" value (agent or rules) lives inside t
 | Text, not colour alone | `rec.listening` / `rec.paused`, status words on H, "corrected" and "unchanged" labels, pending and gap markers are all words. Icons only add. | Greyscale screenshot. |
 | Labels on all controls | Every control above has a key as its accessible name. Icon-only buttons are not used. Radios sit in a labelled fieldset. | Screen reader or accessibility tree. |
 | aria-live only for committed changes | Two regions: `#live-region` (`aria-live="polite"`) and `#live-alert` (`role="alert"`, used only for `rec.mic_lost`). No other element is a live region, so `#rec-status` has no `role="status"`. It receives only `live.*` and the state keys listed above. Partial text, the elapsed timer and N in "catching up" never go there. | Watch the region while a partial appears. |
-| Hindi, English and the cook's words | Hindi interface text is Devanagari with `lang="hi"`. English has `lang="en"`. The cook's words keep the script ASR produced; Latin-script ones have `lang="hi-Latn"`. `<html lang>` follows the chosen language, and each element is still marked. Font must render Devanagari. | Check Devanagari renders in both themes at 360 px. |
+| Hindi, English and the cook's words | Hindi interface text is Devanagari with `lang="hi"`. English has `lang="en"`. The cook's words keep the script ASR produced; Latin-script ones have `lang="hi-Latn"`. (Mock v5, Sachi's decision of 20 Dec 2026: the mock shows them in Devanagari in हिंदी and translated in English; see `copy-hi-devanagari.md` § 12.) `<html lang>` follows the chosen language, and each element is still marked. Font must render Devanagari. | Check Devanagari renders in both themes at 360 px. |
 | 360 px minimum | Single column. No horizontal scroll at 360 px wide. Controls wrap. | Resize to 360. |
 | Reduced motion | No auto-motion required. Any pulse or slide is off under `prefers-reduced-motion`. | Toggle the OS setting. |
 | Contrast | WCAG AA: 4.5:1 for text, 3:1 for large text and control borders. | Contrast checker on the tokens. |
@@ -289,9 +289,9 @@ Still open for Mridul or the team: Q1, Q2, Q3, Q4, Q5, Q7, Q11, Q12.
 
 These exist only in the mock (`web/mock/ui.js`). T04 may adopt, rename or drop them; the real UI's IDs differ (report flag F23).
 
-- **One language at a time.** `<html data-ui-lang="hi|en">`, default `hi` (D-S7). Chosen on the Home cards (`.lang-card[data-lang]`) or the sidebar switch (`.seg-btn[data-lang]`), all four kept in sync with `aria-pressed`, and remembered in `localStorage` key `miraaz-mock-lang`. CSS hides only *paired* text: a `.hi` with a following `.en` sibling; `.en-only` glosses are hidden in हिंदी mode. `mock.js` fills both spans (`[Hindi, English]`) and announces in the chosen language.
-- **"हिंदी" means Hindi in Devanagari** (Sachi's decision, 20 Dec 2026; copy in `copy-hi-devanagari.md`). The card says "देवनागरी में" / "In Devanagari script". The cook's words stay as spoken; the testing card stays English.
-- **Sidebar** (`aside#sidebar`): brand, then Home (`data-go="S0"`), Record a recipe (`data-go="S1"`), Saved recipes (`data-go="S0"`, then scrolls to the saved list), Recipe (`data-go="S9"`), and Settings with the language switch only. `aria-current="page"` follows the visible screen: Home → Home, Consent/Recording → Record, Recipe → Recipe. Collapsible to an icon rail at 900 px and wider (`#sb-collapse`, remembered as `miraaz-mock-sidebar-collapsed`). Below 900 px it is a drawer (`#sb-open`/`#sb-close`, Escape, backdrop); the page behind is `inert` while it is open and focus returns to the menu button.
+- **One language at a time.** `<html data-ui-lang="hi|en">`, default `hi` (D-S7). Chosen on the Home cards (`.lang-card[data-lang]`) or the top-bar switch (`#lang-switch .seg-btn[data-lang]`, v5), all four kept in sync with `aria-pressed`, and remembered in `localStorage` key `miraaz-mock-lang`. CSS hides only *paired* text: a `.hi` with a following `.en` sibling; `.en-only` glosses are hidden in हिंदी mode. `mock.js` fills both spans (`[Hindi, English]`) and announces in the chosen language.
+- **"हिंदी" means Hindi in Devanagari** (Sachi's decision, 20 Dec 2026; copy in `copy-hi-devanagari.md`). The card says "देवनागरी में" / "In Devanagari script". Mock v5 (§ 8c, `copy-hi-devanagari.md` § 12): every section follows the language, including the cook's words and the testing card.
+- **Sidebar** (`aside#sidebar`): brand, then Home (`data-go="S0"`), Record a recipe (`data-go="S1"`), Saved recipes (`data-go="S0"`, then scrolls to the saved list), Recipe (`data-go="S9"`). (v5: the Settings card with the language switch moved to the top bar.) `aria-current="page"` follows the visible screen: Home → Home, Consent/Recording → Record, Recipe → Recipe. Collapsible to an icon rail at 900 px and wider (`#sb-collapse`, remembered as `miraaz-mock-sidebar-collapsed`). Below 900 px it is a drawer (`#sb-open`/`#sb-close`, Escape, backdrop); the page behind is `inert` while it is open and focus returns to the menu button.
 - **Product guard needed:** in the mock, the sidebar can leave a recording mid-way. A real build must confirm or block that.
 - **Testing controls** are a grey, off-brand card docked at the bottom of the sidebar, labelled "Testing only", with their own landmark "Testing controls (design mock only)". Current state and Previous/Next stay pinned while the list scrolls. Collapsed sidebar: one icon that expands it. Phones: inside the menu drawer; a state jump closes the drawer and focus never stays in the hidden drawer.
 
@@ -306,3 +306,15 @@ These were added to `docs/design/copy.md` during review and are now used above:
 | `consent.mic_denied_retry` | C `denied` | Help to press Start again after allowing the mic. `rec.mic_denied` is reused until then. |
 | `rec.empty_stop` | Rec | Message when Stop is pressed with nothing captured (Q6). |
 | `rec.title_set` | Rec S3 | Optional announcement for the dish title (Q8). |
+
+## 8c. v5 visual update: top bar, theme, photographs (design proposal, 20 Dec 2026)
+
+Mock only, like § 8b. Nothing in `web/` outside `web/mock/` changed; the mock reads the app's fonts and kitchen photographs from `../fonts` and `../kitchen`.
+
+- **Top bar, right:** the language switch (`#lang-switch`, a group named "भाषा" / "Language", two `.seg-btn[data-lang]` buttons) and the theme toggle (`#theme-toggle`, `aria-pressed`, named "गहरी थीम" / "Dark theme", sun or moon icon). The mock banner stays on the left; on phones it wraps to its own row.
+- **Theme:** `<html data-theme="light|dark">`. An inline script in `<head>` sets it before first paint from `localStorage` key `miraaz-mock-theme`, else from the system setting; until the person chooses, it follows system changes. Light and dark are two designed palettes (tokens at the top of `mock.css`), not an inversion; both meet WCAG 2.2 AA.
+- **Colours (Sachi, 20 Dec 2026):** the sidebar is deep kokum in both themes, as in v4, with the gold Record button in light mode. Dark mode uses plum (`#A24E9A`, white text 5.13:1) for buttons and selection, lavender (`#D9A6F2`) for accents, the live dot and the waveform, an aubergine sidebar and voice panel, and neutrals with a faint plum cast. Orange stays only in light mode.
+- **Photographs:** the Home hero shows three of the owner-approved kitchen photographs (`web/kitchen/thali.webp`, `kadhai.webp`, `palak.webp`), decorative (`alt=""`, `aria-hidden`). The sample dish (Gajar ka halwa) has no photograph, so its row and recipe header use no food picture, as the app does for dishes without a cover.
+- **Removed:** floating cartoon ingredients, background blobs, the cartoon bowl, 3D card tilt, button shine, blur behind bars and docks.
+- **Motion** (only without reduced motion): screens rise in; photographs settle in one after another; theme and language changes cross-fade; the listening dot and waveform keep moving; new recipe steps pop in.
+- **Strict language (v5, Sachi's decision):** in हिंदी every visible string, accessible name, announcement and the page title is Devanagari with `lang="hi"`; in English all are English. Exceptions: the language names on the switch and cards (English, हिंदी), their decorative glyphs (Aa, अ), state codes S0–S9 and numbers.
