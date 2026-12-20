@@ -2,7 +2,7 @@
 
 **Ready for local text and simulated audio review. Live acceptance remains open.**
 
-Tested implementation `0db15f994d4440c665d6ddddb5b9e3089458a828` on top of main `6fa30c9`. Run `git rev-parse HEAD` for the checkout including documentation. The release check used Linux x86_64, AMD EPYC 9V74, four CPUs of quota, 32 GiB memory limit, Python 3.13.5 and headless Chromium 156.0.8078.79. The intended demo laptop, real microphone and screen recorder were unavailable.
+Tested implementation `a09e213ec8500f7e45e2a2ef7ed891c3fdda806f` on top of main `6fa30c9`. Run `git rev-parse HEAD` for the checkout including documentation. The release check used Linux x86_64, AMD EPYC 9V74, four CPUs of quota, 32 GiB memory limit, Python 3.13.5 and headless Chromium 156.0.8078.79. The intended demo laptop, real microphone and screen recorder were unavailable.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ python -m pip install -r requirements-dev.txt
 MIRAAZ_PORT=8765 python -m server.app
 ```
 
-Choose **Record a recipe → Sample text replay → Start**. After the answer, choose **Finish & review → Save recipe**. Restart, reload the home page to refresh local access, then open **Recipes**. Use **Correction history & sources** to compare the quotes. Deletion requires confirmation.
+Choose **Record a recipe → Sample text replay → Start**. After the answer, choose **Finish & review → Save recipe**. Restart, reload the home page to refresh local access, then open **Recipe book**. Use **Correction history & sources** to compare the quotes. Deletion requires confirmation.
 
 For local speech and agent mode, install the approved weights and run llama.cpp b13368 on loopback. These are the intended commands on a machine with model access. Use a second activated terminal for the app.
 
@@ -29,7 +29,7 @@ llama-server -m models/qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port
 MIRAAZ_ASR=1 MIRAAZ_AGENT=1 MIRAAZ_LLM_PORT=8787 MIRAAZ_WARMUP=1 MIRAAZ_PORT=8765 python -m server.app
 ```
 
-Installed packages include FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, NumPy 2.5.5, faster-whisper 1.2.1, ONNX Runtime 1.32.0 and Strands Agents 1.70.0. The intended ASR is Whisper small CPU INT8. The intended Strands provider is LlamaCppModel with Qwen3.5-4B Q4_K_M, temperature zero, thinking disabled and constrained JSON. See [the downloader](scripts/fetch_models.py) for model revisions, SHA-256 digests and sources. Model inference and native llama.cpp were unavailable in this environment. The SDK test uses a simulated streaming response. No AWS credentials are needed.
+Installed packages include FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, NumPy 2.5.5, Pillow 13.0.0, faster-whisper 1.2.1, ONNX Runtime 1.32.0 and Strands Agents 1.70.0. The intended ASR is Whisper small CPU INT8. The intended Strands provider is LlamaCppModel with Qwen3.5-4B Q4_K_M, temperature zero, thinking disabled and constrained JSON. See [the downloader](scripts/fetch_models.py) for model revisions, SHA-256 digests and sources. Model inference and native llama.cpp were unavailable in this environment. The SDK test uses a simulated streaming response. No AWS credentials are needed.
 
 ## Reproduce verification
 
@@ -41,6 +41,7 @@ mypy server
 python -m scripts.evaluate
 node --input-type=module --check < web/app.js
 node --input-type=module --check < web/recipe.js
+node --input-type=module --check < web/locale.js
 node --check web/pcm-worklet.js
 ```
 
@@ -48,7 +49,9 @@ Optional browser smoke uses a Python interpreter with Playwright, plus the app e
 
 ## Observed results
 
-A clean extraction of the runtime, tests, fixtures and contracts installed 79 packages with `uv venv --python /usr/bin/python3.13 .venv` and `uv pip install --offline -r requirements-dev.txt` from a populated cache. **161 passed, zero failed**. Ruff and mypy passed, including 17 server modules. The 23 text cases covered 12 smoke probes, five controls and six pitfalls. There were 21 direct results, two expected clarifications and zero silent wrong updates in this set.
+A clean extraction of the runtime, tests, fixtures and contracts installed 80 packages with `uv venv --python /usr/bin/python3.13 .venv` and `uv pip install --offline -r requirements-dev.txt` from a populated cache. **165 passed, zero failed**. Ruff and mypy passed, including 18 server modules. The 23 text cases covered 12 smoke probes, five controls and six pitfalls. There were 21 direct results, two expected clarifications and zero silent wrong updates in this set.
+
+The [cookbook update](docs/COOKBOOK.md) adds an English, Hindi and Urdu interface, a gallery, saved recipe covers and a step reader. Chromium checked language changes during a session, keyboard controls, cover changes, reload and source quotes. Cover tests include orientation, metadata removal, rejection of invalid files and deletion. The sampled screens at widths from 320 to 1360 CSS pixels had no horizontal overflow. Automated axe-core scans with WCAG A and AA tags through 2.2 reported no violations on the screens checked. Assistive technology and user testing remain open.
 
 Counts below cover named scenarios. They overlap and are separate from human or field accuracy. A blocked row has no end-to-end result.
 
@@ -69,7 +72,7 @@ Silero detected voiced frames in 4/4 synthetic handoff WAVs. No ASR accuracy fol
 
 ## Timing and remaining gates
 
-On the clean rules run the first text case took 3 ms. Across the other 22 cases the median was 2 ms, nearest-rank p95 was 3 ms and maximum was 4 ms. This excludes audio, model startup and screen paint. **Real cold load, warm speech-to-visible latency, the 12 consented clip outcomes and human usability results remain unmeasured.** The three-second visible update target is unverified.
+On the clean rules run the first text case took 4 ms. Across the other 22 cases the median was 1 ms, nearest-rank p95 was 2 ms and maximum was 3 ms. This excludes audio, model startup and screen paint. **Real cold load, warm speech-to-visible latency, the 12 consented clip outcomes and human usability results remain unmeasured.** The three-second visible update target is unverified.
 
 The local decision drawer includes queue, endpoint, ASR, SDK attempt count, agent, commit and estimated visible latency when available. Browser timing runs from receipt of the last voiced worklet frame to a second animation callback. It excludes device buffering and can be absent if the page closes or paint is delayed. SDK attempts include a possible transport retry. The readiness probe checks the local service, not proposal quality.
 

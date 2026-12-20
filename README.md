@@ -25,9 +25,18 @@ $env:MIRAAZ_PORT = "8765"
 python -m server.app
 ```
 
-Open the loopback address printed by Uvicorn in a browser on the same computer. Choose **Record a recipe** → **Sample text replay** → **Start**. Wait about 37 seconds for the last line. Watch ghee change from 2 to 2½ chamach and check that the carrots stay unchanged. The readiness question appears after three quiet seconds and the answer appears before the milk step. Choose **Finish & review**, expand **Correction history & sources**, then **Save recipe**. Restart the app and reopen the card from **Recipes**. Sample text has no audio.
+Open the loopback address printed by Uvicorn in a browser on the same computer. Choose **Record a recipe** → **Sample text replay** → **Start**. Wait about 37 seconds for the last line. Watch ghee change from 2 to 2½ chamach and check that the carrots stay unchanged. The readiness question appears after three quiet seconds and the answer appears before the milk step. Choose **Finish & review**, expand **Correction history & sources**, then **Save recipe**. Restart the app and reopen the card from **Recipe book**. Sample text has no audio.
 
 In **Type lines**, use the cook lines from [the demo fixture](fixtures/halwa.json). Leave a pause after the milk instruction. Try **Skip** to leave the detail unresolved. For two possible corrections, pick a step during cooking or in review. A gap or unprocessed phrase requires **Save as incomplete**. Review and incomplete drafts survive restart until deleted. See [build status](BUILD-STATUS.md) for the measured results and outstanding live checks.
+
+## Use the family cookbook
+
+For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install Pillow.
+
+- Choose **English**, **हिन्दी** or **اردو** in the header. The browser remembers your interface language. The original quotes stay intact. Switching languages does not change speech recognition.
+- Open a saved recipe and choose **Add photo** or **Change photo**. Pick one of the seven kitchen photos or a still JPEG, PNG or WebP up to 8 MiB and 24 megapixels. The recipe book shows a thumbnail and the open recipe shows a full-width cover.
+- A custom cover and thumbnail stay in the local database until replaced, removed or deleted with the recipe. The seven included photos are public app assets. Palak chicken and mutton nihari use matching default photos.
+- Select **Cook step by step** for larger instructions. See the [design and accessibility notes](docs/COOKBOOK.md).
 
 ## Use local audio and the recipe agent
 

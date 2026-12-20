@@ -118,3 +118,6 @@ In review for T31 (mono WAV replay), T08/T24 (evaluation runner), T27 (startup w
 
 ### Codex halwa build
 Development, QA and release checks cover consent, review, source playback, correction choices, recovery, deletion and browser tests. The live demo still needs the team laptop, local model files, a consenting speaker and a learner. See [build status](BUILD-STATUS.md) for the remaining gates.
+
+### Codex cookbook update
+Design, development, QA and release checks cover the owner-requested language switch, gallery, local covers and step reader. See [cookbook notes](docs/COOKBOOK.md) for the design review and remaining human checks.
