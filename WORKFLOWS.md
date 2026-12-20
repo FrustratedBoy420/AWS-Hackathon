@@ -123,3 +123,28 @@ The schedule, gates and cut lists live in `PLAN.md` (D-022). Summary, IST, 20 De
 | 16:00 | Final cut |
 | 18:00 | README, clean checkout, honesty review |
 | 21:00 | Submitted (owner) |
+
+### Local Strands mode (T09)
+
+Start the local llama-server from §1 with thinking off. On machines where port 8080 is reserved, use `--port 8787` and match it in the app. From the activated repository root in Bash run
+`MIRAAZ_PORT=8765 MIRAAZ_AGENT=1 MIRAAZ_LLM_PORT=8787 python -m server.app`.
+In PowerShell set the corresponding process environment variables before running the module.
+Inspect **How Miraaz decided** for the raw proposal, validation decision and attribution.
+Each request has a 20 second deadline and one retry on provider errors. An invalid or conflicting response stays pending. Omit MIRAAZ_AGENT for labelled rules mode.
+
+### Local microphone (T07, T10)
+
+From the repository root, run `python scripts/fetch_models.py whisper` once. Start the server with
+`MIRAAZ_ASR=1 MIRAAZ_PORT=8765 python -m server.app` in the activated Bash environment.
+On PowerShell set `$env:MIRAAZ_ASR="1"` before `python -m server.app`. Add the T09 variables to use Strands.
+The local weights must be present at startup. No remote inference fallback is configured.
+Use the browser on the same machine and select Live mic. Text only is the default. With opt-in, the server writes
+recognized speech segments under data/clips/cues and its speech subdirectory. Finish releases the mic, drains pending audio and opens review. Save explicitly or return to a draft later. Confirm deletion only for disposable test recipes.
+A frame gap or overload requires a new session. Check the trace for ASR time. The synthetic PCM tests use
+simulated transcripts and do not measure Whisper accuracy.
+
+### Integrated rehearsal and measurement
+
+Start the appropriate services in the README. Set MIRAAZ_WARMUP=1 on the app to run the enabled stages before capture. A greeting must return a validated no_change. Test typed or sample text first, then select a mono WAV with the speaker's consent for a labelled audio rehearsal. Use the microphone separately for the three live rehearsals. Record failures as well as timings.
+
+Run `python -m scripts.evaluate` for the rules baseline, then `python -m scripts.evaluate --agent-port 8787` for agent proposals plus the validator. With consented 01.wav through 12.wav under data/clips, add `--clips data/clips` for the ASR comparison. The input WAVs stay separate from the playback directory. The warm statistics exclude the first case in each group of settings. Per-case processing times exclude the separately printed ASR time.

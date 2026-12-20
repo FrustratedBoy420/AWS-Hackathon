@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260">
+ <defs>
+  <pattern id="shreds" width="36" height="24" patternUnits="userSpaceOnUse">
+   <path d="m3 5 10 4m3 9 9-5m2-7 6-3" fill="none" stroke="#ffab45" stroke-width="3" stroke-linecap="round"/>
+   <path d="m1 17 7 2m11-16 3 4m7 9 6 5" fill="none" stroke="#b3401a" stroke-width="3" stroke-linecap="round"/>
+  </pattern>
+  <path id="sweet" d="M53 131Q57 103 89 100Q99 79 130 82Q148 55 177 71Q201 51 220 77Q254 72 262 101Q296 98 302 132C291 183 61 182 53 131Z"/>
+  <path id="nut" d="M-10 0Q1-10 11 0Q-2 8-10 0Z"/>
+ </defs>
+ <ellipse cx="181" cy="220" rx="132" ry="14" fill="#d5985b" opacity=".46"/>
+ <path d="M34 135C35 230 319 230 323 135" fill="#963b23"/>
+ <path d="M134 211v10q44 10 89 0v-10" fill="#572539"/>
+ <path d="M33 133q18 90 147 87t145-87" fill="#8a2532"/>
+ <ellipse cx="179" cy="131" rx="146" ry="46" fill="#fdf4cd" stroke="#552536" stroke-width="4"/>
+ <ellipse cx="179" cy="131" rx="134" ry="37" fill="#ad4823"/>
+ <path d="M216 123l100-88q16-9 16 5t-109 92" fill="#875333" stroke="#522c27" stroke-width="3"/>
+ <use href="#sweet" fill="#de5e1f"/><use href="#sweet" fill="url(#shreds)"/>
+ <g fill="#fff3bf">
+  <use href="#nut" transform="translate(96 119) rotate(25)"/><use href="#nut" transform="translate(135 97) rotate(-31)"/>
+  <use href="#nut" transform="translate(169 133) rotate(8)"/><use href="#nut" transform="translate(195 89) rotate(16)"/>
+  <use href="#nut" transform="translate(245 115) rotate(-43)"/><use href="#nut" transform="translate(230 144) rotate(40)"/>
+ </g>
+ <g fill="#536435"><use href="#nut" transform="translate(124 138) rotate(69)"/><use href="#nut" transform="translate(169 94) rotate(-56)"/><use href="#nut" transform="translate(205 119) rotate(-35)"/><use href="#nut" transform="translate(274 130) rotate(23)"/></g>
+ <path d="M53 170Q177 234 303 170" fill="none" stroke="#ffdc94" stroke-linecap="round" stroke-dasharray="1 13" stroke-width="6"/>
+ <path d="M136 53q-14-11-1-27m33 26q10-12 0-22t2-21m35 37q-7-8 3-19" stroke="#934733" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

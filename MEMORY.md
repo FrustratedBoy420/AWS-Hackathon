@@ -62,7 +62,7 @@ Scope labels matter. None of these numbers measures the new JSON proposal, the s
 
 ## Runtime and downloads (D-015, 20 Dec)
 
-All from official sources. The llama.cpp zip and Whisper files are SHA-256 checked by `scripts/fetch_models.py`. The Qwen GGUF was still downloading at 01:54 (1,369,489,408 of 2,740,937,888 bytes) and is not verified yet. Total new download about 3.25 GB. Nothing needed admin rights, an account, payment or a licence prompt.
+All from official sources. The llama.cpp zip and Whisper files are SHA-256 checked by `scripts/fetch_models.py`. The Qwen GGUF finished at 02:14 and `fetch_models.py qwen` verified it (2,740,937,888 bytes, SHA-256 below). Total new download about 3.25 GB. Nothing needed admin rights, an account, payment or a licence prompt.
 
 | Item | Source | Size | SHA-256 |
 |---|---|---|---|
@@ -95,7 +95,13 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 
 ### LLM (`scripts/smoke_llm.py`)
 
-Pending: the model download was still running at 01:46.
+02:15, `smoke_llm.py --modes schema --warm 1`. Real Strands `LlamaCppModel` calls to local llama-server b13368 with Qwen3.5-4B Q4_K_M, `--reasoning off`, `-c 4096`, default threads. About 3.2 GB RAM free, Chrome open. The script uses its own older proposal sketch (`target_step_id`, numeric `qty`), not the owner schema in `server/agent_context.py` (T21).
+
+- Model load (process start to /health OK): 8.02 s.
+- Correction ("... do nahi, dhai chamach tha"): valid 2/2, correct 2/2, strict 2/2. Cold 9.47 s, warm 5.77 s. Output: correct ghee to 2.5 chamach.
+- Negation ("Do chamach ghee bilkul nahi daala tha"): valid 2/2, strict 0/2. Both runs proposed `correct` ghee to qty 0 instead of `no_change`. Cold 7.17 s, warm 6.17 s.
+- Reading: the local model is valid JSON every time and gets the named correction, but it misreads the negation line. Without a guard that would be a silent wrong write. The rules guard (D-017) returns `no_change` there, so `RealPipeline` writes nothing and marks the line pending. Four calls per case is not a rate; T24 measures the real agent on the 12 smoke transcripts with the owner schema.
+- Warm 5.8–6.2 s per turn is above the 3 s visible-change target; T27 re-measures with Chrome closed.
 
 ## Library facts found on 20 Dec
 
@@ -121,3 +127,40 @@ Pending: the model download was still running at 01:46.
 - 2026-12-20 00:41: design page made. Workspace brain files (this set) added from the "workspace brain first" method.
 - 2026-12-20 01:20–02:00: docs review (`docs/REVIEW-2026-12-20.md`), runtime chosen (D-015), llama.cpp and Whisper fetched with digest checks, ASR smoke test run, baseline and contracts imported, PLAN.md written, TEAM.md aligned. LLM smoke test pending.
 - 2026-12-20 01:55: core slice in PR #5 (branch `w/claude/core`, not merged): 99 tests pass, ruff and mypy clean, rules fallback only (D-025).
+- 2026-12-20 02:15: PR #7 (T21 agent context, T22 pitfalls, T23 variants, rule fixes): 124 tests pass. Qwen GGUF verified; LLM smoke run (see above). T05 done.
+- Codex T09 check on Linux used the installed Strands provider with simulated HTTP streaming, timeout and retry. No Qwen outputs or live latency measured here. The Cloud proxy denied the Hugging Face model fetch (HTTP 403).
+- Codex T07/T10 on Linux exercised the bundled Silero model with silence. Synthetic PCM plus a deterministic recognizer drove the WebSocket, real rules, SQLite, clip consent and reopen tests. No microphone accuracy or demo timing claimed.
+- Codex integrated Linux check, Python 3.13.5. The real SQLite rules pipeline passed 12/12 smoke transcripts (10 direct, two expected clarifications), 5/5 controls and 6/6 pitfalls. No unexpected recipe write in those 23 text cases. Previously three unrelated-speech cases stayed pending. These counts are for text only.
+- Chromium exercised synthetic WAV replay through the AudioWorklet with a deterministic recognizer. The separate WebSocket rehearsal used simulated recognizer and agent outputs, including the quiet interval and cue playback after restart. No consented 12-clip set or local Qwen/Whisper weights were available in this environment.
+
+### Halwa delivery check, 20 Dec 2026
+- Linux x86_64, Python 3.13.5. A separate source extraction installed 79 packages from the local cache and passed 161 tests, Ruff and mypy. Text cases produced 21 direct outcomes and two expected clarifications across 23 cases.
+- Chromium exercised phone and laptop layouts. Simulated recognition covered microphone denial, track release, pause and resume, replay and opt-in playback after process restart. These tests used no personal recordings. See [build status](BUILD-STATUS.md) for model and human gates.
+
+### Cookbook update
+- The owner requested interface localization and approved the seven kitchen photographs for the public PR. This extends the presentation scope only. A saved cover is local metadata, separate from the recipe journal.
+- Fresh Linux extraction at a09e213 installed 80 cached packages. All 165 tests passed. Ruff, mypy and Chromium smoke passed. Automated axe checks found no violations on the tested screens. Speech models, human usability and assistive technology still require live checks.
+
+### Recording import
+- PR #13 merged. The recording update adds PyAV decoding, local speech intervals, review, opt-in playback and independent corrected copies. See [build status](BUILD-STATUS.md) for the real Whisper tests and unresolved accuracy issues. The separate test conversion stays outside the repository. The default downloader remains pinned.
+
+### Recipe PDF · 20 Dec
+- The owner requested PDF export. Saved recipes use the local Typst template and the web cookbook’s translations and fonts. Rerun the requirements installation on existing machines. Downloaded copies are outside the app’s deletion scope.
+
+### Household release · 20 Dec
+- PR #14 merged. The next release adds explicit written drafts, microphone language selection, recipe search and local service management. The launcher runs a disposable end-to-end check before startup. Keep the data directory private and use the same path after upgrades.
+- The Linux CPU runtime archive for llama.cpp build 13368 was verified against its published SHA-256. Real Qwen execution still needs the pinned weights. See BUILD-STATUS.md for the voice and SDK evidence.
+
+### Local model integration · 20 Dec
+
+Linux CPU, four CPUs of quota, build `023a63a`. The app used Strands with llama.cpp b13368 and the pinned Qwen3.5-4B Q4_K_M weights. A separate initial evaluation before the targeted context changes returned 18 correct, one clarification and four misses. All four disagreements were held for review. No wrong write was scored. These cases informed development.
+
+| Final text evaluation | Cases | Correct | Expected clarification | Missed | Invalid | Wrong write |
+|---|---:|---:|---:|---:|---:|---:|
+| Smoke | 12 | 10 | 2 | 0 | 0 | 0 |
+| Controls | 5 | 5 | 0 | 0 | 0 | 0 |
+| Pitfalls | 6 | 6 | 0 | 0 | 0 | 0 |
+
+`python -m scripts.evaluate --agent-port 18789` ran against an already loaded service. The first case took 4,958 ms. For the remaining 22 the median was 5,039.5 ms, p95 was 9,420 ms and maximum was 13,492 ms. These are wall times per text case, including all turns. The automated test suite overlapped part of the run. The 23 cases are development checks. They do not measure microphone accuracy, speed on the demo laptop or unseen recordings.
+
+A 390 px Chromium sample replay showed the model selecting e1 from e1 and e2. The guard and reducer accepted the single correction and the interface kept the cue before milk after save and reopen. See [build status](BUILD-STATUS.md) for model provenance, audio checks and remaining work.

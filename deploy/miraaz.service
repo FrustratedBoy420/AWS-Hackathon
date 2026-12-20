@@ -1,0 +1,17 @@
+[Unit]
+Description=Miraaz local household cookbook
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/opt/miraaz
+ExecStart=%h/.local/opt/miraaz/.venv/bin/python -m scripts.launch --mode full --data %h/.local/share/miraaz
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+Restart=on-abnormal
+RestartSec=10
+TimeoutStopSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

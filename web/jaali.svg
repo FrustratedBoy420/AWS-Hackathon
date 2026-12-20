@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 84 84">
+<g fill="none" stroke="#f8d890" stroke-width=".9">
+ <path id="star" d="M42 0L54 13H71V30L84 42L71 54V71H54L42 84L30 71H13V54L0 42L13 30V13H30Z"/>
+ <use href="#star" transform="translate(9 9) scale(.786)"/>
+ <path d="M0 0L42 42 84 0M0 84L42 42 84 84M0 42H84M42 0V84M0 19L19 0M65 0L84 19M84 65L65 84M19 84L0 65"/>
+ <circle cx="42" cy="42" r="13"/>
+</g></svg>
