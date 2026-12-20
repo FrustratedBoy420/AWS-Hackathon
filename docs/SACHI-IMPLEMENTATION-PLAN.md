@@ -196,6 +196,10 @@ Times are IST on 20 Dec. Each phase lists what can run without teammates.
 ### Phase 2 · Prepare QA, usability and video (06:00–10:00, about 4 h) · independent, except the inputs noted
 
 - **Objective:** be ready to test and record the moment T10 lands, without waiting.
+- **Status (20 Dec, 12:45 IST):**
+  - **Sachi-owned work finished, uncommitted:** final smoke plan, clip helper, verified question-fix patch, fixture review, T11 checklist, final T15 script with Hindi, readiness tracker (`docs/sachi/phase-2-report.md`).
+  - **Not closed:** waiting for Mridul's decisions and approvals, a native-reader check, and Phase 3 dependencies (T12, T10, T28).
+  - **Not done:** storyboard and OBS test (T17 on hold); T11 review fixes (no review received).
 - **Steps:**
   1. **Apply T11 review fixes** (30 min).
   2. **QA environment** (30 min): create a venv with the full path to Python 3.13's `python.exe` (`<python313>\python.exe -m venv .venv`, F18), install `requirements-dev.txt`, and dry-run `python -m pytest -q`, `ruff check .` and `mypy server` on current `main` to learn the commands. Do not fix failures in product code.
