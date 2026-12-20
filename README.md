@@ -4,6 +4,10 @@ Miraaz keeps a recipe while a cook explains gajar ka halwa in Hindi, English or 
 
 This is a single-machine prototype. Typed input and sample text replay work without model downloads. Live microphone and WAV replay need local Whisper weights. The optional agent uses the open-source AWS Strands SDK with a local llama.cpp server. No AWS credentials or paid inference are required.
 
+## Deploy on AWS
+
+The [DevOps runbook](deploy/aws/README.md) covers a private EC2 pilot with encrypted storage and a separate public CloudFront sample demo. Use the cloud release package for the pilot so the browser shows where the cookbook is stored.
+
 ## Deploy the local app
 
 From a checkout or extracted release with Python 3.13, run `python3.13 deploy/install.py` on Linux or `py -3.13 deploy/install.py` on Windows. This sets up the environment, downloads and verifies the local models, launches llama.cpp, warms the services and checks the sample correction, cue, restart and exports. Open <http://127.0.0.1:8765/> after startup.

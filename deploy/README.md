@@ -2,6 +2,10 @@
 
 Run on a single computer for one household. Open <http://127.0.0.1:8765/> on that computer. Keep the cookbook and model server on loopback. There is no multi-user login or public sharing service.
 
+## Deploy on AWS
+
+The [DevOps runbook](aws/README.md) covers a private EC2 pilot with encrypted storage and a separate public CloudFront sample demo. Use the cloud release package for the pilot so the browser shows where the cookbook is stored.
+
 ## Check a prepared laptop offline
 
 In the project root, run the command for your system. Add `--mode voice` to check Whisper without Qwen, or `--mode text` to skip all model checks.
