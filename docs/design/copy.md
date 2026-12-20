@@ -9,7 +9,7 @@ Sources: `references/TEAM-FREEZE.html` (consent text, question wording, labels),
 
 1. **Short, warm, curious, neutral.** Ask like a curious grandchild, not a form. Never praise something nobody observed ("Bahut badhiya!" is out).
 2. **Never invent facts.** No millilitres for "chamach", no milk amount, no cook time, no percentages. Unknown is said plainly: "Not specified".
-3. **Keep the cook's words.** "chamach", "katori", "bhuno" stay as spoken. An English gloss may follow in brackets on the family screen only.
+3. **Keep the cook's words.** "chamach", "katori", "bhuno" stay as spoken. An English gloss may follow in brackets on the family screen only. *(Mock v5: superseded in the design mock by Sachi's decision of 20 Dec 2026, see `copy-hi-devanagari.md` § 12. The real app is unchanged.)*
 4. **Never imply an ingredient was used.** Questions stay neutral ("kaise pata chala", not "kitni der bhuna?").
 5. **Honest mode labels on every screen.** Mock, replay and text mode are always named.
 6. **State in words, not colour alone.** "Listening", "Paused", "Corrected", "Not specified" are always written out.
@@ -19,7 +19,7 @@ Sources: `references/TEAM-FREEZE.html` (consent text, question wording, labels),
 ## Which language shows where (default, [review])
 
 - **Decided (Sachi, 20 Dec 2026):** one language at a time, chosen by the user: **English**, or **हिंदी = Hindi in Devanagari**. The Devanagari text is in `docs/design/copy-hi-devanagari.md` and is what the mock shows. The Hinglish column in the tables below is kept as a record and as the source the Devanagari was written from; it is **no longer displayed**.
-- The cook's own words (dish name, ingredients, quotes) are shown verbatim in the script ASR produced, in both languages.
+- The cook's own words (dish name, ingredients, quotes) are shown verbatim in the script ASR produced, in both languages. *(Mock v5: superseded, see `copy-hi-devanagari.md` § 12.)*
 - *Earlier default, superseded:* Hinglish (Latin script) on the cook's screens with English as a second line; English first on the family screens.
 
 ## Mode and banner
@@ -166,16 +166,17 @@ The v4 mock adds a sidebar and a language choice. The Hinglish column records th
 | Key | Hinglish | English | Where |
 |---|---|---|---|
 | `lang.title` | Apni bhasha chunein | Choose your language | Welcome screen, above the two cards |
-| `lang.en_name` | English | English | Card and sidebar switch (same in both modes) |
-| `lang.hi_name` | हिंदी | हिंदी | Card and sidebar switch; the only Devanagari, as the language's own name |
+| `lang.en_name` | English | English | Card and top-bar switch (same in both modes) |
+| `lang.hi_name` | हिंदी | हिंदी | Card and top-bar switch; the only Devanagari, as the language's own name |
 | `lang.en_sub` | Angrezi mein | Interface in English | Card subtitle |
 | `lang.hi_sub` | Roman lipi mein (Hinglish) → देवनागरी में | In Roman script (Hinglish) → **In Devanagari script** | Card subtitle. Changed with the language decision, because the old text would be false |
 | `nav.home` | Ghar | Home | Sidebar |
 | `nav.record` | = `home.record_button` | = `home.record_button` | Sidebar, highlighted item |
 | `nav.saved` | Saved recipes | Saved recipes | Sidebar; scrolls to the saved list on Home (no new feature) |
 | `nav.recipe` | Recipe | Recipe | Sidebar; opens the sample recipe |
-| `settings.heading` | Settings | Settings | Sidebar; contains only the language switch |
-| `settings.language` | Bhasha | Language | Sidebar switch label |
+| `settings.heading` | Settings | Settings | Dropped in v5: the language switch moved to the top bar |
+| `settings.language` | Bhasha | Language | Top-bar language switch: accessible group name (v5) |
+| `theme.dark` (v5) | — | Dark theme | Top-bar theme toggle: accessible name and tooltip; `aria-pressed` shows the state |
 | `nav.collapse` / `nav.expand` | — | Collapse sidebar / Expand sidebar | Accessible names only |
 | `nav.open_menu` / `nav.close_menu` | — | Open menu / Close menu | Accessible names only (mobile drawer) |
 

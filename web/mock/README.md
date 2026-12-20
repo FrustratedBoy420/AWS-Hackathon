@@ -4,14 +4,16 @@ A static, clickable design mock of the four screens (Home, Consent, Recording, R
 It is a design artefact, not the product.
 
 ## Open it
-Double-click `index.html` (works from `file://`). No server, no install, no network.
+Double-click `index.html` (works from `file://`). No server, no install, no network. It reads the app's bundled fonts (`../fonts`) and kitchen photographs (`../kitchen`), so open it from inside the repo's `web/` folder.
 
 ## What it is
 - Sample data from the repo's 7-line demo (Gajar ka halwa). Marked "Sample".
-- A testing card ("Mock state controls", marked "Testing only") docked in the sidebar, below Settings, to jump to any state. It lists S0–S9 and every edge state; Current state and Previous/Next stay pinned while you scroll the list. Open by default (your open/closed choice is remembered). On the collapsed sidebar it is one icon that expands the sidebar; on phones it is inside the menu drawer, and a state jump closes the drawer. It is grey and off-brand on purpose.
-- One language at a time: pick English or हिंदी on the Home cards or in the sidebar. हिंदी shows Hindi in Devanagari (`docs/design/copy-hi-devanagari.md`), including screen-reader announcements and button names. The cook's own words (dish name, ingredients, quotes) stay exactly as spoken. The testing card stays English. The choice is remembered in this browser.
-- A sidebar (Home, Record a recipe, Saved recipes, Recipe, Settings → Language). It collapses on wide screens and becomes a menu drawer on phones. It only moves between existing screens: no new features.
-- Motion (floating ingredients, waveform, card tilt, screen transitions) runs only if the system allows motion.
+- A testing card ("Mock state controls", marked "Testing only") docked at the bottom of the sidebar, to jump to any state. It lists S0–S9 and every edge state; Current state and Previous/Next stay pinned while you scroll the list. Open by default (your open/closed choice is remembered). On the collapsed sidebar it is one icon that expands the sidebar; on phones it is inside the menu drawer, and a state jump closes the drawer. It is grey and off-brand on purpose.
+- One language at a time: pick English or हिंदी on the Home cards or with the switch in the top bar. हिंदी shows Hindi in Devanagari (`docs/design/copy-hi-devanagari.md`), including screen-reader announcements, button names, the page title and the testing card. Every section follows the chosen language, with no Hinglish: in हिंदी the cook's words are written in Devanagari (गाजर का हलवा, घी, चम्मच); in English they are translated (Carrot halwa, ghee, spoons). Only the language names on the switch and cards stay in their own script (English, हिंदी), so anyone can find their language. The choice is remembered in this browser.
+- Light or dark theme: the sun/moon button in the top bar, next to the language switch. Until you choose, it follows the system setting; your choice is remembered in this browser. Both palettes are designed for WCAG 2.2 AA.
+- Real food photographs on Home: three of the owner-approved kitchen photos from `web/kitchen/`. The sample dish has no photo of its own, so its row and recipe page show none, as in the app.
+- A sidebar (Home, Record a recipe, Saved recipes, Recipe). It collapses on wide screens and becomes a menu drawer on phones. It only moves between existing screens: no new features.
+- Motion (screen transitions, photographs settling in, theme and language cross-fades, the listening dot and waveform, new recipe steps) runs only if the system allows motion.
 - Real behaviour for product controls where natural: Record, clips choice, Start, Cancel,
   Pause/Resume, Stop, row, Back, Delete dialog, Skip/Confirm, details toggle.
 
@@ -37,4 +39,4 @@ Add `#state=<name>` to the URL to open a state directly, for example `index.html
 - `docs/design/copy.md`: all visible text (copy keys).
 - `AGENTS.md`: hard rules and accessibility gate.
 
-Files: `index.html`, `mock.css`, `mock.js` (state machine), `ui.js` (language, sidebar, tilt), `README.md`. Nothing outside `web/mock/` is touched.
+Files: `index.html`, `mock.css`, `mock.js` (state machine), `ui.js` (language, theme, sidebar), `README.md`. Files outside `web/mock/` are only read (fonts and photographs), never changed.

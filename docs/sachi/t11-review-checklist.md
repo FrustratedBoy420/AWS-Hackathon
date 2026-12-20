@@ -10,8 +10,8 @@ For Mridul's review of Sachi's T11 mock (`web/mock/`). Prepared 20 Dec 2026, 12:
 
 Open `web/mock/index.html` in a browser. It needs no server and no network.
 - Jump to any of the 27 states with `#state=<name>`, or use the Testing card.
-- Switch language with the sidebar or the language cards.
-- Theme follows the system light or dark setting.
+- Switch language with the top-bar switch or the language cards.
+- Switch light or dark with the sun/moon button in the top bar. Until you choose, it follows the system setting.
 
 ## 2. Checks rerun after D3
 
@@ -74,7 +74,7 @@ Tick or comment. Screens are grouped as in `docs/design/screens.md`.
 | R4 | Cue question | The milk question appears at a pause; Confirm, Skip and note; the answer attaches before milk; milk amount "Not specified" | S7, S8, q-* | |
 | R5 | Recipe | History, cook's quotes, play button, text-only and clip-unavailable variants, incomplete recipe | S9, recipe-* | |
 | R6 | Home and delete | Recent recipe, delete confirmation, empty state | S0, home-* | |
-| R7 | Language | हिंदी shows only Hindi (Devanagari); English unchanged; the cook's words stay as spoken (Roman) | all | |
+| R7 | Language | हिंदी shows only Hindi (Devanagari), including the cook's words and the testing card; English shows only English; no Hinglish in either (v5, `copy-hi-devanagari.md` § 12) | all | |
 | R8 | Accessibility | 44 px targets, visible focus, labels on all controls, polite and alert live regions, `lang` on every language span | all | |
 | R9 | Copy tone | Polite आप, short sentences, honest limits ("यह अपने-आप एन्क्रिप्ट नहीं होता") | all | |
 | R10 | Visual direction | Phase 1 v4 palette, sidebar, cards and motion kept | all | |

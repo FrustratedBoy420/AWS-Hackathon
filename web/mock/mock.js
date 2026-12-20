@@ -1,14 +1,21 @@
 /* Miraaz design mock (T11). Static: no network, no audio, no microphone. All text is static sample text.
-   Text pairs are [Hindi in Devanagari, English]. The cook's own words (LINES, dish, ingredients) stay as spoken. */
+   Text pairs are [Hindi in Devanagari, English]. Every visible string follows the chosen language: in Hindi the
+   cook's words are written in Devanagari as spoken; in English they are translated. Dish and ingredient words
+   follow the app's web/recipe-terms.json in Hindi (गाजर का हलवा, घी, चम्मच, दूध, भूनें). */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var SCREENS = ['screen-home', 'screen-consent', 'screen-rec', 'screen-recipe'];
   var SEQ = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'];
   var MILK_Q = ['दूध डालने से पहले कैसे पता चला कि गाजर तैयार थी?', 'Before adding the milk, how did you know the carrots were ready?'];
-  var LINES = ['', 'Aaj gajar ka halwa bana rahe hain.', 'Do chamach ghee daala.', 'Ab gajar daal ke bhuno.',
-    'Jo ghee pehle daala tha, woh do nahi, dhai chamach tha.', 'Ab doodh daalo.',
-    'Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo.'];
+  var LINES = [['', ''],
+    ['आज गाजर का हलवा बना रहे हैं।', 'Today we’re making carrot halwa.'],
+    ['दो चम्मच घी डाला।', 'I added two spoons of ghee.'],
+    ['अब गाजर डाल के भूनो।', 'Now add the carrots and roast them.'],
+    ['जो घी पहले डाला था, वो दो नहीं, ढाई चम्मच था।', 'The ghee I added earlier wasn’t two spoons, it was two and a half.'],
+    ['अब दूध डालो।', 'Now add the milk.'],
+    ['चम्मच से बीच में रास्ता बनाओ, अगर पानी वापस न आए, तब दूध डालो।',
+      'Draw a line through the middle with a spoon. If the liquid doesn’t flow back, add the milk.']];
   var ELAPSED = ['00:03', '00:08', '00:15', '00:24', '00:41', '00:52', '01:12'];
   var STATUS = {
     listening: ['सुन रहे हैं', 'Listening'],
@@ -16,22 +23,22 @@
     'mic-lost': ['माइक रुक गया। रिकॉर्डिंग 00:52 पर बंद हुई। जो पहले सुना, वह सहेजा गया है।',
       'Microphone disconnected. Recording stopped at 00:52. Everything heard before that is kept.'],
     stopping: ['बंद कर रहे हैं · 2 बातें बाक़ी', 'Stopping · finishing 2 phrases'],
-    'stop-incomplete': ['2 बातें प्रोसेस नहीं हो पाईं।', '2 phrases could not be processed.']
+    'stop-incomplete': ['2 बातें समझी नहीं जा सकीं।', '2 phrases could not be processed.']
   };
   var Q = {
     asked: MILK_Q,
     'ambiguous-target': ['शुरू वाला घी या बाद वाला?', 'The first ghee or the later one?'],
-    'ambiguous-dahi': ['ढाई चम्मच घी, या दही?', 'Two and a half spoons of ghee, or yogurt (dahi)?']
+    'ambiguous-dahi': ['ढाई चम्मच घी, या दही?', 'Two and a half spoons of ghee, or yogurt?']
   };
   var CHOICES = {
     'ambiguous-target': [['शुरू वाला', 'The first one'], ['बाद वाला', 'The later one']],
-    'ambiguous-dahi': [['ढाई चम्मच घी', '2½ chamach ghee'], ['दही', 'Dahi (yogurt)']]
+    'ambiguous-dahi': [['ढाई चम्मच घी', '2½ spoons of ghee'], ['दही', 'Yogurt']]
   };
   var A = { // announcements [Hindi, English], from copy.md live.* and rec.* keys and copy-hi-devanagari.md § 5
-    listening: STATUS.listening, title: ['रेसिपी: Gajar ka halwa', 'Recipe: Gajar ka halwa'],
-    ghee: ['जोड़ा गया: घी, 2 चम्मच', 'Added: ghee, 2 chamach'],
-    carrots: ['जोड़ा गया: गाजर, भूनो', 'Added: carrots, bhuno'],
-    corrected: ['घी 2 से ढाई चम्मच किया गया', 'Changed ghee from 2 to 2 and a half chamach'],
+    listening: STATUS.listening, title: ['रेसिपी: गाजर का हलवा', 'Recipe: Carrot halwa'],
+    ghee: ['जोड़ा गया: घी, 2 चम्मच', 'Added: ghee, 2 spoons'],
+    carrots: ['जोड़ा गया: गाजर, भूनें', 'Added: carrots, roast'],
+    corrected: ['घी 2 से ढाई चम्मच किया गया', 'Changed ghee from 2 to 2½ spoons'],
     milk: ['जोड़ा गया: दूध, मात्रा: नहीं बताया', 'Added: milk, not specified'],
     question: ['सवाल: ' + MILK_Q[0], 'Question: ' + MILK_Q[1]],
     cue: ['दूध से पहले संकेत जोड़ा गया', 'Cue added before milk'],
@@ -46,9 +53,9 @@
     deleted: ['रेसिपी मिट गई', 'Recipe deleted'],
     unavailable: ['आवाज़ उपलब्ध नहीं', 'Voice clip unavailable'],
     empty: ['कुछ रिकॉर्ड नहीं हुआ, इसलिए कुछ सहेजा नहीं गया।', 'Nothing was recorded, so nothing was saved.'],
-    textOnly: ['सिर्फ़ लिखे शब्द सहेजे गए', 'Saved as text only'], playing: ['चल रहा है (मॉक)', 'Playing (mock)'],
+    textOnly: ['सिर्फ़ लिखे शब्द सहेजे गए', 'Saved as text only'], playing: ['चल रहा है (नमूना)', 'Playing (mock)'],
     attach: ['क्या इसे “दूध” से जोड़ें?', 'Attach this to milk?'],
-    noted: ['जवाब नोट किया गया (मॉक: कोई बदलाव नहीं किया गया)', 'Answer noted (mock: no change applied)']
+    noted: ['जवाब दर्ज किया गया (नमूना: कोई बदलाव नहीं किया गया)', 'Answer noted (mock: no change applied)']
   };
   function ask(k) { return ['सवाल: ' + Q[k][0], 'Question: ' + Q[k][1]]; }
   var cur = 'S0', progress = 0, timers = [], annTimer = {}, first = true;
@@ -122,7 +129,7 @@
   function renderCard(p, line) {
     $('rec-opening').hidden = (p >= 1);
     $('rec-latest').hidden = (p < 1);
-    $('latest-text').textContent = LINES[line === undefined ? p : line];
+    setBi($('latest-text'), LINES[line === undefined ? p : line]);
     $('card-title').hidden = (p < 1);
     $('card-step-1').hidden = (p < 2);
     $('card-qty-n').textContent = (p >= 4) ? '2½' : '2';
@@ -213,10 +220,17 @@
     if (dlg.open) { $('screen-home').dataset.state = 'list'; dlg.close(); }
     cur = name;
     STATES[name]();
-    $('mock-current').textContent = 'Current: ' + name;
+    showCurrent(name);
     first = false;
     // Deep link as #state=<name>. A bare #<name> could match an element id (e.g. q-confirm) and move focus there.
     try { if (location.hash !== '#state=' + name) { history.replaceState(null, '', '#state=' + name); } } catch (e) { /* file:// may block; ignore */ }
+  }
+  /* Testing card: walkthrough steps show their code (S0–S9); other states show their name in both languages */
+  function showCurrent(name) {
+    var out = $('mock-current-name'), btn = document.querySelector('#mock-controls .tiles [data-go="' + name + '"]');
+    out.textContent = '';
+    if (!btn) { out.textContent = name; return; }
+    Array.prototype.forEach.call(btn.querySelectorAll('.hi, .en'), function (span) { out.appendChild(span.cloneNode(true)); });
   }
   function step(d) {
     var i = SEQ.indexOf(cur);
