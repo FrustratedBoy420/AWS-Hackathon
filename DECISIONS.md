@@ -53,3 +53,8 @@ Each decision has a status: **Agreed** (owner endorsed, keep it), **Proposed** (
 - 20 Dec 00:41: design page drafted with a fresh-build module layout. Superseded in part by D-009 (reuse the baseline).
 - 20 Dec 01:20–02:00: docs review (docs/REVIEW-2026-12-20.md), runtime chosen (D-015), models fetched with digest checks, ASR smoke test run, baseline imported (D-020), PLAN.md written. The LLM smoke test is pending (model download). The design page was not rewritten; it carries a banner pointing to PLAN.md, D-015 to D-024 and docs/INTERFACES.md.
 - 20 Dec 01:55: core slice opened as PR #5 (branch w/claude/core, not merged), D-025.
+
+### Real model trial · 20 Dec
+
+- Command tense and open readiness questions caused disagreements during real Strands inference. Added contextual guidance for those distinctions, ambiguous targets, reported questions and same-sentence repairs. The rules still evaluate the original words separately and the reducer still rejects conflicting changes.
+- Model output can put an English article and measure together or in separate fields. Require whole-word evidence and parse the complete measure. Use the same verb precedence for compound actions in both parsers. Startup failures identify the conflicting field and omit raw audio, text and model output.

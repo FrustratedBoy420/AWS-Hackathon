@@ -55,6 +55,8 @@ def _canon_unit(unit: str | None) -> str | None:
 
 
 def _kind(action: str) -> tuple[str, StepKind]:
+    if rules.is_reserve_phrase(action):
+        return "reserve", "prep"
     toks = lx.tokens(action)
     verb, kind = rules.primary_verb(toks)
     if verb:

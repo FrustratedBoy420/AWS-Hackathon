@@ -171,6 +171,11 @@ def primary_verb(toks: list[str]) -> tuple[str | None, StepKind]:
     return None, "add"
 
 
+def is_reserve_phrase(text: str) -> bool:
+    return bool(re.search(r"(?<!\w)(?:अलग रख|alag rakh|set aside|reserve)(?:\s|$)",
+                          lx.normalize(text)))
+
+
 def _is_future(raw: list[str]) -> bool:
     return "will" in raw or any(lx.is_future_verb(w) or w.endswith(_DEV_FUTURE) for w in raw)
 
@@ -183,7 +188,11 @@ def _phase(toks: list[str], raw: list[str], future: bool) -> Phase:
         return "instruction"
     verbs = _ADD | _COOK | _PREP
     for i, (t, w) in enumerate(zip(toks, raw, strict=True)):
-        if t in verbs and (w.endswith(("o", "ो", "िए", "ें")) or
+        if w in {"लिए", "लिये"}:  # Past tense shares the polite imperative suffix.
+            continue
+        if t in verbs and i == len(raw) - 1 and w.endswith("ना"):
+            return "instruction"
+        if t in verbs and (w.endswith(("o", "ो", "िए", "ें", "िये", "एँ", "इए", "इये")) or
                            (i + 1 < len(raw) and raw[i + 1] in {"do", "dijiye", "dena"})):
             return "instruction"
     return "completed"
@@ -391,14 +400,11 @@ def propose(
     if re.search(r"\d\s*[/⁄]\s*\d|[¼½¾]|\d,\d", text):
         return None
     amt = _amount_before(toks, raw, ing_i, lo)
-    reserve = re.search(r"(?<!\w)(?:अलग रख|alag rakh|set aside|reserve)(?:\s|$)", norm)
+    reserve = is_reserve_phrase(text)
     if reserve:
         verb, kind = "reserve", "prep"
     elif words & {"रख", "रखा", "रखी", "rakh", "rakha", "rakhi"}:
         return None
-    if verb is None and amt and ing_i+1 < hi and raw[ing_i+1] in {"लिए", "liye", "liya"}:
-        # Hindi "के लिए" is a purpose clause, never evidence that anything was taken.
-        verb, kind = "lena", "prep"
     if verb is None:
         if not amt or amt.start != lo or ing_i != hi - 1:
             return None

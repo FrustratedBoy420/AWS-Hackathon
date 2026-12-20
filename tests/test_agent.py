@@ -120,3 +120,18 @@ def test_model_amount_requires_a_whole_word_with_its_spoken_unit() -> None:
         assert (proposal.qty, proposal.qty_max, proposal.amount_text) == (qty, maximum, amount)
     assert isinstance(parse("Add 12 cups of sugar.", "2", "cups"), Rejection)
     assert isinstance(parse("Add sugar.", "a", "spoon"), Rejection)
+
+
+def test_hindi_set_aside_and_infinitive_instruction() -> None:
+    from server import adapter, rules
+
+    line = utt("तीन आलू अलग रख दिए।")
+    expected = rules.propose(state(), line)
+    assert expected and expected.action == "reserve"
+    raw = json.dumps(dict(op="add", quote=line.text, phase="completed", amount_text="तीन",
+                          action="अलग रख दिए", ingredient="आलू"))
+    parsed = adapter.from_model(raw, state(), line)
+    assert getattr(parsed, "action", None) == "reserve"
+    command = rules.propose(state().model_copy(update={"questions": []}),
+                            utt("तेल गरम हो जाए तब नमक डालना।"))
+    assert command and command.phase == "instruction"

@@ -113,3 +113,11 @@ def test_reported_speech_guidance_does_not_supply_the_decision() -> None:
     assert "reported question" in context["speaker_guidance"]
     assert context["sentence"] == line.text
     assert "op" not in context
+
+
+def test_hindi_context_handles_counts_and_never_translates_quotes() -> None:
+    line = utt("तीन आलू अलग रख दिए।")
+    context = json.loads(ac.user_message(state(), line))
+    assert "unit" in context["hindi_guidance"]
+    assert context["sentence"] == line.text
+    assert "hindi_guidance" not in json.loads(ac.user_message(state(), utt("Add salt.")))

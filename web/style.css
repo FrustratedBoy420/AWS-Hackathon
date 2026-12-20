@@ -284,6 +284,12 @@ html[dir=rtl]{--body:Naskh,Source,Devanagari,serif;line-height:1.7}
 #import-bar{display:block;width:100%;accent-color:var(--teal);margin-block:.9rem}
 #import-progress .muted{margin-block:1rem}
 .transcript{margin-top:1.6rem;border-block-start:1px solid var(--line)}
+.held{border-inline-start:3px solid var(--brass);background:var(--highlight);padding-inline:1rem;margin-block:1rem 1.6rem}
+.held summary{color:var(--red);font-size:1rem}
+.held ol{padding-inline-start:1.4rem}
+.held li{border-top:1px dotted var(--brass);padding-block:.85rem}
+.held li::marker{font-weight:600;color:var(--red)}
+.held li>button{color:var(--teal);border-color:var(--teal)}
 #dish-name,#edit-title,#edit-text{display:block;width:100%;margin:.4rem 0 1rem}
 #edit-text{padding:.65rem;font:inherit;color:inherit;border:1px solid #887c64;background:#fffdf7;resize:vertical}
 #copy-edit,#edit-form{margin-block:1rem}

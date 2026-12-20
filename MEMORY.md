@@ -150,3 +150,17 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 ### Household release · 20 Dec
 - PR #14 merged. The next release adds explicit written drafts, microphone language selection, recipe search and local service management. The launcher runs a disposable end-to-end check before startup. Keep the data directory private and use the same path after upgrades.
 - The Linux CPU runtime archive for llama.cpp build 13368 was verified against its published SHA-256. Real Qwen execution still needs the pinned weights. See BUILD-STATUS.md for the voice and SDK evidence.
+
+### Local model integration · 20 Dec
+
+Linux CPU, four CPUs of quota, build `023a63a`. The app used Strands with llama.cpp b13368 and the pinned Qwen3.5-4B Q4_K_M weights. A separate initial evaluation before the targeted context changes returned 18 correct, one clarification and four misses. All four disagreements were held for review. No wrong write was scored. These cases informed development.
+
+| Final text evaluation | Cases | Correct | Expected clarification | Missed | Invalid | Wrong write |
+|---|---:|---:|---:|---:|---:|---:|
+| Smoke | 12 | 10 | 2 | 0 | 0 | 0 |
+| Controls | 5 | 5 | 0 | 0 | 0 | 0 |
+| Pitfalls | 6 | 6 | 0 | 0 | 0 | 0 |
+
+`python -m scripts.evaluate --agent-port 18789` ran against an already loaded service. The first case took 4,958 ms. For the remaining 22 the median was 5,039.5 ms, p95 was 9,420 ms and maximum was 13,492 ms. These are wall times per text case, including all turns. The automated test suite overlapped part of the run. The 23 cases are development checks. They do not measure microphone accuracy, speed on the demo laptop or unseen recordings.
+
+A 390 px Chromium sample replay showed the model selecting e1 from e1 and e2. The guard and reducer accepted the single correction and the interface kept the cue before milk after save and reopen. See [build status](BUILD-STATUS.md) for model provenance, audio checks and remaining work.

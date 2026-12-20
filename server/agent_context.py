@@ -123,6 +123,15 @@ def user_message(state: SessionState, utt: Utterance) -> str:
             "Check who is speaking. A reported question is not an action by this cook. "
             "Use no_change for questions, even without punctuation."
         )
+    if any("\u0900" <= ch <= "\u097f" for ch in utt.text):
+        context["hindi_guidance"] = (
+            "This is a Hindi transcript. Copy Hindi words exactly. An ingredient count has "
+            "amount_text but no unit. Omit absent fields entirely. Never use placeholders. "
+            "Keep the original script in every field. "
+            "Taking ingredients (लिए) or setting them aside (अलग रख दिए) is a completed "
+            "preparation step. Use add for these and copy the full action phrase. A command "
+            "ending in डालना is instruction. For X तब Y, copy X as cue_text."
+        )
     return json.dumps(context, ensure_ascii=False, separators=(",", ":"))
 
 

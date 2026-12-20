@@ -8,7 +8,7 @@ This is a single-machine prototype. Typed input and sample text replay work with
 
 From a checkout or extracted release with Python 3.13, run `python3.13 deploy/install.py` on Linux or `py -3.13 deploy/install.py` on Windows. This sets up the environment, downloads and verifies the local models, launches llama.cpp, warms the services and checks the sample correction, cue, restart and exports. Open <http://127.0.0.1:8765/> after startup.
 
-Choose `--mode voice` for Whisper with rules or `--mode text` for a laptop without models. Use `--check` to verify and exit. See [deployment, service management and recovery](deploy/README.md) for offline startup, private storage, the optional Linux user service and the verification procedure. Package the committed app with `python scripts/package_release.py ../Miraaz-release.zip` using a new output filename.
+Choose `--mode voice` for Whisper with rules or `--mode text` for a laptop without models. Use `--check-assets` to inspect a prepared machine offline without making changes. Use `--check` to run setup and the startup trial, then exit. See [deployment, service management and recovery](deploy/README.md) for offline startup, private storage, the optional Linux user service and the verification procedure. Package the committed app with `python scripts/package_release.py ../Miraaz-release.zip` using a new output filename.
 
 ## Import audio
 

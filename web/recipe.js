@@ -109,16 +109,35 @@ function source(item, data) {
   }
   const allow = data.state.clips_allowed;
   const kind = data.mode === "import" ? "imported" : data.mode === "wav" ? "wav" : item.origin;
-  const stamp = clock(item.start_ms) + " – " + clock(item.end_ms);
+  const stamp = "\u2066" + clock(item.start_ms) + " – " + clock(item.end_ms) + "\u2069";
   block.append(el("span", data.mode === "edited" ? t("edited") : stamp + " · " + t(kind)),
     quote(item.text));
   if (item.clip) block.append(voice(sid, item));
   else if (allow && item.origin !== "typed") block.append(t("noClip"));
   return block;
 }
-export function renderRecipe(box, state, revisions, data = null) {
+function heldReason(attempt) {
+  if (attempt?.rules?.note === "fragment" && !attempt.validation) return t("heldFragment");
+  const reason = attempt?.validation?.reason || attempt?.validation;
+  if (reason === "evidence_not_in_utterance") {
+    const detail = attempt.validation.detail;
+    if (detail === "amount_text" || detail === "article and unit") return t("heldAmount");
+    if (detail === "cue_text") return t("heldCue");
+  }
+  const field = reason === "guard_disagreement" ? attempt.conflict_field : reason;
+  if (["qty", "qty_max", "unit", "amount_text", "negative_quantity"].includes(field)) return t("heldAmount");
+  if (["target_step_id", "question_id", "unknown_target", "unknown_question"].includes(field)) return t("heldTarget");
+  if (field === "ingredient") return t("heldIngredient");
+  if (field === "phase") return t("heldPhase");
+  if (field === "cue_text") return t("heldCue");
+  if (["action", "step_kind", "missing_guard"].includes(field)) return t("heldUnknown");
+  if (field === "op") return t("heldOperation");
+  return t(reason ? "heldOutput" : "heldUnknown");
+}
+export function renderRecipe(box, state, revisions, data = null, correctCopy = null) {
   const evidence = new Map((data?.evidence || []).map(u => [u.id, u]));
   const lookup = id => evidence.get(id?.split(".")[0]) || evidence.get(id);
+  const heldOpen = box.querySelector("details.held")?.open;
   const expanded = new Set([...box.querySelectorAll("details[open]")].map(d => d.dataset.step));
   box.replaceChildren();
   const method = el("div", null, "method");
@@ -143,7 +162,7 @@ export function renderRecipe(box, state, revisions, data = null) {
   } else {
     box.append(el("h3", state.dish ? dish(state.dish) : t("recipe"), "ruled"), method);
   }
-  if (!state.steps.length) method.append(el("p", t("noSteps"), "muted"));
+  if (!state.steps.length) method.append(el("p", t(correctCopy ? "noMethod" : "noSteps"), "muted"));
   const list = el("ol", null, "steps");
   for (const st of state.steps) {
     const li = el("li");
@@ -194,11 +213,33 @@ export function renderRecipe(box, state, revisions, data = null) {
     }
     gaps.append(entry);
   }
-  for (const id of state.pending_utterance_ids) {
-    const item = lookup(id);
-    const li = el("li", t("needs") + " · " + t("noChange"));
-    if (item) li.append(source(item, data));
-    gaps.append(li);
+  if (state.pending_utterance_ids.length) {
+    const attempts = new Map((data.attempts || []).map(a => [a.utterance_id, a]));
+    const held = el("details", null, "held");
+    held.dataset.step = "held";
+    held.open = heldOpen ?? (!correctCopy || !state.steps.length);
+    const entries = el("ol");
+    held.append(el("summary", t("heldPhrases") + " · " + state.pending_utterance_ids.length),
+      el("p", t("heldHelp")), entries);
+    for (const id of state.pending_utterance_ids) {
+      const item = lookup(id);
+      const li = el("li");
+      li.append(el("strong", heldReason(attempts.get(id))));
+      if (item) {
+        // A split phrase has its own words, but only the original line owns a clip.
+        const text = evidence.get(id)?.text || item.text;
+        li.append(source({...item, text}, data));
+        if (correctCopy) {
+          const fix = button(t("fixPhrase"), () => correctCopy(item.id, text));
+          fix.setAttribute("aria-haspopup", "dialog");
+          fix.setAttribute("aria-label", t("fixPhrase") + " · " + text);
+          li.append(fix);
+        }
+      }
+      entries.append(li);
+    }
+    if (correctCopy) box.prepend(held);
+    else box.append(held);
   }
   if (gaps.children.length) box.append(el("h3", t("open")), gaps);
   if (data.mode && data.mode !== "written" && data.evidence?.length) {

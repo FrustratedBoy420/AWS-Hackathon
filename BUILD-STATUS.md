@@ -1,8 +1,26 @@
 # Miraaz · Halwa build · 20 December 2026
 
-**Recording import works with local Whisper. Live acceptance remains open.**
+**Real local Strands inference and Whisper import exercised on Linux.** The laptop, real microphone and consented clip checks remain open.
 
-## Household release candidate
+## Verified model trial · 20 December 2026
+
+The Linux cloud machine had four CPUs of quota. Both model weights matched the SHA-256 values committed in [the downloader](scripts/fetch_models.py). Hugging Face returned HTTP 403. For this test the same Qwen3.5-4B Q4_K_M and Whisper small weights came from [a split Qwen release](https://github.com/xiaocongyu66/qwen35-4b-gguf/releases/tag/v1) and [a Whisper release](https://github.com/kytu282-sys/faster-whisper-small/releases/tag/v1). Whisper's three auxiliary files matched the sizes required by the installer. The app still uses the original download sources and runs inference locally.
+
+- On the previous code, full startup stopped on line three. Qwen treated a command as a plan. A separate run proposed a duplicate addition for the readiness answer. The validator held both proposals for review. The updated context explains command tense, readiness answers and corrections without supplying an expected operation or fixture response.
+- The full launcher ran llama.cpp b13368, the Strands SDK, Whisper and Silero. Warm-up took 9,270 ms for the agent, 1,455 ms for the decoder and 1 ms for voice activity detection in one run. The disposable recipe passed the correction, cue, reopen, PDF and deletion checks.
+- Chromium at 390 × 844 ran **Try the sample** against that live server. This was text replay. The UI displayed six validated turns. Dish metadata was credited to rules. With entries e1 and e2 offered, Strands selected e1 in one SDK call and the reducer accepted revision four. Ghee changed from 2 to 2½ chamach. Carrots stayed unchanged, milk had no amount, and the cue appeared before it. Save, reopen and English PDF download succeeded. The correction took 6,871 ms of agent time plus 3 ms to commit, above the three-second target even before speech processing.
+- On build `023a63a`, the real agent and the rules suite each produced 21 direct results and two expected clarifications on 23 text cases. Zero incorrect writes were scored. [The measurement notes](MEMORY.md#local-model-integration--20-dec) include failures before prompt changes and timing. These development cases informed the changes.
+- A synthetic English M4A initially left one of three statements pending. The adapter now understands “a spoon” as a measured phrase. On retest, the app saved all three agent decisions with no pending phrases or gaps. A 4.625 second file took 19.32 seconds to process with both models loaded. The checker verified restart, clip playback, three PDF languages and deletion.
+- A fresh Linux extraction ran `python3.13 deploy/install.py --check` offline with 73 cached packages, the pre-positioned model files and the llama.cpp archive. It created the virtual environment, verified the assets and completed full startup in 62.27 seconds. All 210 automated tests passed. Ruff and mypy passed.
+
+### Integrated Hindi import and review
+
+- The pinned Whisper and Qwen models processed a 39.444-second synthetic Hindi stress recording made of 12 test utterances. The first run produced zero steps, five pending phrases and a missing method. Whisper misheard several cooking terms. The extraction also confused a past action with a command and proposed a unit for a counted ingredient.
+- With the updated Hindi parsing and model guidance, all 12 intervals produced transcripts, three steps were accepted and five phrases remained pending. The result was saved as incomplete. Processing took 170.09 seconds while other tests were running. Reopening, three PDF exports and deletion passed. This recording is separate from the outstanding 12 consented clips and cannot establish real speech accuracy.
+- Chromium at 320 px checked the reason for a held phrase, keyboard operation, the editor selection and return of focus in all three interface languages using simulated responses. It also checked that a repeated phrase selects the entire line. The wider browser suite passed capture, editing, recovery, playback and export checks with simulated speech.
+- The integrated build passed 234 automated tests, Ruff, mypy and the 23 rules cases. The [read-only laptop check](deploy/README.md#check-a-prepared-laptop-offline) verified the local Linux prerequisites.
+
+## Earlier household release candidate
 
 The release follows merged PR #14. The [installer and service instructions](deploy/README.md) cover Python 3.13 on a single machine. The package excludes the private planning materials, local databases, audio and model binaries.
 
@@ -92,7 +110,7 @@ Counts below cover named scenarios. They overlap and are separate from human or 
 | R6 Questions | 5/5 focused cases | Unrelated action, unclear answer, skip, timeout and post-stop target resolution in tests/test_delivery.py. The prompt waits for three quiet seconds. |
 | R7 Sources | 2/2 retention modes | Distinct PCM ranges, consent off and on, scoped playback after restart in tests/test_delivery.py. Browser audio used a synthetic WAV. |
 | R8 Persistence | 1/1 browser restart and deletion sequence | New process, saved playback, confirmed removal. tests/test_delivery.py also covers stale writes, journal replay, failed projection, failed clip write and interrupted recovery. |
-| R9 Strands | 0 live trials, blocked | tests/test_agent.py exercises the provider with simulated responses. A genuine accepted demo correction and its trace are still required. |
+| R9 Strands | Real Qwen correction observed on Linux | One mobile browser text replay displayed the offered IDs, SDK proposal, validation and revision. Repeat on the demo laptop with the microphone. |
 | R10 and R11 | Deferred | Branching and reference lookup remain outside the halwa release. |
 
 Silero detected voiced frames in 4/4 synthetic handoff WAVs. No ASR accuracy follows from that observation. The unmodified historical suite passed 18/18 and both scripted CLI demos ran separately. Neither counts as a live end-to-end trial.
@@ -103,7 +121,7 @@ On the clean rules run the first text case took 4 ms. Across the other 22 cases 
 
 The local decision drawer includes queue, endpoint, ASR, SDK attempt count, agent, commit and estimated visible latency when available. Browser timing runs from receipt of the last voiced worklet frame to a second animation callback. It excludes device buffering and can be absent if the page closes or paint is delayed. SDK attempts include a possible transport retry. The readiness probe checks the local service, not proposal quality.
 
-1. Obtain the pinned models on an approved machine. The cloud proxy denied access to Hugging Face. No cloud fallback is enabled. Warm up and run the Strands text tests. Inspect the real offered IDs, input, proposal, validator and resulting revision together.
+1. Repeat full startup and the Strands text tests on the intended demo laptop with the verified models. Inspect the real offered IDs, input, proposal, validator and resulting revision together.
 2. Use the same 12 permissioned clips for paired ASR checks. Rehearse the full microphone script three times on the demo laptop with screen recording. Verify no wrong updates, the correction, cue, restart and voice playback. Measure cold startup separately from warm median, p95 and maximum. Keep recordings and traces local.
 3. Observe a consenting cook and a second learner. Check keyboard access, findability and source playback. Verify dependency and asset licenses, publication permissions, organizer requirements and video links before release. No submission or public recording was made.
 
