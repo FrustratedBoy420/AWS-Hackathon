@@ -1,0 +1,86 @@
+# Miraaz · Halwa build · 20 December 2026
+
+**Ready for local text and simulated audio review. Live acceptance remains open.**
+
+Tested implementation `0db15f994d4440c665d6ddddb5b9e3089458a828` on top of main `6fa30c9`. Run `git rev-parse HEAD` for the checkout including documentation. The release check used Linux x86_64, AMD EPYC 9V74, four CPUs of quota, 32 GiB memory limit, Python 3.13.5 and headless Chromium 156.0.8078.79. The intended demo laptop, real microphone and screen recorder were unavailable.
+
+## Run locally
+
+Use one process and a browser on the same trusted computer. From the repository root in Bash, run the following. [README](README.md) includes Windows setup and demo instructions.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+MIRAAZ_PORT=8765 python -m server.app
+```
+
+Choose **Record a recipe → Sample text replay → Start**. After the answer, choose **Finish & review → Save recipe**. Restart, reload the home page to refresh local access, then open **Recipes**. Use **Correction history & sources** to compare the quotes. Deletion requires confirmation.
+
+For local speech and agent mode, install the approved weights and run llama.cpp b13368 on loopback. These are the intended commands on a machine with model access. Use a second activated terminal for the app.
+
+```bash
+python scripts/fetch_models.py whisper
+python scripts/fetch_models.py qwen
+llama-server -m models/qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8787 -c 4096 -np 1 --reasoning off --no-webui
+```
+
+```bash
+MIRAAZ_ASR=1 MIRAAZ_AGENT=1 MIRAAZ_LLM_PORT=8787 MIRAAZ_WARMUP=1 MIRAAZ_PORT=8765 python -m server.app
+```
+
+Installed packages include FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, NumPy 2.5.5, faster-whisper 1.2.1, ONNX Runtime 1.32.0 and Strands Agents 1.70.0. The intended ASR is Whisper small CPU INT8. The intended Strands provider is LlamaCppModel with Qwen3.5-4B Q4_K_M, temperature zero, thinking disabled and constrained JSON. See [the downloader](scripts/fetch_models.py) for model revisions, SHA-256 digests and sources. Model inference and native llama.cpp were unavailable in this environment. The SDK test uses a simulated streaming response. No AWS credentials are needed.
+
+## Reproduce verification
+
+```bash
+python -m pytest -q
+python -m pytest -q tests/test_halwa.py tests/test_delivery.py
+ruff check .
+mypy server
+python -m scripts.evaluate
+node --input-type=module --check < web/app.js
+node --input-type=module --check < web/recipe.js
+node --check web/pcm-worklet.js
+```
+
+Optional browser smoke uses a Python interpreter with Playwright, plus the app environment at `.venv`. It creates a temporary database and uses a fake device. On the test host, run `CHROMIUM=/usr/bin/chromium python tests/browser_smoke.py` from the root with the Playwright interpreter. For model checks use `python -m scripts.evaluate --agent-port 8787`, then add `--clips data/clips` once consented files 01.wav through 12.wav are available. Those isolated WAV probes do not exercise live endpointing.
+
+## Observed results
+
+A clean extraction of the runtime, tests, fixtures and contracts installed 79 packages with `uv venv --python /usr/bin/python3.13 .venv` and `uv pip install --offline -r requirements-dev.txt` from a populated cache. **161 passed, zero failed**. Ruff and mypy passed, including 17 server modules. The 23 text cases covered 12 smoke probes, five controls and six pitfalls. There were 21 direct results, two expected clarifications and zero silent wrong updates in this set.
+
+Counts below cover named scenarios. They overlap and are separate from human or field accuracy. A blocked row has no end-to-end result.
+
+| Requirement | Observed checks | Evidence and limits |
+|---|---|---|
+| R1 Consent and controls | 2/2 browser scenarios | Denied permission created no session. The fake mic released tracks on pause and stop, then resumed in the same recipe. See tests/browser_smoke.py. |
+| R2 Live updates and pressure | 3/3 automated probes | Slow recognition, frame gap and full queue in tests/test_asr.py. Device loss also produces an incomplete card. Sustained laptop load remains open. |
+| R3 Amounts | 23/23 text outcomes across the combined suite | tests/test_evaluate.py, tests/test_variants.py, tests/test_delivery.py. Spoken clips remain unscored. |
+| R4 Correction | 2/2 typed browser widths and 1/1 timed replay | Verified 2 → 2½ and quotes. Tests preserve carrot state, both source clips, reversal and explicit disambiguation. |
+| R5 Order | 1/1 timed sample replay | Cue above milk, unknown milk quantity, phase checks in fixture tests. See fixtures/halwa.json. |
+| R6 Questions | 5/5 focused cases | Unrelated action, unclear answer, skip, timeout and post-stop target resolution in tests/test_delivery.py. The prompt waits for three quiet seconds. |
+| R7 Sources | 2/2 retention modes | Distinct PCM ranges, consent off and on, scoped playback after restart in tests/test_delivery.py. Browser audio used a synthetic WAV. |
+| R8 Persistence | 1/1 browser restart and deletion sequence | New process, saved playback, confirmed removal. tests/test_delivery.py also covers stale writes, journal replay, failed projection, failed clip write and interrupted recovery. |
+| R9 Strands | 0 live trials, blocked | tests/test_agent.py exercises the provider with simulated responses. A genuine accepted demo correction and its trace are still required. |
+| R10 and R11 | Deferred | Branching and reference lookup remain outside the halwa release. |
+
+Silero detected voiced frames in 4/4 synthetic handoff WAVs. No ASR accuracy follows from that observation. The unmodified historical suite passed 18/18 and both scripted CLI demos ran separately. Neither counts as a live end-to-end trial.
+
+## Timing and remaining gates
+
+On the clean rules run the first text case took 3 ms. Across the other 22 cases the median was 2 ms, nearest-rank p95 was 3 ms and maximum was 4 ms. This excludes audio, model startup and screen paint. **Real cold load, warm speech-to-visible latency, the 12 consented clip outcomes and human usability results remain unmeasured.** The three-second visible update target is unverified.
+
+The local decision drawer includes queue, endpoint, ASR, SDK attempt count, agent, commit and estimated visible latency when available. Browser timing runs from receipt of the last voiced worklet frame to a second animation callback. It excludes device buffering and can be absent if the page closes or paint is delayed. SDK attempts include a possible transport retry. The readiness probe checks the local service, not proposal quality.
+
+1. Obtain the pinned models on an approved machine. The cloud proxy denied access to Hugging Face. No cloud fallback is enabled. Warm up and run the Strands text tests. Inspect the real offered IDs, input, proposal, validator and resulting revision together.
+2. Use the same 12 permissioned clips for paired ASR checks. Rehearse the full microphone script three times on the demo laptop with screen recording. Verify no wrong updates, the correction, cue, restart and voice playback. Measure cold startup separately from warm median, p95 and maximum. Keep recordings and traces local.
+3. Observe a consenting cook and a second learner. Check keyboard access, findability and source playback. Verify dependency and asset licenses, publication permissions, organizer requirements and video links before release. No submission or public recording was made.
+
+## Implementation choices and limits
+
+- Kept Python 3.13, plain JS and one bidirectional WebSocket with REST for saved recipes. The existing project contract uses exact binary halves and quarters. No household unit conversion is attempted.
+- A final with multiple sentences can produce multiple bounded statement turns. Partial repairs are held. The rules guard checks the entire recipe. Rejected attempts stay pending. Local traces can contain the cook's words.
+- The app supports one household and one active session. It checks loopback host, origin and a process-local browser cookie. The cookie is shared across that browser's recipes. Local files are unencrypted. The development app factory supports unprotected test clients. Use the documented module entry point.
+- A disconnect marks the session incomplete. There is no transparent network resume, disk spooling or background microphone restart. Review supports explicit pending choices and skips. Missing or rejected speech may require a new take. Duplicates are suppressed with current state or a conflict response.
+- SQLite stores immutable revisions, transactional projection changes, attempts and saved metadata. Save compares the materialized card with replayed changes for journaled sessions. Legacy sessions receive a checkpoint on the first new state write. Clip files are separate and reconciled at startup. App deletion does not remove original WAV inputs or external backups.
