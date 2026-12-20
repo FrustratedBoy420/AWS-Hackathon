@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -65,8 +66,7 @@ public final class MainActivity extends Activity {
         address.setText(getPreferences(MODE_PRIVATE).getString("server", ""));
         findViewById(R.id.usb).setOnClickListener(v -> connect(Endpoint.USB));
         findViewById(R.id.sample).setOnClickListener(v -> {
-            attempt++;
-            open(Endpoint.SAMPLE);
+            if (web == null) open(Endpoint.SAMPLE);
         });
         findViewById(R.id.toggle).setOnClickListener(v -> {
             boolean show = remote.getVisibility() != View.VISIBLE;
@@ -123,13 +123,37 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void rendererFailed(String base) {
+        if (isFinishing() || isDestroyed()) return;
+        disconnect();
+        message(R.string.webview_error);
+        if (Endpoint.SAMPLE.equals(base)) return;
+        // No cookies, recording or session identifier are handed to another app.
+        new AlertDialog.Builder(this).setTitle(R.string.browser)
+                .setMessage(getString(R.string.webview_error) + "\n\n" + base)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.browser, (dialog, which) -> {
+                    Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(base + "/#miraaz-android"))
+                            .addCategory(Intent.CATEGORY_BROWSABLE);
+                    try { startActivity(browser); }
+                    catch (ActivityNotFoundException e) { message(R.string.no_browser); }
+                }).show();
+    }
+
     private void open(String base) {
+        ++attempt;
         message(0);
         origin = base;
         boolean sample = Endpoint.SAMPLE.equals(base);
         if (!sample && !Endpoint.USB.equals(base))
             getPreferences(MODE_PRIVATE).edit().putString("server", base).apply();
-        WebView view = web = new WebView(this);
+        final WebView view;
+        try { view = new WebView(this); }
+        catch (RuntimeException unavailable) {
+            rendererFailed(base);
+            return;
+        }
+        web = view;
         view.setBackgroundColor(0xfffcf7ea);
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -142,6 +166,19 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
         view.setWebChromeClient(new Chrome());
         view.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                if (v == web) {
+                    // A dead renderer cannot accept callbacks or stopLoading().
+                    web = null;
+                    mic = null;
+                    file = null;
+                    root.removeView(v);
+                    v.destroy();
+                    rendererFailed(base);
+                }
+                return true;
+            }
+
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String url = r.getUrl().toString();
                 if (sample && (base + "/").equals(url)) {

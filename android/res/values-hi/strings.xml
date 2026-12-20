@@ -17,4 +17,7 @@
     <string name="no_picker">फ़ाइल चुनने की सुविधा नहीं मिली।</string>
     <string name="failed">PDF नहीं सहेजी जा सकी। कनेक्शन जाँचकर फिर कोशिश करें।</string>
     <string name="saved">रेसिपी की PDF सहेजी गई।</string>
+    <string name="webview_error">रेसिपी का पन्ना बंद हो गया। Android System WebView अपडेट करके दोबारा कोशिश करें। अधूरी रेसिपी ड्राफ़्ट में देखें।</string>
+    <string name="browser">ब्राउज़र में खोलें</string>
+    <string name="no_browser">ब्राउज़र नहीं मिला। Android System WebView अपडेट करके दोबारा कोशिश करें।</string>
 </resources>

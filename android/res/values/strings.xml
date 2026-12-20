@@ -17,4 +17,7 @@
     <string name="no_picker">No document picker available.</string>
     <string name="failed">Could not save the PDF. Check the connection and try again.</string>
     <string name="saved">Recipe PDF saved.</string>
+    <string name="webview_error">The cookbook display stopped. Update Android System WebView and try again. Check your drafts for unsaved work.</string>
+    <string name="browser">Open in browser</string>
+    <string name="no_browser">No browser found. Update Android System WebView and retry.</string>
 </resources>

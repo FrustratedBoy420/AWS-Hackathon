@@ -248,7 +248,25 @@ def android(browser: Browser, url: str) -> None:
     pdf.delete()
     delete(page)
     page.close()
-    print("Android storage, background mic pause and PDF navigation passed", flush=True)
+    fallback = browser.new_page(viewport={"width": 360, "height": 760})
+    start(fallback, url + "#miraaz-android")
+    assert "connected computer" in fallback.inner_text("[data-i18n=computer_consent]")
+    fallback.check("[value=typed]")
+    fallback.click("#btn-start")
+    fallback.fill("#typed-text", "Do chamach ghee daala.")
+    fallback.press("#typed-text", "Enter")
+    fallback.wait_for_selector("#live-card .steps li")
+    fallback.click("#btn-stop")
+    fallback.click("#save")
+    fallback.wait_for_selector("#pdf:visible")
+    with fallback.expect_download() as event:
+        fallback.click("#pdf")
+    pdf = event.value
+    assert pdf.url.startswith("blob:") and pdf.path().read_bytes().startswith(b"%PDF-")
+    pdf.delete()
+    delete(fallback)
+    fallback.close()
+    print("Android storage, mic pause, native and browser PDF downloads passed", flush=True)
 
 
 def replay(browser: Browser, url: str) -> None:

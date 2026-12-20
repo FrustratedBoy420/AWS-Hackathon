@@ -30,6 +30,10 @@ For a previously installed laptop, update the checkout to the mobile release bef
 
 If you already have a running server, only the phone terminal is needed. The connector requires a ready service with the normal Miraaz response headers. It refuses to replace a pre-existing mapping. Inspect `adb reverse --list` if the port is occupied. The direct equivalent for manual operation is `adb reverse tcp:8765 tcp:8765` followed by `adb reverse --remove tcp:8765` when finished.
 
+## If Android System WebView stops
+
+Update Android System WebView and reopen Miraaz. If the renderer stops during a connected session, the app offers **Open in browser** for the same server. This starts a new page and keeps downloads in the browser. Check your recipe book for any incomplete drafts. An interrupted recording cannot be resumed automatically. For USB you can also open <http://127.0.0.1:8765/#miraaz-android> on the phone while the connector is running. The offline sample requires a working WebView.
+
 ## Private HTTPS
 
 Use **Use a private HTTPS server** only with a trusted, already deployed Miraaz service. Enter the HTTPS origin without a path or credentials. Anyone running that server can see the cookbook and processed recordings. The client requires a valid certificate and a direct 204 response to GET /readyz. The web root, protected API, session cookie and /ws WebSocket must work together at that same origin. The app does not disable certificate checks or supply an AWS login.

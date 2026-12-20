@@ -5,6 +5,8 @@ import { dish, initLanguage, kitchenCover, lang, question, reasonKey, setLanguag
 
 const $ = id => document.getElementById(id);
 const androidClient = navigator.userAgent.endsWith(" MiraazAndroid/1");
+// A browser opened after WebView failure uses normal browser PDF downloads.
+const androidConnection = androidClient || location.hash === "#miraaz-android";
 const S = { stopped: true, ws: null, stream: null, audioCtx: null, page: "", version: 0 };
 let currentRecipe;
 let deleting;
@@ -392,7 +394,7 @@ async function stopSession() {
   else S.ws?.close();
 }
 window.addEventListener("pagehide", stopSession);
-if (androidClient) {
+if (androidConnection) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && S.mode === "live" && !S.stopped && !S.stopping && !S.paused) {
       $("btn-pause").click();
@@ -852,7 +854,7 @@ $("nav-list").onclick = () => {
 };
 const hosted = document.documentElement.dataset.cloudStorage === "true" ||
   (location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname));
-if (hosted || androidClient) {
+if (hosted || androidConnection) {
   for (const name of ["consent", "local", "photoHint"]) {
     const prefix = hosted ? "hosted_" : "computer_";
     document.querySelector('[data-i18n="' + name + '"]').dataset.i18n = prefix + name;

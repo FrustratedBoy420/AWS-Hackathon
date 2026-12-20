@@ -17,4 +17,7 @@
     <string name="no_picker">فائل منتخب کرنے کی سہولت دستیاب نہیں۔</string>
     <string name="failed">PDF محفوظ نہیں ہوئی۔ کنکشن چیک کرکے دوبارہ کوشش کریں۔</string>
     <string name="saved">ترکیب کی PDF محفوظ ہوگئی۔</string>
+    <string name="webview_error">ترکیب کا صفحہ بند ہو گیا۔ Android System WebView کو اپ ڈیٹ کر کے دوبارہ کوشش کریں۔ ادھوری ترکیبیں مسودوں میں دیکھیں۔</string>
+    <string name="browser">براؤزر میں کھولیں</string>
+    <string name="no_browser">براؤزر نہیں ملا۔ Android System WebView کو اپ ڈیٹ کر کے دوبارہ کوشش کریں۔</string>
 </resources>
