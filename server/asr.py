@@ -17,6 +17,11 @@ from server.recordings import write_clip
 FRAME_MS = 32
 TAIL = 15  # 480 ms
 HOTWORDS = "gajar halwa ghee chamach dhai doodh bhuno paani"
+# Vocabulary only. No quantities, demo lines or ordered recipe instructions.
+HINDI_KITCHEN = (
+    "नमक, तेल, घी, चीनी, गाजर, दूध, हलवा, पानी, चम्मच, भूनो, डालो, प्याज़, टमाटर, "
+    "अदरक, लहसुन, मिर्च, आटा, चावल, आलू, चाय, चिकन, हल्दी, दही, इलायची, जीरा"
+)
 Detector = Callable[[bytes], bool]
 Recognizer = Callable[[bytes], tuple[str, str]]
 Send = Callable[[list[Delta]], Awaitable[None]]
@@ -47,6 +52,7 @@ class SpeechEngine:
     detector: Callable[[], Detector] = Silero
     warm_decoder: Callable[[], None] | None = None
     label: str = "Simulated speech"
+    transcribe_file: Callable[[bytes, str], tuple[str, str]] | None = None
 
     @classmethod
     def local(cls, directory: Path) -> SpeechEngine:
@@ -64,12 +70,24 @@ class SpeechEngine:
                                                condition_on_previous_text=False)
             return "".join(seg.text for seg in segments).strip(), info.language
 
+        def transcribe_file(pcm: bytes, language: str) -> tuple[str, str]:
+            # Import already ran VAD. Do not inject the demo recipe as a prompt.
+            samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / np.float32(32768)
+            segments, info = model.transcribe(
+                samples, language=None if language == "auto" else language,
+                vad_filter=False, condition_on_previous_text=False, temperature=0,
+                beam_size=3, no_repeat_ngram_size=4,
+                hotwords=HINDI_KITCHEN if language == "hi" else None,
+            )
+            return "".join(seg.text for seg in segments).strip(), info.language
+
         def warm_decoder() -> None:
             segments, _ = model.transcribe(np.zeros(16000, dtype=np.float32),
                                            language="hi", vad_filter=False)
             list(segments)
 
-        return cls(recognize, warm_decoder=warm_decoder, label="Whisper small · CPU INT8")
+        return cls(recognize, warm_decoder=warm_decoder, label="Whisper small · CPU INT8",
+                   transcribe_file=transcribe_file)
 
 
 class LiveSpeech:

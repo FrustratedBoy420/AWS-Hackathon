@@ -17,7 +17,14 @@ from server.contracts import Phase, Proposal, Question, SessionState, Step, Step
 Make = Callable[..., Proposal]
 
 _SPLIT = re.compile(r"(?<=[.?!।])\s+")
-_DIGIT = re.compile(r"^\d+(?:\.\d+)?$")
+_DIGIT = re.compile(r"^\d{1,8}(?:\.\d{1,6})?$")
+_COMMANDS = {"take", "add", "pour", "stir", "grate", "chop", "cut", "cook", "boil",
+             "sauté", "saute"}
+_EN_NEGATED = re.compile(r"\b(?:don['’]t|didn['’]t|never|not|without|no|avoid|skip)\b", re.I)
+_CLAUSE = re.compile(
+    r"(?:,\s*|\s+(?:and|then|and then)\s+)(?=(?:now |then )?(?:add|pour|stir|grate|chop|"
+    r"cut|cook|boil|sauté|saute)\b)", re.I
+)
 _DISH_LEAD = {"aaj", "dekho", "haan", "han", "toh", "to", "accha", "acha", "achha", "ji", "chalo"}
 _PROGRESSIVE = {"rahe", "rahi", "raha", "rahen", "rahin"}
 _UNITS = set(lx.UNITS.values())
@@ -98,12 +105,26 @@ def _amount_before(toks: list[str], raw: list[str], end: int, start: int = 0) ->
     """Find the amount that ends right before index end (the ingredient)."""
     k = end - 1
     unit = None
+    if k > start and toks[k] == "of":
+        k -= 1
     if k >= start and toks[k] in _UNITS:
         unit, k = toks[k], k - 1
     while k >= start and toks[k] in _FILLER:
         k -= 1
     if k < start:
         return None
+    if k >= start + 2 and toks[k-1] in {"to", "se", "or", "ya", "या"}:
+        lower, upper = _num(toks[k-2]), _num(toks[k])
+        if lower is not None and upper is not None and lower < upper:
+            return Amount(lower, upper, " ".join(raw[k-2:k+1]), unit, k-2, end)
+    if k >= start + 3 and toks[k-2:k+1] == ["and", "a", "aadha"]:
+        whole = _num(toks[k-3])
+        if whole is not None:
+            return Amount(whole + .5, None, " ".join(raw[k-3:k+1]), unit, k-3, end)
+    if unit and toks[k] in {"a", "an"}:
+        if k > start and toks[k - 1] == "aadha":
+            return Amount(0.5, None, "half", unit, k-1, end)
+        return Amount(1, None, toks[k], unit, k, end)
     if toks[k] in _QUAL:
         return Amount(None, None, toks[k], unit, k, end)
     if _num(toks[k]) is None:
@@ -150,12 +171,15 @@ def _verbs(toks: list[str], lo: int, hi: int) -> tuple[str | None, StepKind]:
 
 
 def _is_future(raw: list[str]) -> bool:
-    return any(lx.is_future_verb(w) or w.endswith(_DEV_FUTURE) for w in raw)
+    return "will" in raw or any(lx.is_future_verb(w) or w.endswith(_DEV_FUTURE) for w in raw)
 
 
 def _phase(toks: list[str], raw: list[str], future: bool) -> Phase:
     if future:
         return "planned"
+    first = next((w for w in raw if w not in {"now", "then", "and", "please", "next"}), "")
+    if first in _COMMANDS and not set(raw) & {"kar", "कर"}:
+        return "instruction"
     verbs = _ADD | _COOK | _PREP
     for i, (t, w) in enumerate(zip(toks, raw, strict=True)):
         if t in verbs and (w.endswith(("o", "ो", "िए", "ें")) or
@@ -215,6 +239,13 @@ def statements(state: SessionState, utt: Utterance) -> list[Utterance]:
         if _answer_like(lx.tokens(utt.text), raw):
             return [utt]
     parts = [p for p in (_SPLIT.split(utt.text.strip())) if _clean(p)]
+    # Separate explicit commands while retaining the parent clip and literal quotes.
+    # Never split away a condition or negation that may govern the entire sentence.
+    parts = [piece for part in parts for piece in (
+        [part] if _EN_NEGATED.search(part) or set(lx.tokens(part)) & (
+            lx.NEGATION | lx.HYPOTHETICAL | {"if", "unless", "will", "would", "could"}
+        ) or part.endswith("?") else _CLAUSE.split(part)
+    )]
     if len(parts) <= 1:
         return [utt]
     return [utt.model_copy(update={"id": f"{utt.id}.{n}", "text": p,
@@ -264,6 +295,12 @@ def propose(
     if ("yesterday" in words or
             words & {"kal", "कल"} and words & {"tha", "thi", "the", "था", "थी", "थे"}):
         return mk(op="no_change", note="previous_batch")
+    if re.search(r"(?:^|\s)मत(?:डाल|दाल|मिल)", text):
+        return mk(op="no_change", note="negation")
+    if (norm != "skip" and _EN_NEGATED.search(text)) or words & {
+        "if", "unless", "would", "could", "might"
+    }:
+        return mk(op="no_change", note="conditional_or_negative")
     future = _is_future(raw)
 
     # 1. A pending question gets first claim on the statement.
@@ -313,15 +350,32 @@ def propose(
     verb, kind = _verbs(toks, lo, hi)
     if ing_i is None:
         return None
+    # A compound list without separate instructions cannot be attached safely.
+    if len(set(toks[lo:hi]) & _INGREDIENTS) > 1:
+        return None
+    if re.search(r"\d\s*[/⁄]\s*\d|[¼½¾]|\d,\d", text):
+        return None
     amt = _amount_before(toks, raw, ing_i, lo)
+    reserve = re.search(r"(?<!\w)(?:अलग रख|alag rakh|set aside|reserve)(?:\s|$)", norm)
+    if reserve:
+        verb, kind = "reserve", "prep"
+    elif words & {"रख", "रखा", "रखी", "rakh", "rakha", "rakhi"}:
+        return None
+    if verb is None and amt and ing_i+1 < hi and raw[ing_i+1] in {"लिए", "liye", "liya"}:
+        # Hindi "के लिए" is a purpose clause, never evidence that anything was taken.
+        verb, kind = "lena", "prep"
     if verb is None:
         if not amt or amt.start != lo or ing_i != hi - 1:
             return None
         verb = "daalna"
+    if verb == "lena" and not amt:
+        return None
     fields = {"ingredient": toks[ing_i], "action": verb, "step_kind": kind,
               "qty": amt.qty if amt else None, "qty_max": amt.qty_max if amt else None,
               "amount_text": amt.text if amt else None, "unit": amt.unit if amt else None,
               "phase": _phase(toks, raw, future), "cue_text": cue}
+    if reserve and norm.startswith(("set aside ", "reserve ")):
+        fields["phase"] = "instruction"
     last = state.steps[-1] if state.steps else None
     if last is not None and fields["phase"] == "completed" and last.phase == "completed" and \
             (last.ingredient, last.qty, last.unit) == (fields["ingredient"], fields["qty"],

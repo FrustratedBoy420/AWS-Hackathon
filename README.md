@@ -4,6 +4,10 @@ Miraaz keeps a recipe while a cook explains gajar ka halwa in Hindi, English or 
 
 This is a single-machine prototype. Typed input and sample text replay work without model downloads. Live microphone and WAV replay need local Whisper weights. The optional agent uses the open-source AWS Strands SDK with a local llama.cpp server. No AWS credentials or paid inference are required.
 
+## Import audio
+
+With Whisper enabled, choose **Import a recording** in the recipe book. Review the timestamped transcript, play retained voice clips and correct a separate text copy if needed. [Recording setup and verification](docs/RECORDINGS.md) covers phone files, offline setup, privacy, cancellation and testing. The explicit recording language is separate from the screen language.
+
 ## Run the text demo
 
 From the project root with Python 3.13, use Bash on Linux or macOS.
@@ -31,11 +35,12 @@ In **Type lines**, use the cook lines from [the demo fixture](fixtures/halwa.jso
 
 ## Use the family cookbook
 
-For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install Pillow.
+For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install the image, recording and PDF dependencies. Restart the app after updating.
 
 - Choose **English**, **हिन्दी** or **اردو** in the header. The browser remembers your interface language. The original quotes stay intact. Switching languages does not change speech recognition.
 - Open a saved recipe and choose **Add photo** or **Change photo**. Pick one of the seven kitchen photos or a still JPEG, PNG or WebP up to 8 MiB and 24 megapixels. The recipe book shows a thumbnail and the open recipe shows a full-width cover.
 - A custom cover and thumbnail stay in the local database until replaced, removed or deleted with the recipe. The seven included photos are public app assets. Palak chicken and mutton nihari use matching default photos.
+- Select **Download PDF** on a saved recipe. The A4 file uses the selected interface language, current cover, ingredients, corrected amounts and steps. Cooking cues stay in the cook’s words. Incomplete recipes carry a warning. Review the photo and quotes before sharing. Deleting the recipe leaves downloaded files on your device.
 - Select **Cook step by step** for larger instructions. See the [design and accessibility notes](docs/COOKBOOK.md).
 
 ## Use local audio and the recipe agent

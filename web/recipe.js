@@ -44,8 +44,11 @@ function voice(sid, item) {
   return b;
 }
 
+function ingredient(key) {
+  return t(key === "palak" ? "spinach" : key);
+}
 function words(st) {
-  const pair = [t(st.action), t(st.ingredient)].filter(Boolean);
+  const pair = [t(st.action), ingredient(st.ingredient)].filter(Boolean);
   return (lang === "en" ? pair : pair.reverse()).join(" ");
 }
 function quote(text) {
@@ -72,7 +75,7 @@ export function renderGuide(box, data, index) {
   box.append(el("h3", words(step)), el("p", amount(step) + " · " + t(step.phase)));
   for (const id of step.evidence_ids) {
     const item = lookup(id);
-    if (item?.clip && id !== step.cue_utterance_id) box.append(source(item, data.state.session_id, true));
+    if (item?.clip && id !== step.cue_utterance_id) box.append(source(item, data));
   }
 }
 function qty(n) {
@@ -89,16 +92,19 @@ function amount(step) {
   const quantity = lang === "ur" && step.qty != null ? "\u2066" + value + "\u2069" : value;
   return quantity + (step.unit ? " " + t(step.unit) : "");
 }
-function source(item, sid, allow) {
+function source(item, data) {
+  const sid = data.state.session_id;
+  const allow = data.state.clips_allowed;
+  const kind = data.mode === "import" ? "imported" : data.mode === "wav" ? "wav" : item.origin;
   const block = el("blockquote", null, "source");
-  block.append(el("span", clock(item.start_ms) + " – " + clock(item.end_ms) + " · " + t(item.origin)),
+  const stamp = clock(item.start_ms) + " – " + clock(item.end_ms);
+  block.append(el("span", data.mode === "edited" ? t("edited") : stamp + " · " + t(kind)),
     quote(item.text));
   if (item.clip) block.append(voice(sid, item));
   else if (allow && item.origin !== "typed") block.append(t("noClip"));
   return block;
 }
 export function renderRecipe(box, state, revisions, data = null) {
-  const sid = state.session_id;
   const evidence = new Map((data?.evidence || []).map(u => [u.id, u]));
   const lookup = id => evidence.get(id?.split(".")[0]) || evidence.get(id);
   const expanded = new Set([...box.querySelectorAll("details[open]")].map(d => d.dataset.step));
@@ -110,7 +116,7 @@ export function renderRecipe(box, state, revisions, data = null) {
     const ingredients = el("ul", null, "ingredients");
     for (const step of state.steps.filter(st => st.ingredient)) {
       const li = el("li");
-      const name = el("span", t(step.ingredient));
+      const name = el("span", ingredient(step.ingredient));
       name.append(el("small", t("step") + " " + step.ord));
       li.append(name, el("strong", amount(step)));
       ingredients.append(li);
@@ -152,7 +158,7 @@ export function renderRecipe(box, state, revisions, data = null) {
         if (item) {
           const r = revisions.find(rev => rev.step_id === st.id && rev.utterance_id === id);
           if (r) details.append(el("b", t("revision") + " " + r.rev + " · " + t(r.decided_by)));
-          details.append(source(item, sid, state.clips_allowed));
+          details.append(source(item, data));
         }
       }
       li.append(details);
@@ -172,17 +178,27 @@ export function renderRecipe(box, state, revisions, data = null) {
     const entry = el("li", pending ? t("confirm") : question(q, state) + " · " + t(q.status));
     if (pending) {
       const item = lookup(JSON.parse(q.pending_proposal_json).utterance_id);
-      if (item) entry.append(source(item, sid, state.clips_allowed));
+      if (item) entry.append(source(item, data));
     }
     gaps.append(entry);
   }
   for (const id of state.pending_utterance_ids) {
     const item = lookup(id);
     const li = el("li", t("needs") + " · " + t("noChange"));
-    if (item) li.append(source(item, sid, state.clips_allowed));
+    if (item) li.append(source(item, data));
     gaps.append(li);
   }
   if (gaps.children.length) box.append(el("h3", t("open")), gaps);
+  if (["import", "edited"].includes(data.mode)) {
+    const transcript = el("details", null, "transcript");
+    transcript.dataset.step = "transcript";
+    transcript.open = !state.steps.length || expanded.has("transcript");
+    transcript.append(el("summary", t("transcript")), el("p", t(data.mode === "edited" ? "edited" : "verifyText"), "muted"));
+    for (const item of data.evidence) {
+      if (!item.id.includes(".")) transcript.append(source(item, data));
+    }
+    box.append(transcript);
+  }
 }
 
 export function renderTrace(ol, traces) {

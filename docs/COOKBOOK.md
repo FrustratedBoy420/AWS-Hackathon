@@ -9,12 +9,19 @@ The previous screen gave the recording setup, saved recipes and technical inform
 - **Read at the stove.** Choose **Cook step by step** to see one instruction at a time. Previous and Next work with a keyboard. The cook's cue stays with its step. The full recipe keeps correction history and the original words available for comparison.
 - **Switch scripts without losing your place.** English, Hindi and Urdu share the same controls. Urdu changes the reading direction. Fractions keep their digit order. Transcript quotes and technical evidence stay in their original form. The language selection lives in the browser.
 
+## Take a recipe with you
+
+**Download PDF** appears after saving. Choose the reading language first. Open the file offline or print it on A4. Ingredients link to step numbers so separate additions stay distinct. Missing quantities remain unspecified. The cook’s cue appears just before the matching instruction. The document includes the cover if available, with the same photo priority as the recipe book.
+
+The app renders the PDF locally with Typst and embedded fonts. The server accepts a saved recipe ID and one of the three interface languages. It uses a fixed template with recipe values passed as data. The PDF omits the full transcript, previous revisions, diagnostics and audio. A cue can still contain personal words. Check the file before sharing. The app cannot revoke downloaded copies.
+
 ## Check the experience
 
 1. Navigate by Tab and Shift+Tab. Check visible focus, target sizes, labels and the skip link. Open a kitchen photo, use the arrow keys and press Escape. Check that focus returns to the opener.
 2. Try English, Hindi and Urdu at phone and laptop widths. Check the longest labels and 2½ chamach. Zoom in, check wrapping and read the white heading against both photos. Confirm that recording state is available as text.
 3. Save a typed recipe. Choose **Add photo** or **Change photo**. Try a gallery photo and a local file. Reopen after a restart. Remove the custom cover and check that the default returns. Delete the recipe and verify that its local copies disappear.
-4. Ask a cook and a learner to find the corrected amount, play the earlier quote and find the cue before adding milk. Check assistive technology and wording with readers of each script. Automated checks alone cannot establish usability.
+4. Download a saved sample in each language and check the marked replay, 2½ chamach, the milk cue and page order. Try replacing the photo and exporting again. Verify that incomplete recipes are labelled.
+5. Ask a cook and a learner to find the corrected amount, play the earlier quote and find the cue before adding milk. Check assistive technology and wording with readers of each script. Automated checks alone cannot establish usability.
 
 Useful references include W3C guidance on [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), [focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [direction in HTML](https://www.w3.org/International/questions/qa-html-dir).
 

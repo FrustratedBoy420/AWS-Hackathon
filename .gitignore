@@ -9,6 +9,13 @@ __pycache__/
 # Miraaz runtime data: recordings, clips, SQLite. Never commit.
 data/
 *.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.webm
+*.flac
+*.aac
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
