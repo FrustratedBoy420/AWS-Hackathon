@@ -3,6 +3,8 @@
 Date: 20 Dec 2026 · Branch `sachi/my-tasks` · **Proposal only. No code has been changed.**
 The mock (`web/mock/`) and all teammate files are as they were at the last review. Not merged into `main`. Phase 2 has not started.
 
+**Outcome of § 1 and § 2 (Sachi, 20 Dec 2026):** हिंदी mode shows Hindi in Devanagari, **replacing** Hinglish (two choices: English and हिंदी, not the three-choice design below). Implemented and tested: see `phase-1-final-report.md` § 1.5 and § 4.7. Because Hinglish is no longer displayed, the Hinglish corrections in § 2 are not needed for the mock; their content (encryption sentence, fuller clips line, polite Pause/Resume) is in the Devanagari. § 3 (animation) and § 4 are still open, except S4 (Sachi allowed the `mock.js` text change) and M4/M5 (now: Mridul reviews the decision and the copy).
+
 ---
 
 ## 1. Devanagari support

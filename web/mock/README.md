@@ -9,7 +9,7 @@ Double-click `index.html` (works from `file://`). No server, no install, no netw
 ## What it is
 - Sample data from the repo's 7-line demo (Gajar ka halwa). Marked "Sample".
 - A testing card ("Mock state controls", marked "Testing only") docked in the sidebar, below Settings, to jump to any state. It lists S0–S9 and every edge state; Current state and Previous/Next stay pinned while you scroll the list. Open by default (your open/closed choice is remembered). On the collapsed sidebar it is one icon that expands the sidebar; on phones it is inside the menu drawer, and a state jump closes the drawer. It is grey and off-brand on purpose.
-- One language at a time: pick English or हिंदी on the Home cards or in the sidebar. हिंदी shows the approved Hinglish copy in Roman script. The choice is remembered in this browser.
+- One language at a time: pick English or हिंदी on the Home cards or in the sidebar. हिंदी shows Hindi in Devanagari (`docs/design/copy-hi-devanagari.md`), including screen-reader announcements and button names. The cook's own words (dish name, ingredients, quotes) stay exactly as spoken. The testing card stays English. The choice is remembered in this browser.
 - A sidebar (Home, Record a recipe, Saved recipes, Recipe, Settings → Language). It collapses on wide screens and becomes a menu drawer on phones. It only moves between existing screens: no new features.
 - Motion (floating ingredients, waveform, card tilt, screen transitions) runs only if the system allows motion.
 - Real behaviour for product controls where natural: Record, clips choice, Start, Cancel,

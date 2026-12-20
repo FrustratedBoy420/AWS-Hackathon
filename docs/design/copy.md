@@ -18,9 +18,9 @@ Sources: `references/TEAM-FREEZE.html` (consent text, question wording, labels),
 
 ## Which language shows where (default, [review])
 
-- **Cook's screens** (consent, recording, question card): Hinglish (Latin script) first, English as a smaller second line. The cook speaks Hinglish, and ASR output is in that register.
-- **Family screens** (home, recipe): English labels first, with the cook's own quotes shown verbatim in the script ASR produced.
-- **Devanagari**: not in this draft. Open question Q-C1 below. The mock's font stack still supports Devanagari, because cook quotes may arrive in it.
+- **Decided (Sachi, 20 Dec 2026):** one language at a time, chosen by the user: **English**, or **हिंदी = Hindi in Devanagari**. The Devanagari text is in `docs/design/copy-hi-devanagari.md` and is what the mock shows. The Hinglish column in the tables below is kept as a record and as the source the Devanagari was written from; it is **no longer displayed**.
+- The cook's own words (dish name, ingredients, quotes) are shown verbatim in the script ASR produced, in both languages.
+- *Earlier default, superseded:* Hinglish (Latin script) on the cook's screens with English as a second line; English first on the family screens.
 
 ## Mode and banner
 
@@ -161,7 +161,7 @@ Fractions: show "2½" on screen. In announcements and accessible names write "2 
 
 ## Keys added for the v4 redesign (proposed, Mridul to review)
 
-The v4 mock adds a sidebar and a language choice. Text is Hinglish in Roman script, like the rest of this list. No Devanagari copy has been approved (Q-C1).
+The v4 mock adds a sidebar and a language choice. The Hinglish column records the v4 text; the mock now shows the Devanagari from `copy-hi-devanagari.md` instead.
 
 | Key | Hinglish | English | Where |
 |---|---|---|---|
@@ -169,7 +169,7 @@ The v4 mock adds a sidebar and a language choice. Text is Hinglish in Roman scri
 | `lang.en_name` | English | English | Card and sidebar switch (same in both modes) |
 | `lang.hi_name` | हिंदी | हिंदी | Card and sidebar switch; the only Devanagari, as the language's own name |
 | `lang.en_sub` | Angrezi mein | Interface in English | Card subtitle |
-| `lang.hi_sub` | Roman lipi mein (Hinglish) | In Roman script (Hinglish) | Card subtitle; says plainly the text is not Devanagari |
+| `lang.hi_sub` | Roman lipi mein (Hinglish) → देवनागरी में | In Roman script (Hinglish) → **In Devanagari script** | Card subtitle. Changed with the language decision, because the old text would be false |
 | `nav.home` | Ghar | Home | Sidebar |
 | `nav.record` | = `home.record_button` | = `home.record_button` | Sidebar, highlighted item |
 | `nav.saved` | Saved recipes | Saved recipes | Sidebar; scrolls to the saved list on Home (no new feature) |
@@ -179,11 +179,11 @@ The v4 mock adds a sidebar and a language choice. Text is Hinglish in Roman scri
 | `nav.collapse` / `nav.expand` | — | Collapse sidebar / Expand sidebar | Accessible names only |
 | `nav.open_menu` / `nav.close_menu` | — | Open menu / Close menu | Accessible names only (mobile drawer) |
 
-Still English in Hindi mode, as before: the mode banner, the "Still unknown" items, the "How this was decided" lines, the cue playing state, "Sample", "Saved · date", "Delete", and all screen-reader announcements.
+Before the language decision these were still English in Hindi mode: the mode banner, the "Still unknown" items, the "How this was decided" lines, the cue playing state, "Sample", "Saved · date", "Delete", and all screen-reader announcements. All now have Hindi in Devanagari (`copy-hi-devanagari.md` §§ 4, 5, 9); only the testing card stays English.
 
 ## Open questions for Mridul (copy)
 
-- **Q-C1:** Show Devanagari for the cook's screens as well as Hinglish? Default: Hinglish plus English only. A proposed Devanagari version of every string, with a gap analysis, is in `docs/design/copy-hi-devanagari.md` (draft, not wired into the mock).
+- **Q-C1 (decided by Sachi, 20 Dec 2026):** हिंदी mode shows Hindi in Devanagari instead of Hinglish. Copy in `docs/design/copy-hi-devanagari.md`, wired into the mock. Mridul's review and a native reader's check pending.
 - **Q-C2:** Is `q.milk_cue` final as written? It is the TEAM-FREEZE wording, kept exactly.
 - **Q-C3:** Is "Rehne dein" right for Cancel, or does "Wapas" read better for the cook?
 - **Q-C4:** Retention line: may we say "not encrypted automatically" on the consent screen, or move it to a details link?

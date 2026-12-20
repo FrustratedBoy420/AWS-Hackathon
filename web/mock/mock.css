@@ -87,6 +87,11 @@ html:not([data-ui-lang="en"]) .hi ~ .en { display: none !important; }
 html[data-ui-lang="en"] .hi:has(~ .en) { display: none !important; }
 .hi, .en { display: block; }
 .hi.i, .en.i { display: inline; }
+/* English-only glosses after the cook's words, e.g. "Gajar (carrots)": not shown in Hindi mode */
+html:not([data-ui-lang="en"]) .en-only { display: none !important; }
+/* Hindi in Devanagari: no negative tracking (it breaks the headline join), and room for vowel marks in tight headings */
+.hi[lang="hi"] { letter-spacing: normal; }
+h1 > .hi[lang="hi"], #dlg-q .hi[lang="hi"], #rec-status .hi[lang="hi"], #rec-opening .hi[lang="hi"], #q-text .hi[lang="hi"] { line-height: 1.32; }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }

@@ -1,6 +1,8 @@
-# Miraaz copy · Hindi in Devanagari (DRAFT, proposed)
+# Miraaz copy · Hindi in Devanagari
 
-**Status: draft for review. Not wired into the mock.** Written by Claude (Opus) for Sachi (T11). It needs Mridul's decision on Q-C1 (whether to show Devanagari at all) and a check by a native Hindi reader before use.
+**Status: adopted for the हिंदी mode (Sachi, 20 Dec 2026) and wired into the mock (`web/mock/`).** Still needs a native Hindi reader's check and Mridul's review. Sections 1 and 8 describe the state before wiring; § 9 records what was implemented.
+
+**Original status: draft for review, not wired into the mock.** Written by Claude (Opus) for Sachi (T11). It needs Mridul's decision on Q-C1 (whether to show Devanagari at all) and a check by a native Hindi reader before use.
 English and Hinglish copy in `docs/design/copy.md` are **unchanged**. This file only adds a Devanagari column, keyed to the same copy keys.
 
 ## 1. Gap analysis: what हिंदी mode shows today
@@ -213,9 +215,33 @@ Recommendation: keep the "Original words" quote in its recognised script always 
 | D5 | Polite or informal for Pause/Resume? | Polite (रोकें / फिर से सुनें), matching the other buttons |
 | D6 | "सामग्री" or "सामान" for Ingredients? | सामग्री |
 
-## 8. To wire this into the mock later (not done)
+**Outcome (Sachi, 20 Dec 2026):** D1 yes. D2 **replace** Hinglish with Devanagari: two choices, English and हिंदी. D3 no, quotes verbatim. D4 yes (in the Devanagari; Hinglish is no longer shown). D5 polite. D6 सामग्री.
+
+## 8. To wire this into the mock later (original plan; superseded by § 9)
 
 - Add a third language value (`data-ui-lang="hi-Deva"`) and a third span per string, `lang="hi"`, in `index.html`.
 - `mock.js` needs changes for its 5 tables and the announcements, plus `setBi()` filling a third span. This is outside Phase 1's "mock.js unchanged" rule, so it waits for approval.
 - The font stack already includes Nirmala UI and Noto Devanagari faces; no download needed.
 - Re-run the contrast audit: Devanagari letters have more detail, so check the smallest text (12–13 px) for legibility.
+
+## 9. As implemented in the mock (20 Dec 2026)
+
+Two languages, not three: `data-ui-lang` stays `hi` | `en`, so saved choices keep working; the `.hi` span now holds Devanagari with `lang="hi"`. `mock.js` fills the same two spans and announces in the chosen language (`announce([hi, en])`, live region `lang` set). `<html lang>` follows the choice.
+
+**Used as written in §§ 3–5**, with these choices and additions:
+
+| Key | Devanagari used | Why |
+|---|---|---|
+| `consent.clips_yes` | हाँ, क्लिप सेव करें, ताकि परिवार आपके अपने शब्द सुन सके | The fuller form, so the Hindi says what the English says |
+| `consent.clips_text_only` | सिर्फ़ टेक्स्ट: रेसिपी रहेगी, क्लिप सेव नहीं होंगी | Same reason |
+| `lang.hi_sub` (English side) | In Devanagari script | The old "In Roman script (Hinglish)" would be false. The only English-mode text change |
+| Mock-only announcement (new) | जवाब नोट किया गया (मॉक: कोई बदलाव नहीं किया गया) | "Answer noted (mock: no change applied)" was missing from § 5 |
+| Accessible names (new) | साइडबार छोटा करें / साइडबार बड़ा करें · मेन्यू खोलें / मेन्यू बंद करें · “Gajar ka halwa” डिलीट करें · मुख्य | Set by `ui.js` in the chosen language |
+| Ingredient gloss | English "(carrots)", "(milk)" hidden in हिंदी mode | § 4 note; the cook's word stays, no Hindi gloss added |
+
+**Kept as spoken (D3):** dish name, ingredient words, the 7 spoken lines, the quotes. They keep `lang="hi-Latn"`. Interface sentences that mention ingredients (announcements, "How this was decided") use Hindi words (घी, गाजर, दूध, चम्मच), as the English sentences use "milk" and "carrots".
+
+**Still English, by design:** the testing card ("Testing only"); brand names Miraaz and Strands (`lang="en"`); the language name "English".
+
+**Needs the native check:** everything in §§ 3–5 plus the new rows above.
+

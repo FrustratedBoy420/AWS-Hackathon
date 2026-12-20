@@ -122,7 +122,7 @@ Test note: in headless `--dump-dom` mode, CSS transitions do not advance, so the
 
 Sachi asked for a premium, immersive look with a language choice, a sidebar, 3D-style depth and motion. Only `web/mock/` changed: `index.html` and `mock.css` were rewritten, `ui.js` is new, and `mock.js` is byte-identical.
 
-- **Language.** English / हिंदी cards on Home plus a sidebar switch; one language shows at a time. हिंदी is Roman-script Hinglish (approved copy); no Devanagari was invented.
+- **Language.** English / हिंदी cards on Home plus a sidebar switch; one language shows at a time. हिंदी was Roman-script Hinglish (approved copy) in v4; no Devanagari was invented. *(Later changed by Sachi's language decision: हिंदी now shows Hindi in Devanagari. See `phase-1-final-report.md` § 1.5.)*
 - **Look.** "Ghee & Ember": deep maroon sidebar with a gold active bar, luminous peach heroes, carrot and ghee accents, layered shadows, a drifting warm background with floating ingredient drawings, a 3D halwa bowl.
 - **Screens.** Welcome hero with language cards; consent as a floating decision card; a maroon voice panel with a ripple mic and waveform; ingredient tiles with numbered badges and a gold highlight on the corrected quantity; question card with a carrot-gold rule; recipe hero, ingredient tiles, numbered method timeline, cue callout, changes timeline.
 - **Motion.** Screen entrance, staggered rise, pop-in of new steps, button sheen and press, card tilt on fine pointers only. All inside `prefers-reduced-motion: no-preference`; transform and opacity only.
@@ -163,5 +163,6 @@ Not verified: a real screen reader, a real phone, Safari. Headless Edge only.
 - [x] Scripted behaviour checks 26/26
 - [ ] Keyboard walk-through by a person (Sachi, about 10 min: Tab through S0 → S9)
 - [ ] Mridul's review at the 06:00 check-in (the T11 "done when" gate)
-- [ ] Copy questions Q-C1–Q-C5 and spec questions Q1–Q5, Q7, Q11, Q12 answered
+- [x] Q-C1 decided by Sachi: हिंदी mode is Hindi in Devanagari (final report § 1.5); Mridul's review and a native reader's check pending
+- [ ] Copy questions Q-C2–Q-C5 and spec questions Q1–Q5, Q7, Q11, Q12 answered
 - [ ] PR #5 is merged. Sachi shares this work on `sachi/my-tasks` for review; the T11 row in `TEAM.md` is not changed in this push

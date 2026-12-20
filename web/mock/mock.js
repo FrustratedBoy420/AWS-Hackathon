@@ -1,49 +1,64 @@
-/* Miraaz design mock (T11). Static: no network, no audio, no microphone. All text is static sample text. */
+/* Miraaz design mock (T11). Static: no network, no audio, no microphone. All text is static sample text.
+   Text pairs are [Hindi in Devanagari, English]. The cook's own words (LINES, dish, ingredients) stay as spoken. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var SCREENS = ['screen-home', 'screen-consent', 'screen-rec', 'screen-recipe'];
   var SEQ = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'];
-  var MILK_Q = ['Doodh daalne se pehle kaise pata chala ki gajar taiyaar thi?', 'Before adding the milk, how did you know the carrots were ready?'];
+  var MILK_Q = ['दूध डालने से पहले कैसे पता चला कि गाजर तैयार थी?', 'Before adding the milk, how did you know the carrots were ready?'];
   var LINES = ['', 'Aaj gajar ka halwa bana rahe hain.', 'Do chamach ghee daala.', 'Ab gajar daal ke bhuno.',
     'Jo ghee pehle daala tha, woh do nahi, dhai chamach tha.', 'Ab doodh daalo.',
     'Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo.'];
   var ELAPSED = ['00:03', '00:08', '00:15', '00:24', '00:41', '00:52', '01:12'];
   var STATUS = {
-    listening: ['Sun rahe hain', 'Listening'],
-    paused: ['Ruka hua · abhi nahi sun rahe', 'Paused · not listening'],
-    'mic-lost': ['Mic ruk gaya. Recording 00:52 par band hui. Jo pehle suna, woh save hai.',
+    listening: ['सुन रहे हैं', 'Listening'],
+    paused: ['रुका हुआ · अभी नहीं सुन रहे', 'Paused · not listening'],
+    'mic-lost': ['माइक रुक गया। रिकॉर्डिंग 00:52 पर बंद हुई। जो पहले सुना, वह सेव है।',
       'Microphone disconnected. Recording stopped at 00:52. Everything heard before that is kept.'],
-    stopping: ['Band kar rahe hain · 2 baatein baaki', 'Stopping · finishing 2 phrases'],
-    'stop-incomplete': ['2 baatein process nahi ho paayin.', '2 phrases could not be processed.']
+    stopping: ['बंद कर रहे हैं · 2 बातें बाक़ी', 'Stopping · finishing 2 phrases'],
+    'stop-incomplete': ['2 बातें प्रोसेस नहीं हो पाईं।', '2 phrases could not be processed.']
   };
   var Q = {
     asked: MILK_Q,
-    'ambiguous-target': ['Shuru wala ghee ya baad wala?', 'The first ghee or the later one?'],
-    'ambiguous-dahi': ['Dhai chamach ghee, ya dahi?', 'Two and a half spoons of ghee, or yogurt (dahi)?']
+    'ambiguous-target': ['शुरू वाला घी या बाद वाला?', 'The first ghee or the later one?'],
+    'ambiguous-dahi': ['ढाई चम्मच घी, या दही?', 'Two and a half spoons of ghee, or yogurt (dahi)?']
   };
   var CHOICES = {
-    'ambiguous-target': [['Shuru wala', 'The first one'], ['Baad wala', 'The later one']],
-    'ambiguous-dahi': [['Dhai chamach ghee', '2½ chamach ghee'], ['Dahi', 'Dahi (yogurt)']]
+    'ambiguous-target': [['शुरू वाला', 'The first one'], ['बाद वाला', 'The later one']],
+    'ambiguous-dahi': [['ढाई चम्मच घी', '2½ chamach ghee'], ['दही', 'Dahi (yogurt)']]
   };
-  var A = { // announcement text, English, from copy.md live.* and rec.* keys
-    listening: 'Listening', title: 'Recipe: Gajar ka halwa', ghee: 'Added: ghee, 2 chamach',
-    carrots: 'Added: carrots, bhuno', corrected: 'Changed ghee from 2 to 2 and a half chamach',
-    milk: 'Added: milk, not specified', question: 'Question: ' + MILK_Q[1], cue: 'Cue added before milk',
-    saved: 'Recipe saved', paused: 'Paused · not listening', pending: 'Not added yet',
-    gap: 'Audio missed (00:44–00:47). Please repeat it if it mattered.', stopping: 'Stopping · finishing 2 phrases',
-    incomplete: '2 phrases could not be processed.', backlog: 'Still listening · processing 2 phrases',
-    denied: 'Microphone permission was not given, so nothing is being recorded. Allow the microphone in your browser, or go back.',
-    mic: 'Microphone disconnected. Recording stopped at 00:52. Everything heard before that is kept.',
-    skipped: "Okay, left open. We won't ask again.", deleted: 'Recipe deleted',
-    unavailable: 'Voice clip unavailable', empty: 'Nothing was recorded, so nothing was saved.'
+  var A = { // announcements [Hindi, English], from copy.md live.* and rec.* keys and copy-hi-devanagari.md § 5
+    listening: STATUS.listening, title: ['रेसिपी: Gajar ka halwa', 'Recipe: Gajar ka halwa'],
+    ghee: ['जोड़ा गया: घी, 2 चम्मच', 'Added: ghee, 2 chamach'],
+    carrots: ['जोड़ा गया: गाजर, भूनो', 'Added: carrots, bhuno'],
+    corrected: ['घी 2 से ढाई चम्मच किया गया', 'Changed ghee from 2 to 2 and a half chamach'],
+    milk: ['जोड़ा गया: दूध, मात्रा बताई नहीं', 'Added: milk, not specified'],
+    question: ['सवाल: ' + MILK_Q[0], 'Question: ' + MILK_Q[1]],
+    cue: ['दूध से पहले निशानी जोड़ी गई', 'Cue added before milk'],
+    saved: ['रेसिपी सेव हो गई', 'Recipe saved'], paused: STATUS.paused, pending: ['अभी जोड़ा नहीं', 'Not added yet'],
+    gap: ['यहाँ आवाज़ छूट गई (00:44–00:47)। ज़रूरी हो तो दोबारा बोलें।', 'Audio missed (00:44–00:47). Please repeat it if it mattered.'],
+    stopping: STATUS.stopping, incomplete: STATUS['stop-incomplete'],
+    backlog: ['सुन रहे हैं · 2 बातें समझ रहे हैं', 'Still listening · processing 2 phrases'],
+    denied: ['माइक की अनुमति नहीं मिली, इसलिए कुछ रिकॉर्ड नहीं हो रहा। ब्राउज़र में माइक की अनुमति दें, या वापस जाएँ।',
+      'Microphone permission was not given, so nothing is being recorded. Allow the microphone in your browser, or go back.'],
+    mic: STATUS['mic-lost'],
+    skipped: ['ठीक है, इसे खुला छोड़ दिया। दोबारा नहीं पूछेंगे।', "Okay, left open. We won't ask again."],
+    deleted: ['रेसिपी डिलीट हो गई', 'Recipe deleted'],
+    unavailable: ['क्लिप नहीं मिली', 'Voice clip unavailable'],
+    empty: ['कुछ रिकॉर्ड नहीं हुआ, इसलिए कुछ सेव नहीं किया गया।', 'Nothing was recorded, so nothing was saved.'],
+    textOnly: ['सिर्फ़ टेक्स्ट सेव हुआ', 'Saved as text only'], playing: ['चल रहा है (मॉक)', 'Playing (mock)'],
+    attach: ['क्या इसे “दूध” से जोड़ें?', 'Attach this to milk?'],
+    noted: ['जवाब नोट किया गया (मॉक: कोई बदलाव नहीं किया गया)', 'Answer noted (mock: no change applied)']
   };
+  function ask(k) { return ['सवाल: ' + Q[k][0], 'Question: ' + Q[k][1]]; }
   var cur = 'S0', progress = 0, timers = [], annTimer = {}, first = true;
 
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-  function announce(text, alert) {
-    var id = alert ? 'live-alert' : 'live-region', el = $(id);
+  function isEn() { return document.documentElement.getAttribute('data-ui-lang') === 'en'; }
+  function announce(pair, alert) { // pair = [Hindi, English]; spoken in the language on screen
+    var id = alert ? 'live-alert' : 'live-region', el = $(id), en = isEn(), text = pair[en ? 1 : 0];
     el.textContent = ''; // clear then set so repeats are announced
+    el.lang = en ? 'en' : 'hi';
     clearTimeout(annTimer[id]);
     annTimer[id] = setTimeout(function () { el.textContent = text; }, 80);
   }
@@ -127,11 +142,11 @@
     renderCard(p, line);
     setBi($('rec-status'), STATUS[key]);
     $('rec-backlog').hidden = (st !== 'catching-up');
-    if (st === 'catching-up') { setBi($('rec-backlog'), ['Sun rahe hain · 2 baatein samajh rahe hain', 'Still listening · processing 2 phrases']); }
+    if (st === 'catching-up') { setBi($('rec-backlog'), A.backlog); }
     $('pending-u5').hidden = (st !== 'agent-pending');
     $('gap-1').hidden = (st !== 'gap');
     var pauseBtn = $('rec-pause'), isPaused = (st === 'paused');
-    setBi(pauseBtn, isPaused ? ['Phir se suno', 'Resume'] : ['Roko', 'Pause']);
+    setBi(pauseBtn, isPaused ? ['फिर से सुनें', 'Resume'] : ['रोकें', 'Pause']);
     pauseBtn.disabled = (st === 'mic-lost' || st === 'stopping' || st === 'stop-incomplete');
     $('rec-stop').disabled = (st === 'stopping' || st === 'stop-incomplete');
     $('rec-save-wrap').hidden = (st !== 'stop-incomplete');
@@ -146,14 +161,14 @@
     var play = $('cue-play'), tag = $('cue-state');
     play.hidden = (st === 'cue-text-only' || st === 'cue-unavailable');
     tag.hidden = !(st === 'cue-text-only' || st === 'cue-unavailable' || st === 'cue-playing');
-    tag.textContent = st === 'cue-text-only' ? 'Saved as text only' : st === 'cue-unavailable' ? A.unavailable : 'Playing (mock)';
+    setBi(tag, st === 'cue-text-only' ? A.textOnly : st === 'cue-unavailable' ? A.unavailable : A.playing);
     $('cue-mock').hidden = (st !== 'cue-playing');
     $('cue-confirm-tag').hidden = (st !== 'incomplete');
     $('recipe-incomplete-tag').hidden = (st !== 'incomplete');
     $('open-skipped').hidden = (st !== 'incomplete');
     $('open-cue').hidden = (st !== 'incomplete');
     if (st === 'cue-unavailable') { announce(A.unavailable); }
-    else if (st === 'cue-playing') { announce('Playing (mock)'); }
+    else if (st === 'cue-playing') { announce(A.playing); }
     else if (say) { announce(say); }
   }
 
@@ -182,9 +197,9 @@
     'rec-mic-lost': function () { setRec(5, 'mic-lost', 'hidden', A.mic); },
     'rec-stopping': function () { setRec(6, 'stopping', 'hidden', A.stopping); },
     'rec-stop-incomplete': function () { setRec(5, 'stop-incomplete', 'hidden', A.incomplete); },
-    'q-confirm': function () { setRec(5, 'listening', 'confirm', 'Attach this to milk?'); },
-    'q-ambiguous-target': function () { setRec(3, 'listening', 'ambiguous-target', 'Question: ' + Q['ambiguous-target'][1], 4); },
-    'q-ambiguous-dahi': function () { setRec(3, 'listening', 'ambiguous-dahi', 'Question: ' + Q['ambiguous-dahi'][1], 4); },
+    'q-confirm': function () { setRec(5, 'listening', 'confirm', A.attach); },
+    'q-ambiguous-target': function () { setRec(3, 'listening', 'ambiguous-target', ask('ambiguous-target'), 4); },
+    'q-ambiguous-dahi': function () { setRec(3, 'listening', 'ambiguous-dahi', ask('ambiguous-dahi'), 4); },
     'recipe-clips': function () { setRecipe('ready'); },
     'recipe-text-only': function () { setRecipe('cue-text-only'); },
     'recipe-unavailable': function () { setRecipe('cue-unavailable'); },
@@ -261,7 +276,7 @@
   on('q-attach-skip', function () { setQ('skipped'); announce(A.skipped); $('q-note').focus(); });
   on('q-confirm', function () { progress = 6; renderCard(6); setQ('answered'); announce(A.cue); $('card-h').focus(); });
   ['q-choice-a', 'q-choice-b'].forEach(function (id) {
-    on(id, function () { setQ('answered'); announce('Answer noted (mock: no change applied)'); $('card-h').focus(); }); // mock: no change is applied to the card
+    on(id, function () { setQ('answered'); announce(A.noted); $('card-h').focus(); }); // mock: no change is applied to the card
   });
 
   on('recipe-back', function () { go('S0'); });

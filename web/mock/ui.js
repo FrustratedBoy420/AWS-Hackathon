@@ -14,11 +14,27 @@
   function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
 
-  /* ---------- Language: show one language at a time ---------- */
+  /* ---------- Language: English, or Hindi in Devanagari; one language at a time ---------- */
+  /* Accessible names set from script, in the language on screen. The dish name is the cook's own words. */
+  var LABELS = {
+    en: { collapse: 'Collapse sidebar', expand: 'Expand sidebar', open: 'Open menu', close: 'Close menu', del: 'Delete Gajar ka halwa', nav: 'Main' },
+    hi: { collapse: 'साइडबार छोटा करें', expand: 'साइडबार बड़ा करें', open: 'मेन्यू खोलें', close: 'मेन्यू बंद करें', del: '“Gajar ka halwa” डिलीट करें', nav: 'मुख्य' }
+  };
+  function label() { return LABELS[root.getAttribute('data-ui-lang') === 'en' ? 'en' : 'hi']; }
+  function applyLabels() {
+    var L = label(), c = $('sb-collapse');
+    c.setAttribute('aria-label', root.classList.contains('sb-collapsed') ? L.expand : L.collapse);
+    $('sb-open').setAttribute('aria-label', L.open);
+    $('sb-close').setAttribute('aria-label', L.close);
+    $('home-delete-1').setAttribute('aria-label', L.del);
+    document.querySelector('.sb-nav').setAttribute('aria-label', L.nav);
+  }
   function setLang(lang) {
     if (lang !== 'en' && lang !== 'hi') { lang = 'hi'; }
     root.setAttribute('data-ui-lang', lang);
+    root.setAttribute('lang', lang);
     each('[data-lang]', function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    applyLabels();
     save(KEY_LANG, lang);
   }
   each('[data-lang]', function (b) {
@@ -31,7 +47,7 @@
   function setCollapsed(c) {
     root.classList.toggle('sb-collapsed', c);
     collapseBtn.setAttribute('aria-expanded', String(!c));
-    collapseBtn.setAttribute('aria-label', c ? 'Expand sidebar' : 'Collapse sidebar');
+    applyLabels();
     save(KEY_SB, c ? '1' : '0');
   }
   collapseBtn.addEventListener('click', function () { setCollapsed(!root.classList.contains('sb-collapsed')); });

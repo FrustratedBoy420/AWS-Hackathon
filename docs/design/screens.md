@@ -122,7 +122,7 @@ The card sits above the latest phrase. The mic stays live and `#rec-status` stay
 | Element id | Control | Name (key) | Notes |
 |---|---|---|---|
 | `q-label` | Text | `q.label` | Says Miraaz is asking. |
-| `q-text` | Text (`lang="hi-Latn"`) | `questions.text` from the server; the milk question is `q.milk_cue` | The server text is shown as is. |
+| `q-text` | Text (`lang="hi"` in हिंदी mode) | `questions.text` from the server; the milk question is `q.milk_cue` | The server text is shown as is. |
 | `q-hint` | Text | `q.answer_hint` | Tells the cook they can just answer aloud. |
 | `q-skip` | Button | `q.skip` | Marks the question skipped. Never asked again. |
 | `q-quote` | Blockquote | candidate answer text | Only in `confirm` state. |
@@ -217,7 +217,7 @@ Notes on the table: in S6 the "decided by" value (agent or rules) lives inside t
 | Text, not colour alone | `rec.listening` / `rec.paused`, status words on H, "corrected" and "unchanged" labels, pending and gap markers are all words. Icons only add. | Greyscale screenshot. |
 | Labels on all controls | Every control above has a key as its accessible name. Icon-only buttons are not used. Radios sit in a labelled fieldset. | Screen reader or accessibility tree. |
 | aria-live only for committed changes | Two regions: `#live-region` (`aria-live="polite"`) and `#live-alert` (`role="alert"`, used only for `rec.mic_lost`). No other element is a live region, so `#rec-status` has no `role="status"`. It receives only `live.*` and the state keys listed above. Partial text, the elapsed timer and N in "catching up" never go there. | Watch the region while a partial appears. |
-| Hinglish and Devanagari | Latin-script Hinglish has `lang="hi-Latn"`. Devanagari text has `lang="hi"`. English has `lang="en"`. Set per element, not only on `<html>`. Font must render Devanagari. | Check the Devanagari sample renders. |
+| Hindi, English and the cook's words | Hindi interface text is Devanagari with `lang="hi"`. English has `lang="en"`. The cook's words keep the script ASR produced; Latin-script ones have `lang="hi-Latn"`. `<html lang>` follows the chosen language, and each element is still marked. Font must render Devanagari. | Check Devanagari renders in both themes at 360 px. |
 | 360 px minimum | Single column. No horizontal scroll at 360 px wide. Controls wrap. | Resize to 360. |
 | Reduced motion | No auto-motion required. Any pulse or slide is off under `prefers-reduced-motion`. | Toggle the OS setting. |
 | Contrast | WCAG AA: 4.5:1 for text, 3:1 for large text and control borders. | Contrast checker on the tokens. |
@@ -289,8 +289,8 @@ Still open for Mridul or the team: Q1, Q2, Q3, Q4, Q5, Q7, Q11, Q12.
 
 These exist only in the mock (`web/mock/ui.js`). T04 may adopt, rename or drop them; the real UI's IDs differ (report flag F23).
 
-- **One language at a time.** `<html data-ui-lang="hi|en">`, default `hi` (D-S7). Chosen on the Home cards (`.lang-card[data-lang]`) or the sidebar switch (`.seg-btn[data-lang]`), all four kept in sync with `aria-pressed`, and remembered in `localStorage` key `miraaz-mock-lang`. CSS hides only *paired* text: a `.hi` with a following `.en` sibling. Single-language text (English-only lines) always shows. `mock.js` is unchanged and still fills both spans.
-- **"हिंदी" means Hinglish in Roman script**, the only approved copy. The card says so ("Roman lipi mein (Hinglish)"). Devanagari needs an approved translation (Q-C1).
+- **One language at a time.** `<html data-ui-lang="hi|en">`, default `hi` (D-S7). Chosen on the Home cards (`.lang-card[data-lang]`) or the sidebar switch (`.seg-btn[data-lang]`), all four kept in sync with `aria-pressed`, and remembered in `localStorage` key `miraaz-mock-lang`. CSS hides only *paired* text: a `.hi` with a following `.en` sibling; `.en-only` glosses are hidden in हिंदी mode. `mock.js` fills both spans (`[Hindi, English]`) and announces in the chosen language.
+- **"हिंदी" means Hindi in Devanagari** (Sachi's decision, 20 Dec 2026; copy in `copy-hi-devanagari.md`). The card says "देवनागरी में" / "In Devanagari script". The cook's words stay as spoken; the testing card stays English.
 - **Sidebar** (`aside#sidebar`): brand, then Home (`data-go="S0"`), Record a recipe (`data-go="S1"`), Saved recipes (`data-go="S0"`, then scrolls to the saved list), Recipe (`data-go="S9"`), and Settings with the language switch only. `aria-current="page"` follows the visible screen: Home → Home, Consent/Recording → Record, Recipe → Recipe. Collapsible to an icon rail at 900 px and wider (`#sb-collapse`, remembered as `miraaz-mock-sidebar-collapsed`). Below 900 px it is a drawer (`#sb-open`/`#sb-close`, Escape, backdrop); the page behind is `inert` while it is open and focus returns to the menu button.
 - **Product guard needed:** in the mock, the sidebar can leave a recording mid-way. A real build must confirm or block that.
 - **Testing controls** are a grey, off-brand card docked at the bottom of the sidebar, labelled "Testing only", with their own landmark "Testing controls (design mock only)". Current state and Previous/Next stay pinned while the list scrolls. Collapsed sidebar: one icon that expands it. Phones: inside the menu drawer; a state jump closes the drawer and focus never stays in the hidden drawer.

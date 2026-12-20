@@ -5,6 +5,8 @@ Date: 20 Dec 2026 · Branch: `sachi/my-tasks` · Base: `main` at `d15efff` (`mai
 
 **Update after Sachi's review:** two open items were worked on after the first version of this report: the Hindi/Devanagari gap (§ 1.3) and checking motion visually with it switched on (§ 4.6). Sections 2, 6, 7, 8 and 9 are updated to match.
 
+**Update 2, language decision:** Sachi decided that हिंदी mode shows Hindi in Devanagari. It is implemented in the mock and tested (§ 1.5, § 4.7). This changes `web/mock/` including `mock.js`, which was byte-identical until now. These changes are **not committed or pushed**; the last push (`224dd37`) has the Hinglish version.
+
 Decisions needed before any further implementation are in `docs/sachi/phase-1-decisions.md`.
 
 This report closes Phase 1. The detailed working log (review findings, model use, flags F20–F26 from PR #5, each redesign pass) stays in `docs/sachi/phase-1-t11-report.md`. Every result below comes from a fresh run of all checks made just before this report was written.
@@ -57,7 +59,7 @@ This report closes Phase 1. The detailed working log (review findings, model use
 - `consent.clips_yes`: the Hinglish drops "so family can hear your own words". An optional fuller Devanagari form is given.
 - `rec.pause` / `rec.resume` use the informal "Roko" / "Phir se suno"; the draft uses polite forms. Mridul to choose.
 
-**Not done, on purpose.** The Devanagari is **not wired into the mock**. That needs:
+**Not done at that time, on purpose** (now superseded by § 1.5). The Devanagari was **not wired into the mock**. That needs:
 - Mridul's decision (Q-C1);
 - a check by a native Hindi reader;
 - a change to `mock.js`, which holds the status lines, questions and all announcements, and must stay unchanged in Phase 1.
@@ -68,11 +70,35 @@ English and Hinglish copy were not changed; `copy.md` only gained a one-line poi
 
 All earlier tests ran with reduced motion forced. This time headless Edge was driven in real time over the DevTools protocol with motion **on**, to sample animations mid-flight, hover and press with a simulated mouse, resize live, and capture frame sequences. **31/31 checks pass** (§ 4.6). No defect was found and **no code was changed**.
 
+### 1.5 Language decision implemented: हिंदी mode is Hindi in Devanagari
+
+**Decision (Sachi, 20 Dec 2026):** the हिंदी option uses proper Hindi in Devanagari script instead of Roman-script Hinglish. English mode stays as it was. The cook's own words stay exactly as spoken. Reference copy: `docs/design/copy-hi-devanagari.md`, with its defaults D3 (quotes verbatim), D4 (encryption sentence included), D5 (polite रोकें / फिर से सुनें) and D6 (सामग्री). D2 is now "replace Hinglish", not "three choices". This supersedes the "not wired in" status in § 1.3.
+
+**What changed** (`web/mock/` only, uncommitted):
+
+| File | Change |
+|---|---|
+| `index.html` | 70 Hinglish spans now Devanagari (`lang="hi"`); 21 English-only product strings got a Hindi pair (skip link, sidebar Saved recipes / Recipe / Settings, mode banner on both screens, Saved heading, "Saved · date", "Sample" ×3, Delete, cue state, mock audio note, Still unknown ×3, How this was decided ×2, sample note); English glosses "(carrots)", "(milk)" hidden in Hindi mode; `<html lang>` default `hi`; testing card, brand and the "English" button marked `lang="en"`. **No ID, `data-go`, structure or English text changed**, except one line below |
+| `mock.js` | Hindi half of every text pair is Devanagari (`MILK_Q`, `STATUS`, `Q`, `CHOICES`, catching-up, Pause/Resume). Announcements are now `[Hindi, English]` pairs: `announce()` speaks the language on screen and sets `lang` on the live region. The recipe's clip-state line uses the two-span pattern instead of English-only text. **States, timings, interactions and every English string unchanged**; the 15 removed literals are all Hinglish. New SHA-256 `0579b118…7521` (was `d809f68c…ac4`) |
+| `ui.js` | Sets `<html lang>` to `hi`/`en`; accessible names in the chosen language (collapse/expand sidebar, open/close menu, delete, "Main" nav) |
+| `mock.css` | `.en-only` glosses hidden in Hindi mode; no negative letter-spacing on Devanagari (it breaks the headline join); line-height 1.32 for Devanagari in large headings. English-mode rules unchanged |
+
+**The one English-mode text change:** the हिंदी card's English description "In Roman script (Hinglish)" is now "In Devanagari script". The old line would be false after this decision.
+
+**Kept as is, on purpose:** the cook's words (dish name "Gajar ka halwa", ingredient words ghee/gajar/doodh/chamach/bhuno, the 7 spoken lines, the quotes) stay in Roman script as recognised; "Miraaz" and "Strands" stay Latin (brand names); digits stay Western; the testing card stays English (testing tool, not product). Announcements and the "How this was decided" lines use Hindi words (घी, गाजर, दूध, चम्मच) because they are interface sentences, as the English versions use "milk" and "carrots"; the recipe card itself keeps the recognised words.
+
+**Results** (all fresh runs on the changed mock; details in § 4.7):
+- New two-language test, all 27 states plus 9 interactions, old vs new: **9/9 pass.** Hindi mode shows **0** Latin-script interface strings outside the cook's words, brand names and testing card (was **107** before); all **32** announcements are Devanagari with `lang="hi"`; all accessible names are Hindi. English mode: text, announcements and accessible names are **identical** to the committed mock except the one card line above.
+- Behaviour **26/26**; UI **41/41** (one expectation updated from "Ghar" to "घर"); contrast **0 failures, 0 small targets** in all 8 runs (360/1280 × hi/en × light/dark), no sideways scroll; html-validate 0; IDs 98/98 same order; 27/27 states.
+- Motion (real time): **30/31 or 31/31** per run; see § 4.7 for the one flaky sample.
+
+**Missing or incomplete translations:** none in the product UI. Not translated by design: testing card (74 strings), cook's words (15), brand names. **New Hindi not in the draft** (needs the native check like the rest): "जवाब नोट किया गया (मॉक: कोई बदलाव नहीं किया गया)" (mock-only announcement), the six accessible names, "In Devanagari script" (English), and the fuller consent lines "हाँ, क्लिप सेव करें, ताकि परिवार आपके अपने शब्द सुन सके" and "सिर्फ़ टेक्स्ट: रेसिपी रहेगी, क्लिप सेव नहीं होंगी" (chosen so the Hindi says what the English says).
+
 ---
 
 ## 2. Files created and modified
 
-All files are **new and untracked**. `git status` shows 0 changes to tracked files. No teammate file was touched: `TEAM.md`, `web/index.html`, `web/app.js` and `server/` have no difference from `origin/main` (as last fetched).
+The files below were committed and pushed by Sachi in `224dd37` on `sachi/my-tasks`. The Devanagari change (§ 1.5) modifies the four `web/mock/` code files, `README.md` and the docs marked below; those changes are **uncommitted**. No teammate file was touched: `TEAM.md`, `web/index.html`, `web/app.js` and `server/` have no difference from `origin/main` (as last fetched).
 
 | Path | Purpose | Size |
 |---|---|---|
@@ -82,14 +108,14 @@ All files are **new and untracked**. `git status` shows 0 changes to tracked fil
 | `docs/sachi/phase-1-final-report.md` | This report | — |
 | `docs/design/screens.md` | Screen-state spec (T11 deliverable). § 8b covers the language mode, sidebar and testing card | 308 lines |
 | `docs/design/copy.md` | Copy list (T11 deliverable). Includes the proposed keys for the redesign; the Recipe table's column order was fixed to "Hinglish \| English" like the others; Q-C1 now points to the Devanagari draft (English and Hinglish text unchanged) | 195 lines |
-| `docs/design/copy-hi-devanagari.md` | **New (follow-up).** Draft Devanagari copy for every product string, keyed to `copy.md`; gap analysis; decisions D1–D6 for Mridul. Not wired into the mock | 221 lines |
-| `web/mock/index.html` | Mock markup: sidebar, testing card, 4 screens + question card, two live regions | 315 lines |
-| `web/mock/mock.css` | Visual system: colour tokens (light and dark), layout, motion behind `prefers-reduced-motion` | 650 lines |
-| `web/mock/mock.js` | State machine: 27 states, interactions, deep links, announcements. **Unchanged since the dialog fix in the first build** | 271 lines |
-| `web/mock/ui.js` | Presentation only: language choice, sidebar collapse and mobile drawer, active nav item, testing card behaviour, tilt. Never changes mock states itself | 137 lines |
+| `docs/design/copy-hi-devanagari.md` | Devanagari copy for every product string, keyed to `copy.md`; gap analysis; decisions D1–D6. **Adopted and wired into the mock (§ 1.5)**; native check pending | — |
+| `web/mock/index.html` | Mock markup: sidebar, testing card, 4 screens + question card, two live regions. Hindi text in Devanagari (§ 1.5) | 315 lines |
+| `web/mock/mock.css` | Visual system: colour tokens (light and dark), layout, motion behind `prefers-reduced-motion`. Devanagari spacing rules (§ 1.5) | 655 lines |
+| `web/mock/mock.js` | State machine: 27 states, interactions, deep links, announcements. Unchanged from the dialog fix in the first build until § 1.5, which changed only its text: Hindi strings in Devanagari and announcements in the chosen language | 286 lines |
+| `web/mock/ui.js` | Presentation only: language choice (and page language and accessible names since § 1.5), sidebar collapse and mobile drawer, active nav item, testing card behaviour, tilt. Never changes mock states itself | 153 lines |
 | `web/mock/README.md` | How to open and use the mock, what it is and is not | 40 lines |
 
-Test harnesses (`behaviour.html`, `ui-test.html`, `audit5.html`, `compare.html`, `harvest.html`, `motion/motion.mjs`, `audit-motion.html`) and screenshots are kept locally, **not in the repo**. The follow-up changed **no file in `web/mock/`**.
+Test harnesses (`behaviour.html`, `ui-test.html`, `audit5.html`, `compare.html`, `harvest.html`, `motion/motion.mjs`, `audit-motion.html`) and screenshots are kept locally, **not in the repo**. The motion follow-up (§ 1.4) changed no file in `web/mock/`; the language decision (§ 1.5) did.
 
 ---
 
@@ -149,7 +175,7 @@ Every visible text node in 19 states measured against its real composited backgr
 | 1280 px · हिंदी · dark | 1,555 | 6.95:1 | **0** | **0** | 1265 |
 | 1280 px · English · dark | 1,557 | 6.95:1 | **0** | **0** | 1265 |
 
-AA needs 4.5:1 for body text. Other gate items in place: visible 3 px focus ring (and a light ring on dark surfaces), state always in words (not colour alone), labels on all controls, `lang="hi-Latn"` on Hinglish text, skip link, `scroll-padding-bottom` so the dock never hides focus.
+AA needs 4.5:1 for body text. Other gate items in place: visible 3 px focus ring (and a light ring on dark surfaces), state always in words (not colour alone), labels on all controls, `lang="hi"` on Hindi (Devanagari) text and `lang="hi-Latn"` on the cook's Roman-script words, skip link, `scroll-padding-bottom` so the dock never hides focus.
 
 ### 4.5 Mobile checks
 
@@ -182,13 +208,34 @@ Method: headless Edge driven in real time over the DevTools protocol (`motion/mo
 - On Home, the staggered entrance takes about 1 s before everything is in place, and every screen change replays it. That is fine for a demo; for heavy daily use it could be shortened (for example to 0.4 s). That is a design choice for Sachi.
 - Tilt and hover effects only apply with a mouse; touch phones get the press feedback and transitions, not tilt. This is intended.
 
+### 4.7 Language checks after the Devanagari change (two-language test)
+
+Harness `lang-test.html` + `lang-check.py` (local): loads the committed mock and the changed mock, runs all 27 states plus 9 interactions (skip, confirm, two answer choices, play, delete, stop with nothing recorded, pause, resume) in both languages, and records visible text, announcements, live-region `lang`, accessible names and page `lang`.
+
+| Check | Result |
+|---|---|
+| Hindi: Latin-script interface text outside cook's words, brand names and testing card | **0** (committed mock: 107) |
+| Hindi: page `lang="hi"` in every state | **Pass** |
+| Hindi: announcements in Devanagari with `lang="hi"` | **32/32** |
+| Hindi: accessible names in Hindi (brand "Miraaz" and testing card excepted) | **Pass** |
+| English: visible text, announcements, accessible names vs committed mock | **Identical** except "In Roman script (Hinglish)" → "In Devanagari script" (5 Home snapshots) |
+| English: page `lang="en"`; announcements English; no Devanagari except the name हिंदी and the अ glyph | **Pass** |
+
+**Existing suites:** behaviour 26/26 (motion on and off). UI 41/41 with reduced motion; one expectation changed ("Ghar" → "घर"), the old file kept as `ui-test-hinglish-era.html`. With motion on, the simulated clock in headless Edge no longer finishes CSS transitions reliably: three collapse/drawer checks fail on the **committed copy as well** (37–39/41 on both), so they are a harness limit, not a regression; the real-time motion test confirms collapse 296 → 88 px and the drawer slide-in.
+
+**Motion (real time):** 31/31 in one run, 30/31 in two. The failing check is the first entrance sample: it is read 70 ms after `Page.reload` is sent, without waiting for the new page, so it sometimes reads the settled old page. The committed copy also produced an implausible profile in its run. The animation CSS is byte-identical to the committed version, and all other 30 checks passed in every run.
+
+**Contrast and targets:** 8 runs, 0 failures, 0 targets under 44 px, lowest 5.27:1 light and 6.95:1 dark (unchanged), scrollWidth 345 at 360 px.
+
+**Screenshots** (local, `shots-dv/`): Hindi at 1280 px (Home, consent, question, incomplete recipe, mic lost, delete dialog, dark "ढाई या दही" question) and at 360 px in light and dark (Home, consent denied, S6, recipe, mic lost). 360 px shots were taken inside a 360 px frame: a 360 px headless window crops the page on the old and new copies alike.
+
 ---
 
 ## 5. Functionality preservation
 
 | Item | Evidence | Status |
 |---|---|---|
-| `mock.js` | SHA-256 `d809f68c66ad7bd03ff84c155075ae56fd19f1c2ec25ca30cfdc93a5dd3acac4`, same as before all redesign passes | **Byte-identical** |
+| `mock.js` | Byte-identical (SHA-256 `d809f68c…ac4`) through all redesign passes. Since the language decision (§ 1.5), text changes only: new SHA-256 `0579b11866504cc63f1500815077b60b3737e385aabf29685ddeff0087797521`. Same 27 state functions; every English string still present; behaviour 26/26 | **Text changed; behaviour unchanged** |
 | Original element IDs and attributes (`id`, `data-state`, `data-go`, `data-mode`, `role`, `aria-*`, `lang`, `name`, `value`, `type`, `tabindex`) | Compared with the fingerprint taken before the redesigns | **265/265 present.** The only reorder is the testing block moving into the sidebar; its 61 attributes and the other 204 each keep their original order |
 | State names | `data-go` values | **All 27 present and reachable**: S0–S9, home-empty, home-delete, consent-denied, rec-paused, rec-catching-up, rec-agent-pending, rec-gap, rec-mic-lost, rec-stopping, rec-stop-incomplete, q-confirm, q-ambiguous-target, q-ambiguous-dahi, recipe-clips, recipe-text-only, recipe-unavailable, recipe-incomplete |
 | Visible copy | Words of the original mock | **721/721 present** |
@@ -235,15 +282,15 @@ Screenshots are kept locally on Sachi's laptop in a temporary folder, **not in g
 | P2 | **Mridul's review** of `screens.md`, `copy.md` and the mock | Mridul | It is the T11 "done when" gate |
 | P3 | Review the **13 proposed copy rows** for the redesign (language cards, sidebar labels, Settings) | Mridul | New copy, not yet approved |
 | P4 | Answer **Q-C1–Q-C5** (copy) and confirm **D-S1–D-S7** (design defaults, including हिंदी as default) | Mridul | Defaults are in use until answered |
-| P5 | **Devanagari:** decide Q-C1 and D1–D6 in `copy-hi-devanagari.md` § 7; have a native Hindi reader check the draft | Mridul + native reader | Draft prepared (§ 1.3); nothing approved yet |
-| P5a | **Wire Devanagari into the mock** once approved: third language value, third span per string, and `mock.js` changes for its 5 string tables and the announcements | Sachi (after approval) | Not started: needs approval and a `mock.js` change, which Phase 1 rules out |
-| P5b | Fix the **Hinglish gaps** found: retention line missing "not encrypted automatically"; clips line shorter than English; informal Pause/Resume | Mridul decides, Sachi edits `copy.md` | Flagged only; copy not changed |
+| P5 | **Native Hindi reader's check** of the Devanagari now shown in the mock, including the new lines listed in § 1.5 | Native reader | Sachi decided Devanagari (§ 1.5); the wording is Claude's and unchecked |
+| P5a | **Mridul's review** of the language decision and the Devanagari copy (copy approval is his, per the T11 gate) | Mridul | Done in the mock (§ 1.5); not reviewed |
+| P5b | **Commit and push** the Devanagari change (4 mock files, README, docs) | Sachi | Uncommitted; needs Sachi's approval. The Hinglish gaps no longer show: Hinglish is not displayed, and the Devanagari includes the encryption sentence, the fuller clips line and polite Pause/Resume |
 | P6 | Decide on the **sidebar** for the real UI, and add a guard against leaving a recording from it | Mridul / Claude (T04) | Design proposal only; the real UI's IDs differ (F23) |
 | P7 | **PR #5 (now merged) flags F20–F26**: T11 on `main` includes a Strands trace panel, which the mock does not have yet (F20); Sachi wires screens to WebSocket events after T04 (F22); five live regions in Claude's UI (F24); preselected consent (F25) | Sachi → Mridul | Now on `main`; trace-panel gap and wiring scope need a decision |
 | P8 | Send the **live-regions handoff note** to Claude (text in `phase-1-t11-report.md` § 5) | Sachi | Not sent yet |
 | P9 | Set the T11 row in `TEAM.md` | Sachi | PR #5 is merged, so this is now possible; not part of this push (Sachi's decision) |
 | P10 | Confirm the Phase 0 defaults (demo script, mock location, consent default) and log the answers | Team | Pending in `phase-0-alignment.md` |
-| P11 | **Git safety review**, then commit and push to `sachi/my-tasks`; PR for Mridul | Sachi | Review done; push only on Sachi's approval. Screenshots, harnesses and secrets stay out of git |
+| P11 | PR from `sachi/my-tasks` for Mridul | Sachi | Phase 0–1 work pushed in `224dd37`; the Devanagari change is not yet in it (P5b) |
 | P12 | Keep screenshots and motion frames if wanted | Sachi | They are in a temporary folder |
 | P13 | Optional: shorten the entrance animation (about 1 s on Home) | Sachi | Design choice; not a defect |
 
@@ -252,7 +299,7 @@ Screenshots are kept locally on Sachi's laptop in a temporary folder, **not in g
 ## 8. Limitations (not tested or not verified)
 
 - **Browsers:** headless Microsoft Edge (Chromium) only. Not tested in Chrome, Firefox or Safari. Safari has no `:has()` before 15.4 and handles some layout differently.
-- **Assistive technology:** no real screen reader (NVDA, Narrator, VoiceOver). Announcements are English only; Hindi announcements would also need a Hindi voice installed.
+- **Assistive technology:** no real screen reader (NVDA, Narrator, VoiceOver). Announcements now follow the chosen language; Hindi ones need a Hindi voice installed, which was not tested.
 - **Devices:** no real phone or tablet, no touch input. Mobile was checked in a 360 px viewport only.
 - **Motion:** now checked with motion on, in real time, in headless Edge with a simulated mouse (§ 4.6). Still not checked: a real GPU and screen (headless renders in software), real-device frame rate and battery use, a physical mouse or trackpad, and touch.
 - **Contrast method:** measured against each element's solid background colour. The soft radial glows on top of the hero gradients were not composited; hero text was verified against the darker gradient end.
@@ -260,7 +307,7 @@ Screenshots are kept locally on Sachi's laptop in a temporary folder, **not in g
 - **Not tested:** Windows High Contrast / forced colours, browser zoom at 200–400 % (360 px reflow approximates 400 % on a 1440 px screen), right-to-left, printing.
 - **Dark theme** was triggered with Edge's forced dark mode flag, not a system setting change.
 - **Saved preferences** (language, sidebar, testing card) use `localStorage`; on browsers that block it from `file://`, the mock still works but forgets the choices.
-- **Devanagari draft:** written by Claude, not by a native Hindi speaker, and not tested on screen (not wired in). Rendering, line length and legibility of Devanagari at 12–13 px are unverified.
+- **Devanagari:** written by Claude, not by a native Hindi speaker; not checked by one. On screen it was checked in headless Edge with Windows fonts (Nirmala UI) at 360 and 1280 px; other systems' Devanagari fonts were not tested.
 - **Not the product:** no microphone, audio, speech recognition, agent or saved data. The play button and timer are sample-only, as the mock banner says.
 
 ---
@@ -270,11 +317,11 @@ Screenshots are kept locally on Sachi's laptop in a temporary folder, **not in g
 | | Status |
 |---|---|
 | **Technically complete** | **Yes.** All Phase 1 deliverables exist (spec, copy list, mock, README, reports). All automated checks pass: validator 0, 26/26 behaviour, 41/41 UI, 31/31 motion (motion on), 0 contrast failures and 0 small targets in 8 + 2 audit runs, `mock.js` byte-identical, 265/265 original attributes, 27/27 states, 721/721 original words |
-| **Follow-up items** | **Done:** Devanagari gap analysis and draft copy (§ 1.3); motion verified with motion on (§ 1.4, § 4.6). **Pending:** approval, native check and wiring of the Devanagari (P5–P5b) |
+| **Follow-up items** | **Done:** Devanagari gap analysis and draft copy (§ 1.3); motion verified with motion on (§ 1.4, § 4.6); **हिंदी mode switched to Devanagari and tested (§ 1.5, § 4.7)**. **Pending:** native reader's check (P5), Mridul's review (P5a), commit and push of this change (P5b) |
 | **Formally complete** | **No, pending approval:** |
 | — Sachi's approval of Phase 1 | Pending (this report) |
 | — Sachi's keyboard walk-through (P1) | Pending |
 | — Mridul's review, the T11 "done when" gate (P2–P4) | Pending |
-| — Devanagari: Mridul's decision, a native reader's check, then wiring (P5–P5b) | Draft ready; decision, check and wiring pending |
-| — Commit and PR | Not done. Waiting for the Git safety review and approval |
+| — Devanagari: native reader's check, Mridul's review, commit (P5–P5b) | Implemented and tested; check, review and commit pending |
+| — Commit and PR | Phase 0–1 pushed in `224dd37`. The Devanagari change is uncommitted; PR not opened |
 | **Phase 2** | **Not started.** Waiting for approval |
