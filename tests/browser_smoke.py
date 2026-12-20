@@ -212,6 +212,63 @@ def microphone(browser: Browser, url: str) -> None:
     print("Denied permission and synthetic mic pause/resume/stop passed", flush=True)
 
 
+def android(browser: Browser, url: str) -> None:
+    """Check the web side of Android USB capture and document-picker handoff."""
+    page = browser.new_page(user_agent="Android MiraazAndroid/1", viewport={"width": 360,
+                                                                            "height": 760})
+    start(page, url)
+    assert "connected computer" in page.inner_text("[data-i18n=computer_consent]")
+    assert "connected computer" in page.inner_text("[data-i18n=computer_local]")
+    page.click("#btn-start")
+    page.wait_for_selector('#listen-state:text("Listening")')
+    page.wait_for_timeout(600)
+    page.evaluate("""() => {
+      Object.defineProperty(document, "hidden", {value:true, configurable:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+    }""")
+    page.wait_for_selector('#btn-pause:text("Resume")')
+    page.click("#btn-stop")
+    page.wait_for_selector("#save")
+    delete(page)
+    page.click("#record-recipe")
+    page.check("[value=typed]")
+    page.click("#btn-start")
+    page.fill("#typed-text", "Do chamach ghee daala.")
+    page.press("#typed-text", "Enter")
+    page.wait_for_selector("#live-card .steps li")
+    page.click("#btn-stop")
+    page.click("#save")
+    page.wait_for_selector("#pdf:visible")
+    with page.expect_download() as event:
+        page.click("#pdf")
+    pdf = event.value
+    assert pdf.url.startswith(url + "api/sessions/") and pdf.url.endswith("/recipe.pdf?lang=en")
+    assert pdf.path().read_bytes().startswith(b"%PDF-")
+    pdf.delete()
+    delete(page)
+    page.close()
+    fallback = browser.new_page(viewport={"width": 360, "height": 760})
+    start(fallback, url + "#miraaz-android")
+    assert "connected computer" in fallback.inner_text("[data-i18n=computer_consent]")
+    fallback.check("[value=typed]")
+    fallback.click("#btn-start")
+    fallback.fill("#typed-text", "Do chamach ghee daala.")
+    fallback.press("#typed-text", "Enter")
+    fallback.wait_for_selector("#live-card .steps li")
+    fallback.click("#btn-stop")
+    fallback.click("#save")
+    fallback.wait_for_selector("#pdf:visible")
+    with fallback.expect_download() as event:
+        fallback.click("#pdf")
+    pdf = event.value
+    assert pdf.url.startswith("blob:") and pdf.path().read_bytes().startswith(b"%PDF-")
+    pdf.delete()
+    delete(fallback)
+    fallback.close()
+    print("Android storage, mic pause, native and browser PDF downloads passed", flush=True)
+
+
 def replay(browser: Browser, url: str) -> None:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wav:
@@ -412,6 +469,7 @@ def main() -> None:
             disconnected(browser, url)
             microphone(browser, url)
             assert not list(folder.rglob("*.wav"))
+            android(browser, url)
             audio_import(browser, url)
             assert not list(folder.rglob("*.wav"))
             replay(browser, url)

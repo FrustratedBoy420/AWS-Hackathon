@@ -4,6 +4,10 @@ Miraaz keeps a recipe while a cook explains gajar ka halwa in Hindi, English or 
 
 This is a single-machine prototype. Typed input and sample text replay work without model downloads. Live microphone and WAV replay need local Whisper weights. The optional agent uses the open-source AWS Strands SDK with a local llama.cpp server. No AWS credentials or paid inference are required.
 
+## Use Android
+
+[Build and connect the Android client](android/README.md) for a USB-connected laptop, a compatible private HTTPS service or offline sample browsing. The laptop runs the speech and recipe models. The public demo only serves sample recipes.
+
 ## Deploy on AWS
 
 The [DevOps runbook](deploy/aws/README.md) covers a private EC2 pilot with encrypted storage and a separate public CloudFront sample demo. Use the cloud release package for the pilot so the browser shows where the cookbook is stored.
