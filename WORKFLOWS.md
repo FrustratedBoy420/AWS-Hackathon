@@ -6,7 +6,7 @@
 server/        app.py, asr.py, agent.py, proposal.py, rules.py, reducer.py, cuepolicy.py, store.py
 web/           index.html, app.js, pcm-worklet.js
 fixtures/      halwa.json, edge.json
-tests/         test_reducer.py, test_cue.py, test_dedupe.py, test_halwa.py
+tests/         test_reducer.py, test_cue.py, test_store.py, test_pipeline.py, test_halwa.py
 scripts/       fetch_models.py, smoke_llm.py, smoke_asr.py (setup and smoke tests, not product code)
 baseline/      the baseline prototype, byte-exact, read-only (D-020)
 references/    verified sources, including contracts/ (read-only for agents)
@@ -72,7 +72,7 @@ mypy server
 - Fixture tests replay events one at a time. Assertions hold before the next event is supplied.
 - Reducer tests need no ASR and no model. Proposals come from `rules.py` or stored agent outputs.
 - Baseline reference suite (not a merge gate unless `baseline/` changes): `cd baseline; ..\.venv\Scripts\python.exe -X utf8 -m unittest`. Without `-X utf8`, 2 of 18 tests fail on Windows (cp1252 encoding).
-- Live smoke test: the 12 clips in `references/contracts/cases.json` (Hindi, English, mixed, fan noise, self-corrections, true "dahi", negation, future intent). Record per clip: first-pass correct, correct clarification, missed, silent wrong update, invalid tool call. One silent wrong update on the core path is a no-go.
+- Live smoke test: the 12 clips of the `references/contracts/cases.json` smoke lines (Hinglish; self-corrections, a split correction, true "dahi", negation, future intent, and one with kitchen noise). English input is covered by text tests. Record per clip: first-pass correct, correct clarification, missed, silent wrong update, invalid tool call. One silent wrong update on the core path is a no-go.
 
 ## 4. Debug
 
