@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from server import covers
 from server.asr import LiveSpeech, SpeechEngine
 from server.contracts import AudioSink, Delta, Pipeline, Utterance
+from server.imports import Imports
 from server.local import LocalAccess
 from server.pipeline import RealPipeline
 from server.recordings import locate, reconcile
@@ -149,6 +150,9 @@ def create_app(
     app.add_middleware(LocalAccess, protected=protected)
     active: dict[str, _Session] = {}
     real = pipeline if isinstance(pipeline, RealPipeline) else None
+    imports = Imports(real, speech, clips_dir) if real else None
+    if imports:
+        app.include_router(imports.routes(lambda: bool(active)))
     if real:
         app.include_router(covers.routes(real.store))
         real.store.recover()
@@ -165,7 +169,9 @@ def create_app(
             "agent_ready": await check() if check else None,
             "speech": speech.label if speech else None,
             "backend": "Mock" if not real else "Strands · local" if real.agent else "Rules",
-            "active": bool(active),
+            "active": bool(active) or bool(imports and imports.busy),
+            "import_id": (imports.job.id if imports and imports.job and imports.busy
+                          and not imports.receiving else None),
             "last_frame": next((s.frame_seq for s in active.values()), None),
             "backlog": sum(s.live.backlog for s in active.values() if s.live),
             "buffered_frames": sum(s.live.frames.qsize() for s in active.values() if s.live),
@@ -229,7 +235,8 @@ def create_app(
     async def delete(session_id: str, confirmed: Literal["true"]) -> Response:
         if not real:
             raise HTTPException(404, "Unknown recipe")
-        if session_id in active:
+        if session_id in active or (imports and imports.busy and imports.job and
+                                    imports.job.session_id == session_id):
             raise HTTPException(409, "Finish recording first.")
         try:
             real.store.details(session_id)
@@ -343,7 +350,7 @@ def create_app(
             if protected and not msg.consent:
                 await s.error("consent_required")
                 return False
-            if active and real:
+            if (active and real) or (imports and imports.busy):
                 await s.error("recording_in_progress")
                 return False
             if (msg.mode == "wav" or (msg.mode == "live" and real and not audio)) and not speech:
@@ -497,7 +504,8 @@ def main() -> None:
         data = Path(__file__).resolve().parent.parent / "data"
         data.mkdir(exist_ok=True)
         if os.environ.get("MIRAAZ_ASR") == "1":
-            speech = SpeechEngine.local(data.parent / "models" / "faster-whisper-small")
+            default = data.parent / "models" / "faster-whisper-small"
+            speech = SpeechEngine.local(Path(os.environ.get("MIRAAZ_WHISPER_DIR", default)))
         agent = None
         if os.environ.get("MIRAAZ_AGENT") == "1":
             from server.agent import LocalAgent

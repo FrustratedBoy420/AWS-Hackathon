@@ -158,8 +158,9 @@ class RealPipeline:
             results = await self._statement(s, part)
             for delta in results:
                 if delta.trace is not None:
-                    if timing is not None and voice_end is not None:
+                    if timing is not None:
                         delta.trace.update(timing)
+                    if voice_end is not None:
                         elapsed = round((time.monotonic() - voice_end) * 1000)
                         delta.trace["speech_to_commit_ms"] = elapsed
                     await asyncio.to_thread(self.store.attempt, sid, part.id, delta.type,

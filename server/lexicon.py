@@ -26,6 +26,10 @@ QTY_MODIFIERS: dict[str, float] = {"sava": 0.25, "paune": -0.25}
 
 # Variant -> canonical unit.
 UNITS: dict[str, str] = {
+    "teaspoon": "tsp", "teaspoons": "tsp", "tsp": "tsp",
+    "tablespoon": "tbsp", "tablespoons": "tbsp", "tbsp": "tbsp",
+    "spoons": "chamach", "cups": "cup", "kilograms": "kilo", "litres": "litre",
+    "चम्मचों": "chamach", "चमचा": "chamach", "चमचे": "chamach",
     "chamach": "chamach",
     "chammach": "chamach",
     "chamcha": "chamach",
@@ -64,6 +68,15 @@ UNITS: dict[str, str] = {
 
 # Variant -> canonical ingredient.
 INGREDIENTS: dict[str, str] = {
+    "butter": "makkhan", "makhan": "makkhan", "मक्खन": "makkhan",
+    "cream": "cream", "क्रीम": "cream", "मलाई": "malai", "malai": "malai",
+    "spinach": "palak", "palak": "palak", "पालक": "palak",
+    "चिकन": "chicken", "chicken": "chicken", "मुर्ग": "chicken",
+    "मटन": "mutton", "mutton": "mutton",
+    "rice": "chawal", "चावल": "chawal", "chawal": "chawal",
+    "आलू": "aloo", "aloo": "aloo", "potato": "aloo", "potatoes": "aloo",
+    "धनिया": "dhaniya", "coriander": "dhaniya", "dhaniya": "dhaniya",
+    "jeera": "jeera", "जीरा": "jeera", "cumin": "jeera",
     "tel": "tel", "तेल": "tel", "oil": "tel",
     "ghee": "ghee",
     "ghi": "ghee",
@@ -159,6 +172,8 @@ INGREDIENTS: dict[str, str] = {
 # Variant -> canonical verb. Future forms (daalenge, daalungi) are not listed here;
 # is_future_verb() detects them instead.
 ADD_VERBS: dict[str, str] = {
+    "add": "daalna", "added": "daalna", "pour": "daalna", "poured": "daalna",
+    "ऐड": "daalna", "डालिये": "daalna", "डालेंगी": "daalna",
     "daal": "daalna",
     "daala": "daalna",
     "daali": "daalna",
@@ -178,6 +193,7 @@ ADD_VERBS: dict[str, str] = {
     "dalaa": "daalna",
     "daalaa": "daalna",
     "dalee": "daalna",
+    "डालेंगे": "daalna", "डालूंगा": "daalna", "डालूँगी": "daalna",
     "डाल": "daalna",
     "डाला": "daalna",
     "डाली": "daalna",
@@ -189,6 +205,9 @@ ADD_VERBS: dict[str, str] = {
     "डाल्यो": "daalna",
 }
 COOK_VERBS: dict[str, str] = {
+    "stir": "chalana", "stirred": "chalana", "boil": "ubalna", "boiled": "ubalna",
+    "cook": "pakana", "cooked": "pakana", "sauté": "bhunna", "saute": "bhunna",
+    "भूनिए": "bhunna", "भूनिये": "bhunna", "पकाएं": "pakana", "पकाएँ": "pakana",
     "bhuno": "bhunna",
     "bhuna": "bhunna",
     "bhun": "bhunna",
@@ -235,6 +254,10 @@ COOK_VERBS: dict[str, str] = {
     "चलाना": "chalana",
 }
 PREP_VERBS: dict[str, str] = {
+    "लेना": "lena", "ले": "lena", "लिया": "lena", "लिये": "lena", "लीजिए": "lena",
+    "take": "lena", "took": "lena", "lena": "lena",
+    "पीसेंगे": "peesna", "काटे": "kaatna", "काटें": "kaatna",
+    "chop": "kaatna", "chopped": "kaatna", "cut": "kaatna",
     "grate": "grate",
     "grated": "grate",
     "kaddukas": "grate",
@@ -264,6 +287,8 @@ PREP_VERBS: dict[str, str] = {
 
 # Quantity words and modifiers, in Roman and Devanagari.
 _NUMBER_VARIANTS: dict[str, str] = {
+    "one": "ek", "two": "do", "three": "teen", "four": "chaar", "five": "paanch",
+    "half": "aadha", "आधी": "aadha", "aadhi": "aadha",
     "ek": "ek",
     "एक": "ek",
     "do": "do",
@@ -309,6 +334,7 @@ _MISC_VARIANTS: dict[str, str] = {
     "अगर": "agar",
     "yadi": "yadi",
     "यदि": "yadi",
+    "now": "ab", "then": "phir",
     "ab": "ab",
     "अब": "ab",
     "bas": "bas",
@@ -362,7 +388,7 @@ _MISC_VARIANTS: dict[str, str] = {
     "रही": "rahi",
     "रहा": "raha",
     "बना": "bana",
-    "हलवा": "halwa",
+    "निहारी": "nihari", "हलवा": "halwa",
     "halva": "halwa",
     "वापस": "wapas",
     "waapas": "wapas",
@@ -415,7 +441,12 @@ _FUTURE_ENDINGS: tuple[str, ...] = ("enge", "engi", "enga", "unga", "ungi", "oge
 def normalize(text: str) -> str:
     """NFC, lowercase, punctuation (incl. Devanagari danda) to spaces, collapse spaces."""
     nfc = unicodedata.normalize("NFC", text).lower()
-    kept = "".join(" " if unicodedata.category(ch).startswith("P") else ch for ch in nfc)
+    # A decimal point inside an amount must not turn 2.5 into a range of 2–5.
+    kept = "".join(
+        ch if ch == "." and i and nfc[i-1].isdigit() and nfc[i+1:i+2].isdigit()
+        else " " if unicodedata.category(ch).startswith("P") else ch
+        for i, ch in enumerate(nfc)
+    )
     return _SPACE_RE.sub(" ", kept).strip()
 
 

@@ -45,8 +45,9 @@ async function api(path, options) {
 function modeChanged() {
   const mode = document.querySelector('[name=mode]:checked').value;
   $("wav-choice").hidden = mode !== "wav";
-  $("clip-choice").hidden = !["live", "wav"].includes(mode);
-  $("btn-start").textContent = t(mode === "live" ? "allow" : "start");
+  $("file-choice").hidden = mode !== "import";
+  $("clip-choice").hidden = !["live", "wav", "import"].includes(mode);
+  $("btn-start").textContent = t(mode === "live" ? "allow" : mode === "import" ? "import" : "start");
 }
 function newRecipe(sample = false) {
   if (!S.stopped) return;
@@ -54,7 +55,7 @@ function newRecipe(sample = false) {
   const mode = sample ? "replay" : live.disabled ? "typed" : "live";
   document.querySelector('[value="' + mode + '"]').checked = true;
   document.querySelector('[name=clips][value=no]').checked = true;
-  $("wav-file").value = "";
+  $("wav-file").value = $("recording").value = $("dish-name").value = "";
   message("consent-error", "");
   modeChanged();
   show("consent");
@@ -66,9 +67,14 @@ async function health() {
       (info.agent_ready === false ? " " + t("unavailable") : "") + " · " + (info.speech || t("text"));
     if (info.speech && document.querySelector("[value=live]").disabled) {
       $("speech-help").hidden = true;
-      for (const mode of ["live", "wav"]) document.querySelector('[value="' + mode + '"]').disabled = false;
+      $("import-recipe").hidden = false;
+      for (const mode of ["live", "wav", "import"]) document.querySelector('[value="' + mode + '"]').disabled = false;
       if (S.page === "list") document.querySelector("[value=live]").checked = true;
       modeChanged();
+    }
+    if (info.import_id && S.page === "list" && !$("import-progress").open) {
+      chooseImport();
+      runImport(null, info.import_id);
     }
     const busy = info.backlog || info.buffered_frames > 32;
     setText("backlog", !S.stopped && busy ?
@@ -128,6 +134,7 @@ async function openRecipe(id) {
   $("view-info").textContent = "";
   $("backdrop").hidden = $("edit-photo").hidden = $("cook").hidden = true;
   $("view-mode").textContent = "";
+  $("copy-edit").hidden = true;
   $("save").hidden = $("delete").hidden = $("saved-trace").hidden = true;
   message("view-error", "");
   try {
@@ -144,7 +151,8 @@ function renderSaved() {
   const version = S.version;
   const id = data.state.session_id;
   $("h-view").textContent = dish(data.state.dish);
-  $("view-mode").textContent = [t(data.mode || data.origin), status(data)].filter(Boolean).join(" · ");
+  $("copy-edit").hidden = !data.state.stopped || !["import", "edited"].includes(data.mode);
+  $("view-mode").textContent = [t(data.mode === "import" ? "imported" : data.mode || data.origin), status(data)].filter(Boolean).join(" · ");
   $("view-info").textContent = [data.saved_at ? date(data.saved_at) : t("check"),
     t("steps") + " · " + data.state.steps.length].join("   /   ");
   $("edit-photo").hidden = !data.saved_at;
@@ -207,6 +215,7 @@ $("confirm-delete").onclose = async () => {
     $("question-text").textContent = "";
     $("h-view").textContent = "";
     $("typed-text").value = "";
+    $("edit-title").value = $("edit-text").value = $("recording").value = "";
     $("wav-file").value = "";
     Object.assign(S, { state: null, revisions: [], traces: [], question: null });
     await openList();
@@ -318,9 +327,102 @@ async function stopSession() {
 }
 window.addEventListener("pagehide", stopSession);
 
+$("copy-edit").onclick = () => {
+  silence();
+  message("edit-error", "");
+  $("edit-title").value = currentRecipe.state.dish || "";
+  $("edit-text").value = currentRecipe.evidence.filter(u => !u.id.includes(".")).map(u => u.text).join("\n");
+  $("edit-dialog").showModal();
+};
+$("edit-cancel").onclick = () => $("edit-dialog").close();
+$("edit-form").onsubmit = event => {
+  event.preventDefault();
+  const lines = $("edit-text").value.split("\n").map(line => line.trim()).filter(Boolean);
+  if (!lines.length || lines.length > 500 || lines.some(line => line.length > 1000)) {
+    return message("edit-error", "editLimit");
+  }
+  runImport(null, null, false, {title: $("edit-title").value, lines});
+};
+
+async function runImport(file, key, clips = false, edited = null) {
+  const dialog = $("import-progress");
+  const bar = $("import-bar");
+  const stop = $("import-stop");
+  let cancel = false;
+  let failure = "importFailed";
+  let result;
+  message("consent-error", "");
+  message("import-stage", file ? "sending" : "decode");
+  $("import-count").textContent = "";
+  bar.removeAttribute("value");
+  stop.disabled = false;
+  stop.onclick = () => {
+    cancel = stop.disabled = true;
+    message("import-stage", "stoppingImport");
+  };
+  dialog.oncancel = event => { event.preventDefault(); stop.click(); };
+  dialog.showModal();
+  try {
+    if (edited) {
+      const job = await api("imports/" + currentRecipe.state.session_id + "/copy",
+        {method: "POST", body: JSON.stringify(edited), headers: {"Content-Type":"application/json"}});
+      key = job.id;
+    } else if (file) {
+      const response = await fetch("/api/imports", { method: "POST", body: file,
+        headers: {
+          "recipe-title": encodeURIComponent($("dish-name").value.trim()),
+          consent: "yes", clips: clips ? "yes" : "no", language: $("spoken").value
+        }
+      });
+      if (!response.ok) {
+        if (response.status === 503) failure = "speech_unavailable";
+        if (response.status === 413) failure = "tooLong";
+        if (response.status === 409) failure = "recording_in_progress";
+        throw Error();
+      }
+      key = (await response.json()).id;
+    }
+    while (true) {
+      const action = cancel ? { method: "DELETE" } : undefined;
+      cancel = false;
+      const progress = await api("imports/" + key, action);
+      if (progress.stage === "failed") {
+        failure = progress.error;
+        throw Error();
+      }
+      if (["done", "cancelled"].includes(progress.stage)) {
+        result = progress;
+        break;
+      }
+      if (!stop.disabled) message("import-stage", progress.stage === "stopping" ? "stoppingImport" : progress.stage);
+      if (progress.total) {
+        bar.max = progress.total;
+        bar.value = progress.processed;
+        $("import-count").textContent = progress.processed + " / " + progress.total + (progress.duration_ms ? " · " + clock(progress.duration_ms) : "");
+      }
+      await new Promise(resolve => setTimeout(resolve, 750));
+    }
+  } catch { message(edited ? "edit-error" : "consent-error", failure); }
+  finally { dialog.close(); }
+  if (result) {
+    $("recording").value = "";
+    if (result.session_id) {
+      if (edited) $("edit-dialog").close();
+      $("edit-text").value = $("edit-title").value = $("dish-name").value = "";
+      await openRecipe(result.session_id);
+    } else message(edited ? "edit-error" : "consent-error", "cancelled");
+  }
+}
+
 async function startSession() {
   const mode = document.querySelector('[name=mode]:checked').value;
-  const clips = ["live", "wav"].includes(mode) && document.querySelector("[name=clips]:checked").value === "yes";
+  const clips = ["live", "wav", "import"].includes(mode) && document.querySelector("[name=clips]:checked").value === "yes";
+  if (mode === "import") {
+    const recording = $("recording").files[0];
+    if (!recording) return message("consent-error", "chooseAudio");
+    if (recording.size > 64 * 1024 * 1024) return message("consent-error", "tooLong");
+    return runImport(recording, null, clips);
+  }
   const file = $("wav-file").files[0];
   if (mode === "wav" && !file) return message("consent-error", "wavError");
   message("consent-error", "");
@@ -360,7 +462,7 @@ async function startSession() {
     if (!S.paused && !S.stopping) $("elapsed").textContent = clock(performance.now() - S.startedAt);
   }, 500);
   S.poll = setInterval(health, 1500);
-  const ws = new WebSocket("ws://" + location.host + "/ws");
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   S.ws = ws;
   ws.onopen = () => {
     send({ type: "start", consent: true, dish: "gajar ka halwa", clips_allowed: clips, mode });
@@ -505,6 +607,15 @@ $("typed-form").onsubmit = ev => {
   }
   inp.focus();
 };
+function chooseImport() {
+  newRecipe();
+  document.querySelector('[value="import"]').checked = true;
+  modeChanged();
+}
+$("import-recipe").onclick = () => {
+  chooseImport();
+  $("recording").focus();
+};
 for (const choice of document.querySelectorAll("[name=mode]")) choice.onchange = modeChanged;
 for (const id of ["nav-new", "record-recipe"]) $(id).onclick = () => newRecipe();
 $("sample").onclick = () => newRecipe(true);
@@ -642,6 +753,11 @@ $("nav-list").onclick = () => {
   $("library").focus();
   $("library").scrollIntoView();
 };
+if (location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+  for (const name of ["consent", "local", "photoHint"]) {
+    document.querySelector('[data-i18n="' + name + '"]').dataset.i18n = "hosted_" + name;
+  }
+}
 initLanguage();
 openList();
 health();

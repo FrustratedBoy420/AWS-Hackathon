@@ -274,3 +274,16 @@ html[dir=rtl]{--body:Naskh,Source,Devanagari,serif;line-height:1.7}
  .cover:has(#backdrop:not([hidden])) .cover-text{max-width:100%}
  .cover:has(#backdrop:not([hidden]))::before{background:linear-gradient(#06191b08 0%,#06191b12 3rem,#06191bce 8.5rem,#06191be6)}
 }
+.file-mode{margin-top:.65rem}
+#file-choice{padding:1rem;border-inline-start:3px solid var(--teal);background:var(--highlight)}
+#file-choice label{display:block;font-weight:600;margin-bottom:.4rem}
+#file-choice select{padding:.5rem;border:1px solid var(--teal)}
+#audio-hint{margin:.5rem 0 1rem}
+#import-bar{display:block;width:100%;accent-color:var(--teal);margin-block:.9rem}
+#import-progress .muted{margin-block:1rem}
+.transcript{margin-top:1.6rem;border-block-start:1px solid var(--line)}
+#dish-name,#edit-title,#edit-text{display:block;width:100%;margin:.4rem 0 1rem}
+#edit-text{padding:.65rem;font:inherit;color:inherit;border:1px solid #887c64;background:#fffdf7;resize:vertical}
+#copy-edit,#edit-form{margin-block:1rem}
+.library-heading h3{flex:1 1 12rem}
+.library-heading{margin-bottom:.65rem}

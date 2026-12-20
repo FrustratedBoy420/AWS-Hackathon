@@ -20,11 +20,13 @@ SERVER = """
 import sys
 from pathlib import Path
 import uvicorn
+from server import imports
 from server.app import create_app
 from server.asr import SpeechEngine
 from server.pipeline import RealPipeline
 from server.store import Store
 folder = Path(sys.argv[1])
+imports.intervals = lambda pcm: [(0, len(pcm)//2)]
 engine = SpeechEngine(lambda _: ("Do chamach ghee daala.", "hi"), lambda: lambda b: any(b))
 app = create_app(RealPipeline(Store(folder/"recipes.db")), speech=engine,
                  clips_dir=folder/"clips", protected=True)
@@ -246,6 +248,52 @@ def language_and_covers(browser: Browser, url: str) -> None:
     print("Languages, gallery, full-size cover, source quotes and cooking view passed", flush=True)
 
 
+def audio_import(browser: Browser, url: str) -> None:
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    start(page, url)
+    page.check("[value=import]")
+    page.select_option("#spoken", "hi")
+    page.fill("#dish-name", "Gajar ka halwa")
+    page.set_input_files("#recording", {"name": "bad.mp3", "mimeType": "audio/mpeg",
+                                        "buffer": b"broken file"})
+    page.tap("#btn-start")
+    page.wait_for_selector("#consent-error:visible")
+    check_width(page)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav:
+        wav.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+        wav.writeframes(b"\x00\x02" * 88200)
+    page.set_input_files("#recording", {"name": "test.wav", "mimeType": "audio/wav",
+                                        "buffer": buf.getvalue()})
+    page.check("[value=yes]")
+    page.tap("#btn-start")
+    page.wait_for_selector("#copy-edit:visible")
+    page.tap(".transcript summary")
+    assert "Imported audio" in page.inner_text(".transcript")
+    assert "Do chamach ghee" in page.inner_text(".transcript")
+    assert page.is_visible(".transcript button")
+    page.tap("#copy-edit")
+    page.fill("#edit-title", "Corrected draft")
+    page.fill("#edit-text", "Add two cups of milk.\nAdd half a cup of sugar.")
+    page.tap("#edit-form .primary")
+    page.wait_for_selector('#h-view:text("Corrected draft")')
+    page.tap(".transcript summary")
+    assert not page.locator(".transcript button").count()
+    assert "2 cup" in page.inner_text("#view-card")
+    page.tap("#save")
+    page.wait_for_selector("#edit-photo:visible")
+    page.select_option("#language", "ur")
+    check_width(page)
+    page.select_option("#language", "en")
+    page.tap("#delete")
+    page.tap("#delete-yes")
+    page.locator("#recipes li button").first.click()
+    page.wait_for_selector("#copy-edit:visible")
+    delete(page)
+    page.close()
+    print("Audio import failure, transcript, clip and corrected text copy passed", flush=True)
+
+
 def main() -> None:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -262,6 +310,8 @@ def main() -> None:
             language_and_covers(browser, url)
             review(browser, url)
             microphone(browser, url)
+            assert not list(folder.rglob("*.wav"))
+            audio_import(browser, url)
             assert not list(folder.rglob("*.wav"))
             replay(browser, url)
         with server(folder, port):
