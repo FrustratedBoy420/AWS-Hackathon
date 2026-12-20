@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="hi" data-ui-lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miraaz design mock</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js" defer></script>
+<script src="ui.js" defer></script>
+</head>
+<body data-mode="mock">
+<a class="skip" id="skip-main" href="#main"><span class="hi i" lang="hi">मुख्य भाग पर जाएँ</span><span class="en i">Skip to main content</span></a>
+
+<div class="scene" aria-hidden="true">
+<span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+<svg class="fl f1 carrot" viewBox="0 0 64 64" width="64" height="64" focusable="false"><path class="c-body" d="M41 15l9 9-31 31c-5 2-9-1-8-7z"/><path class="c-leaf" d="M45 19c2-8 8-13 15-13-2 7-7 11-15 13zM43 17c-6-4-8-10-6-15 6 2 9 8 6 15z"/><path class="c-line" d="M31 33l5 5M24 40l4 4M37 27l4 4"/></svg>
+<svg class="fl f2 pod" viewBox="0 0 64 64" width="64" height="64" focusable="false"><ellipse class="p-body" cx="32" cy="32" rx="12" ry="24" transform="rotate(30 32 32)"/><path class="p-line" d="M22 16c10 10 14 22 20 32"/></svg>
+<svg class="fl f3 drop" viewBox="0 0 64 64" width="64" height="64" focusable="false"><path class="d-body" d="M32 6c10 16 18 25 18 36a18 18 0 0 1-36 0c0-11 8-20 18-36z"/><ellipse class="d-shine" cx="25" cy="40" rx="4" ry="8"/></svg>
+<svg class="fl f4 almond" viewBox="0 0 64 64" width="64" height="64" focusable="false"><path class="a-body" d="M32 6c14 10 18 30 10 44-5 8-15 8-20 0C14 36 18 16 32 6z"/><path class="a-line" d="M32 14c4 10 4 24 0 36"/></svg>
+<svg class="fl f5 leaf" viewBox="0 0 64 64" width="64" height="64" focusable="false"><path class="l-body" d="M10 54C10 28 28 10 56 8c0 28-18 46-46 46z"/><path class="l-line" d="M12 52L46 18"/></svg>
+<svg class="fl f6 star" viewBox="0 0 64 64" width="64" height="64" focusable="false"><path class="s-body" d="M32 4l6 18 18-6-12 15 14 11-19 1 1 19-8-17-8 17 1-19-19-1 14-11-12-15 18 6z"/><circle class="s-core" cx="32" cy="33" r="5"/></svg>
+<svg class="fl f7 carrot" viewBox="0 0 64 64" width="64" height="64" focusable="false"><path class="c-body" d="M41 15l9 9-31 31c-5 2-9-1-8-7z"/><path class="c-leaf" d="M45 19c2-8 8-13 15-13-2 7-7 11-15 13zM43 17c-6-4-8-10-6-15 6 2 9 8 6 15z"/></svg>
+</div>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Miraaz">
+<div class="sb-top">
+<p id="app-name" lang="en"><span class="logo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 2c.5 3 3.5 4.5 3.5 8a3.5 3.5 0 0 1-7 0c0-1.2.5-2 1-2.8.2 1 .8 1.6 1.5 1.8C10.8 6.5 11.5 4 12 2z"/><path d="M5 14h14v2a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/></svg></span><span class="sb-label">Miraaz</span></p>
+<button type="button" class="sb-icon" id="sb-collapse" aria-expanded="true" aria-controls="sidebar" aria-label="Collapse sidebar"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg></button>
+<button type="button" class="sb-icon" id="sb-close" aria-label="Close menu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<nav class="sb-nav" aria-label="Main">
+<!-- [html-validate-disable-next no-redundant-role -- role=list restores list semantics in Safari when list-style is none] -->
+<ul role="list">
+<li><button type="button" class="nav-item" data-go="S0" data-nav="home"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span class="sb-label"><span class="hi" lang="hi">घर</span><span class="en">Home</span></span></button></li>
+<li><button type="button" class="nav-item nav-record" data-go="S1" data-nav="record"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="sb-label"><span class="hi" lang="hi">रेसिपी रिकॉर्ड करें</span><span class="en">Record a recipe</span></span></button></li>
+<li><button type="button" class="nav-item" data-go="S0" data-nav="saved"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="sb-label"><span class="hi" lang="hi">सहेजी गई रेसिपियाँ</span><span class="en">Saved recipes</span></span></button></li>
+<li><button type="button" class="nav-item" data-go="S9" data-nav="recipe"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><span class="sb-label"><span class="hi" lang="hi">रेसिपी</span><span class="en">Recipe</span><span class="nav-sub" lang="hi-Latn">Gajar ka halwa</span></span></button></li>
+</ul>
+</nav>
+<section class="sb-settings" aria-labelledby="sb-settings-h">
+<h2 id="sb-settings-h"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span class="sb-label"><span class="hi i" lang="hi">सेटिंग्स</span><span class="en i">Settings</span></span></h2>
+<p class="sb-sub" id="sb-lang-h"><span class="hi" lang="hi">भाषा</span><span class="en">Language</span></p>
+<div class="seg" role="group" aria-labelledby="sb-lang-h">
+<button type="button" class="seg-btn" data-lang="en" lang="en" aria-pressed="false">English</button>
+<button type="button" class="seg-btn" data-lang="hi" lang="hi" aria-pressed="true">हिंदी</button>
+</div>
+</section>
+<aside class="mock-panel" id="mock-controls" lang="en" aria-label="Testing controls (design mock only)">
+<details>
+<summary><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="mock-title">Mock state controls (design mock only, not part of the product)<span class="mock-sub">S0–S9 walkthrough and all 27 states</span></span><svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>
+<nav aria-label="Mock state controls">
+<p class="mock-note">Jump to any state. Walkthrough steps S0 to S9 follow the demo's seven spoken lines.</p>
+<div class="mock-group g-nav">
+<div class="mock-row">
+<button type="button" class="mock-btn" id="mock-prev"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>Previous state</button>
+<button type="button" class="mock-btn" id="mock-next">Next state<svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="mock-line" id="mock-current">Current: S0</span>
+</div>
+</div>
+<div class="mock-group g-walk">
+<p class="mock-h"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 4v16M5 5h11l-2 4 2 4H5"/></svg>Walkthrough</p>
+<div class="mock-row steps">
+<button type="button" class="mock-btn" data-go="S0"><span class="k">S0</span> Home</button>
+<button type="button" class="mock-btn" data-go="S1"><span class="k">S1</span> Consent</button>
+<button type="button" class="mock-btn" data-go="S2"><span class="k">S2</span> Listening</button>
+<button type="button" class="mock-btn" data-go="S3"><span class="k">S3</span> Dish set</button>
+<button type="button" class="mock-btn" data-go="S4"><span class="k">S4</span> Ghee 2</button>
+<button type="button" class="mock-btn" data-go="S5"><span class="k">S5</span> Carrots</button>
+<button type="button" class="mock-btn" data-go="S6"><span class="k">S6</span> Ghee corrected</button>
+<button type="button" class="mock-btn" data-go="S7"><span class="k">S7</span> Milk and question</button>
+<button type="button" class="mock-btn" data-go="S8"><span class="k">S8</span> Cue attached</button>
+<button type="button" class="mock-btn" data-go="S9"><span class="k">S9</span> Recipe</button>
+</div>
+</div>
+<div class="mock-group g-home">
+<p class="mock-h"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home and consent</p>
+<div class="mock-row tiles">
+<button type="button" class="mock-btn" data-go="home-empty">Home empty</button>
+<button type="button" class="mock-btn" data-go="home-delete">Delete confirm</button>
+<button type="button" class="mock-btn" data-go="consent-denied">Consent denied</button>
+</div>
+</div>
+<div class="mock-group g-rec">
+<p class="mock-h"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Recording variants</p>
+<div class="mock-row tiles">
+<button type="button" class="mock-btn" data-go="rec-paused">Rec paused</button>
+<button type="button" class="mock-btn" data-go="rec-catching-up">Catching up (N=2)</button>
+<button type="button" class="mock-btn" data-go="rec-agent-pending">Agent pending</button>
+<button type="button" class="mock-btn" data-go="rec-gap">Gap</button>
+<button type="button" class="mock-btn" data-go="rec-mic-lost">Mic lost</button>
+<button type="button" class="mock-btn" data-go="rec-stopping">Stopping</button>
+<button type="button" class="mock-btn" data-go="rec-stop-incomplete">Stop incomplete</button>
+</div>
+</div>
+<div class="mock-group g-q">
+<p class="mock-h"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>Question variants</p>
+<div class="mock-row tiles">
+<button type="button" class="mock-btn" data-go="q-confirm">Question confirm (unclear answer)</button>
+<button type="button" class="mock-btn" data-go="q-ambiguous-target">Ambiguous target (ghee)</button>
+<button type="button" class="mock-btn" data-go="q-ambiguous-dahi">Ambiguous dahi</button>
+</div>
+</div>
+<div class="mock-group g-recipe">
+<p class="mock-h"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Recipe variants</p>
+<div class="mock-row tiles">
+<button type="button" class="mock-btn" data-go="recipe-clips">Recipe with clips</button>
+<button type="button" class="mock-btn" data-go="recipe-text-only">Recipe text-only</button>
+<button type="button" class="mock-btn" data-go="recipe-unavailable">Recipe clip unavailable</button>
+<button type="button" class="mock-btn" data-go="recipe-incomplete">Recipe incomplete</button>
+</div>
+</div>
+</nav>
+</details>
+</aside>
+</aside>
+<div class="sb-backdrop" id="sb-backdrop" hidden></div>
+
+<div class="content">
+<header class="topbar">
+<button type="button" class="sb-icon" id="sb-open" aria-expanded="false" aria-controls="sidebar" aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+<p class="tb-brand" lang="en">Miraaz</p>
+<div id="mode-banner" class="banner"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="hi i" lang="hi">डिज़ाइन मॉक · नमूना डेटा, असली नतीजा नहीं</span><span class="en i">Design mock · sample data, not a live result</span></div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+
+<section id="screen-home" data-state="list" aria-labelledby="home-h1">
+<div class="hero">
+<div class="hero-copy">
+<h1 id="home-h1" tabindex="-1"><span class="hi" lang="hi">घर की रेसिपी</span><span class="en">Family recipes</span></h1>
+<p id="home-notice" class="mark" hidden><span class="hi" lang="hi">कुछ रिकॉर्ड नहीं हुआ, इसलिए कुछ सहेजा नहीं गया।</span><span class="en">Nothing was recorded, so nothing was saved.</span></p>
+<div class="lang-pick" role="group" aria-labelledby="lang-h">
+<p id="lang-h" class="lang-h"><span class="hi" lang="hi">अपनी भाषा चुनें</span><span class="en">Choose your language</span></p>
+<div class="lang-cards">
+<button type="button" class="lang-card tilt" data-lang="en" aria-pressed="false"><span class="glyph" aria-hidden="true">Aa</span><span class="lc-text"><span class="lc-name" lang="en">English</span><span class="lc-sub"><span class="hi" lang="hi">अंग्रेज़ी में</span><span class="en">Interface in English</span></span></span><svg class="lc-check" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg></button>
+<button type="button" class="lang-card tilt" data-lang="hi" aria-pressed="true"><span class="glyph" aria-hidden="true" lang="hi">अ</span><span class="lc-text"><span class="lc-name" lang="hi">हिंदी</span><span class="lc-sub"><span class="hi" lang="hi">देवनागरी में</span><span class="en">In Devanagari script</span></span></span><svg class="lc-check" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg></button>
+</div>
+</div>
+<button type="button" id="home-record" class="btn-p big"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hi" lang="hi">रेसिपी रिकॉर्ड करें</span><span class="en">Record a recipe</span></button>
+</div>
+<svg class="hero-art" viewBox="0 0 240 220" width="240" height="220" aria-hidden="true" focusable="false"><ellipse class="ha-orbit" cx="120" cy="118" rx="112" ry="40"/><ellipse class="ha-shadow" cx="120" cy="200" rx="84" ry="10"/><path class="ha-steam" d="M94 58c-9 10 9 16 0 28M120 44c-9 10 9 16 0 28M146 58c-9 10 9 16 0 28"/><path class="ha-spoon" d="M174 30l-40 76"/><ellipse class="ha-spoon-head" cx="178" cy="24" rx="9" ry="13" transform="rotate(28 178 24)"/><path class="ha-bowl" d="M30 112A90 80 0 0 0 210 112Z"/><path class="ha-gloss" d="M50 128c6 26 24 44 46 52"/><ellipse class="ha-rim" cx="120" cy="112" rx="90" ry="20"/><ellipse class="ha-halwa" cx="120" cy="110" rx="78" ry="14"/><circle class="ha-nut" cx="98" cy="106" r="5"/><circle class="ha-nut" cx="134" cy="112" r="4"/><circle class="ha-nut g" cx="116" cy="104" r="3.5"/><circle class="ha-nut g" cx="150" cy="105" r="3"/><circle class="ha-nut" cx="80" cy="112" r="3"/></svg>
+</div>
+<div class="list-head">
+<h2 id="home-recent-h"><span class="hi" lang="hi">सहेजी गई रेसिपियाँ</span><span class="en">Saved recipes</span></h2>
+</div>
+<p id="home-empty" hidden><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hi" lang="hi">अभी कोई रेसिपी नहीं है। खाना बनाते समय रिकॉर्ड करें।</span><span class="en">No recipes yet. Record one while you cook.</span></p>
+<!-- [html-validate-disable-next no-redundant-role -- role=list restores list semantics in Safari when list-style is none] -->
+<ul id="home-list" class="list" role="list">
+<li class="row tilt" id="home-item-1">
+<button type="button" id="home-row-1" class="rowbtn"><svg class="thumb" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path class="steam" d="M18 10c-2 2 2 4 0 6M24 8c-2 2 2 4 0 6M30 10c-2 2 2 4 0 6"/><path class="pot" d="M9 22h30v6a11 11 0 0 1-11 11h-8A11 11 0 0 1 9 28z"/><path class="lid" d="M6 22h36"/></svg><span class="dish" lang="hi-Latn">Gajar ka halwa</span><span><span class="hi i" lang="hi">सहेजी गई · 20 दिसंबर 2026</span><span class="en i">Saved · 20 Dec 2026</span></span><span><span class="sample"><span class="hi i" lang="hi">नमूना</span><span class="en i">Sample</span></span></span><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+<button type="button" id="home-delete-1" class="btn" aria-label="Delete Gajar ka halwa"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="hi i" lang="hi">मिटाएँ</span><span class="en i">Delete</span></button>
+</li>
+</ul>
+<dialog id="home-delete-dialog" role="alertdialog" aria-labelledby="dlg-q" aria-describedby="dlg-d">
+<svg class="dlg-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+<p><strong id="dlg-q"><span class="hi" lang="hi">“<span lang="hi-Latn">Gajar ka halwa</span>” मिटाएँ?</span><span class="en">Delete “<span lang="hi-Latn">Gajar ka halwa</span>”?</span></strong></p>
+<p id="dlg-d"><span class="hi" lang="hi">रेसिपी, उसकी आवाज़ और बदलावों का इतिहास इस लैपटॉप से मिट जाएँगे। ये वापस नहीं आएँगे।</span><span class="en">This removes the recipe, its voice clips and its history from this laptop. This cannot be undone.</span></p>
+<div class="btn-row">
+<button type="button" id="home-delete-no" class="btn-p"><span class="hi" lang="hi">रहने दें</span><span class="en">Keep it</span></button>
+<button type="button" id="home-delete-yes" class="btn danger"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="hi" lang="hi">हाँ, मिटाएँ</span><span class="en">Delete</span></button>
+</div>
+</dialog>
+</section>
+
+<section id="screen-consent" class="cook" data-state="choosing" aria-labelledby="consent-h1" hidden>
+<h1 id="consent-h1" tabindex="-1"><span class="hi" lang="hi">शुरू करने से पहले</span><span class="en">Before we start</span></h1>
+<div class="panel">
+<p class="c-intro"><span class="hi" lang="hi"><span lang="en">Miraaz</span> इस लैपटॉप के माइक से सुनेगा। आपकी आवाज़ यहीं, इसी लैपटॉप पर, लिखे शब्दों में बदली जाती है।</span><span class="en">Miraaz listens through this laptop's microphone. Your voice is turned into text here, on this laptop.</span></p>
+<div class="c-card">
+<div id="consent-error" class="err" hidden>
+<p><span class="hi" lang="hi">माइक की अनुमति नहीं मिली, इसलिए कुछ रिकॉर्ड नहीं हो रहा। ब्राउज़र में माइक की अनुमति दें, या वापस जाएँ।</span><span class="en">Microphone permission was not given, so nothing is being recorded. Allow the microphone in your browser, or go back.</span></p>
+<p><span class="hi" lang="hi">माइक की अनुमति देकर फिर से “रिकॉर्डिंग शुरू करें” दबाएँ।</span><span class="en">Allow the microphone, then press “Start recording” again.</span></p>
+</div>
+<fieldset>
+<legend><span class="hi" lang="hi">क्या रेसिपी के साथ आपकी आवाज़ भी रखें?</span><span class="en">Save short voice clips with this recipe?</span></legend>
+<label class="choice tilt"><input type="radio" name="clips" id="consent-clips-yes" value="yes"><span><span class="hi" lang="hi">हाँ, आवाज़ भी रखें, ताकि परिवार आपके अपने शब्द सुन सके</span><span class="en">Yes, save clips, so family can hear your own words</span></span><svg class="opt-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></label>
+<label class="choice tilt"><input type="radio" name="clips" id="consent-clips-text" value="text"><span><span class="hi" lang="hi">सिर्फ़ लिखे शब्द: रेसिपी रहेगी, आवाज़ नहीं रखी जाएगी</span><span class="en">Text only: keep the recipe without saved clips</span></span><svg class="opt-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></label>
+</fieldset>
+</div>
+<div class="c-notes">
+<p class="hintrow"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="hi" lang="hi">सब कुछ इसी लैपटॉप पर रहेगा, जब तक आप इसे मिटा न दें। यह अपने-आप एन्क्रिप्ट नहीं होता।</span><span class="en">Everything stays on this laptop until you delete it. It is not encrypted automatically.</span></p>
+<p class="hintrow"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hi" lang="hi">अब ब्राउज़र माइक की अनुमति माँगेगा। कैमरा कभी नहीं चलेगा।</span><span class="en">Next, your browser will ask for microphone permission. Miraaz never uses the camera.</span></p>
+</div>
+<div class="c-act">
+<p id="consent-hint" class="pill-note"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="hi" lang="hi">पहले एक विकल्प चुनें।</span><span class="en">Choose one option to continue.</span></p>
+<div class="btn-row">
+<button type="button" id="consent-start" class="btn-p" aria-describedby="consent-hint" disabled><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hi" lang="hi">रिकॉर्डिंग शुरू करें</span><span class="en">Start recording</span></button>
+<button type="button" id="consent-cancel" class="btn"><span class="hi" lang="hi">रद्द करें</span><span class="en">Cancel</span></button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="screen-rec" class="cook" data-state="listening" aria-labelledby="rec-h1" hidden>
+<h1 id="rec-h1" tabindex="-1"><span class="hi" lang="hi">रेसिपी रिकॉर्ड हो रही है</span><span class="en">Recording a recipe</span></h1>
+<div class="stat">
+<p id="rec-status"><span class="dot" aria-hidden="true"></span><span class="hi" lang="hi"></span><span class="en"></span></p>
+<svg class="wave" viewBox="0 0 236 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="14" width="4" height="12" rx="2"/><rect x="12" y="10" width="4" height="20" rx="2"/><rect x="24" y="6" width="4" height="28" rx="2"/><rect x="36" y="12" width="4" height="16" rx="2"/><rect x="48" y="4" width="4" height="32" rx="2"/><rect x="60" y="9" width="4" height="22" rx="2"/><rect x="72" y="14" width="4" height="12" rx="2"/><rect x="84" y="7" width="4" height="26" rx="2"/><rect x="96" y="2" width="4" height="36" rx="2"/><rect x="108" y="10" width="4" height="20" rx="2"/><rect x="120" y="5" width="4" height="30" rx="2"/><rect x="132" y="12" width="4" height="16" rx="2"/><rect x="144" y="8" width="4" height="24" rx="2"/><rect x="156" y="3" width="4" height="34" rx="2"/><rect x="168" y="11" width="4" height="18" rx="2"/><rect x="180" y="6" width="4" height="28" rx="2"/><rect x="192" y="13" width="4" height="14" rx="2"/><rect x="204" y="9" width="4" height="22" rx="2"/><rect x="216" y="15" width="4" height="10" rx="2"/><rect x="228" y="12" width="4" height="16" rx="2"/></svg>
+<p id="rec-elapsed" class="inl"><span class="hi" lang="hi">रिकॉर्डिंग का समय</span> <span class="en">Recording time</span> <strong id="elapsed-val">00:03</strong></p>
+<p id="rec-mode" class="inl"><span class="hi" lang="hi">डिज़ाइन मॉक · नमूना डेटा, असली नतीजा नहीं</span><span class="en">Design mock · sample data, not a live result</span></p>
+</div>
+<p id="rec-opening"><span class="hi" lang="hi">आज क्या बना रहे हैं?</span><span class="en">What are you cooking today?</span></p>
+
+<section id="question-card" class="qcard" data-state="hidden" aria-labelledby="q-label" hidden>
+<p id="q-label"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span class="hi" lang="hi">एक सवाल</span><span class="en">One question</span></p>
+<p id="q-text"><span class="hi" lang="hi"></span><span class="en"></span></p>
+<p id="q-hint"><span class="hi" lang="hi">बस बोल दीजिए, हम सुन रहे हैं।</span><span class="en">Just say it out loud. Still listening.</span></p>
+<blockquote id="q-quote" lang="hi-Latn" hidden>Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo.</blockquote>
+<p id="q-attach-prompt" hidden><span class="hi" lang="hi">क्या इसे “दूध” से जोड़ें?</span><span class="en">Attach this to “milk”?</span></p>
+<p id="q-note" tabindex="-1" hidden><span class="hi" lang="hi">ठीक है, इसे खुला छोड़ दिया। दोबारा नहीं पूछेंगे।</span><span class="en">Okay, left open. We won't ask again.</span></p>
+<div class="qbtns">
+<button type="button" id="q-choice-a" class="btn" hidden><span class="hi" lang="hi"></span><span class="en"></span></button>
+<button type="button" id="q-choice-b" class="btn" hidden><span class="hi" lang="hi"></span><span class="en"></span></button>
+<button type="button" id="q-confirm" class="btn-p" hidden><span class="hi" lang="hi">हाँ, जोड़ें</span><span class="en">Yes, attach</span></button>
+<button type="button" id="q-attach-skip" class="btn" hidden><span class="hi" lang="hi">छोड़ें</span><span class="en">Skip</span></button>
+<button type="button" id="q-skip" class="btn"><span class="hi" lang="hi">छोड़ें</span><span class="en">Skip</span></button>
+</div>
+</section>
+
+<div id="rec-latest" class="card">
+<p class="eyebrow"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="hi" lang="hi">अभी सुना</span><span class="en">Last heard</span></p>
+<p id="latest-text" class="quote" lang="hi-Latn"></p>
+<p id="pending-u5" class="mark" hidden><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="hi" lang="hi">अभी जोड़ा नहीं</span><span class="en">Not added yet</span></p>
+</div>
+<p id="gap-1" class="mark warnmark" hidden><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span class="hi" lang="hi">यहाँ आवाज़ छूट गई (00:44–00:47)। ज़रूरी हो तो दोबारा बोलें।</span><span class="en">Audio missed (00:44–00:47). Please repeat it if it mattered.</span></p>
+<p id="rec-backlog" class="mark" hidden><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="hi" lang="hi"></span><span class="en"></span></p>
+
+<section id="recipe-card" class="card" aria-labelledby="card-h">
+<h2 id="card-h" tabindex="-1"><span class="hi" lang="hi">अब तक की रेसिपी</span><span class="en">Recipe so far</span></h2>
+<p id="card-title" hidden><strong lang="hi-Latn">Gajar ka halwa</strong> <span class="sample"><span class="hi i" lang="hi">नमूना</span><span class="en i">Sample</span></span></p>
+<ol id="card-steps">
+<li id="card-step-1" class="step s-ghee" hidden><svg class="ing-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 3c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z"/></svg><span class="step-body"><span lang="hi-Latn">ghee</span> · <span id="card-qty-1"><span id="card-qty-n">2</span> <span lang="hi-Latn">chamach</span></span> <span id="card-badge-1" class="tag t-ok" hidden><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg><span class="hi i" lang="hi">सुधारा गया</span><span class="en i">Corrected</span></span></span></li>
+<li id="card-step-2" class="step s-carrot" hidden><svg class="ing-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 6l3 3-11 11c-2 1-4-1-3-3z"/><path d="M16 7c1-3 3-5 6-5-1 3-3 4-6 5M15 6c-2-2-2-4-1-6 2 1 3 3 1 6"/></svg><span class="step-body"><span lang="hi-Latn">gajar</span><span class="en-only"> (carrots)</span> · <span lang="hi-Latn">bhuno</span> <span id="card-unch-2" class="tag t-info" hidden><span class="hi i" lang="hi">बदला नहीं</span><span class="en i">Unchanged</span></span></span></li>
+<li id="card-step-3" class="step s-milk" hidden><svg class="ing-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M8 3h8v3l2 4v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V10l2-4z"/><path d="M6 12h12"/></svg><span class="step-body"><span lang="hi-Latn">doodh</span><span class="en-only"> (milk)</span> · <span class="hi i" lang="hi">नहीं बताया</span><span class="en i">Not specified</span> <span id="card-cue-3" class="tag t-cue" hidden><span class="hi i" lang="hi">संकेत जुड़ा</span><span class="en i">Cue added</span></span></span></li>
+</ol>
+</section>
+
+<div class="sticky" id="rec-controls">
+<p id="rec-save-wrap" hidden><button type="button" id="rec-save-incomplete" class="btn-p"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg><span class="hi" lang="hi">अधूरी सहेजें</span><span class="en">Save as incomplete</span></button></p>
+<div class="btn-row">
+<button type="button" id="rec-pause" class="btn"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span class="hi" lang="hi">रोकें</span><span class="en">Pause</span></button>
+<button type="button" id="rec-stop" class="btn-p"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span class="hi" lang="hi">बंद करके सहेजें</span><span class="en">Stop and save</span></button>
+</div>
+</div>
+</section>
+
+<section id="screen-recipe" data-state="ready" aria-labelledby="recipe-h1" hidden>
+<div class="r-hero">
+<p class="r-back"><button type="button" id="recipe-back" class="btn"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg><span class="hi i" lang="hi">रेसिपियों पर लौटें</span><span class="en i">Back to recipes</span></button></p>
+<h1 id="recipe-h1" lang="hi-Latn" tabindex="-1">Gajar ka halwa</h1>
+<p class="r-tags"><span class="sample"><span class="hi i" lang="hi">नमूना</span><span class="en i">Sample</span></span> <span id="recipe-incomplete-tag" class="tag" hidden><span class="hi i" lang="hi">अधूरी · 2 बातें प्रोसेस नहीं हुईं</span><span class="en i">Incomplete · 2 phrases not processed</span></span></p>
+<svg class="hero-art r-art" viewBox="0 0 240 220" width="240" height="220" aria-hidden="true" focusable="false"><ellipse class="ha-orbit" cx="120" cy="118" rx="112" ry="40"/><ellipse class="ha-shadow" cx="120" cy="200" rx="84" ry="10"/><path class="ha-steam" d="M94 58c-9 10 9 16 0 28M120 44c-9 10 9 16 0 28M146 58c-9 10 9 16 0 28"/><path class="ha-spoon" d="M174 30l-40 76"/><ellipse class="ha-spoon-head" cx="178" cy="24" rx="9" ry="13" transform="rotate(28 178 24)"/><path class="ha-bowl" d="M30 112A90 80 0 0 0 210 112Z"/><path class="ha-gloss" d="M50 128c6 26 24 44 46 52"/><ellipse class="ha-rim" cx="120" cy="112" rx="90" ry="20"/><ellipse class="ha-halwa" cx="120" cy="110" rx="78" ry="14"/><circle class="ha-nut" cx="98" cy="106" r="5"/><circle class="ha-nut" cx="134" cy="112" r="4"/><circle class="ha-nut g" cx="116" cy="104" r="3.5"/><circle class="ha-nut g" cx="150" cy="105" r="3"/><circle class="ha-nut" cx="80" cy="112" r="3"/></svg>
+</div>
+<div class="sec s-ing">
+<h2><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12h14l-1.5 7a2 2 0 0 1-2 1.6h-7a2 2 0 0 1-2-1.6z"/><path d="M8 12c0-3 1.5-5 4-6M14 12c0-2 1-4 3-5"/></svg><span class="hi i" lang="hi">सामग्री</span><span class="en i">Ingredients</span></h2>
+<ul class="ings">
+<li class="ing s-ghee"><svg class="ing-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 3c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z"/></svg><span class="ing-body"><span lang="hi-Latn">Ghee</span>: 2½ <span lang="hi-Latn">chamach</span> <span class="tag t-ok"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg><span class="hi i" lang="hi">सुधारा गया</span><span class="en i">Corrected</span></span></span></li>
+<li class="ing s-carrot"><svg class="ing-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 6l3 3-11 11c-2 1-4-1-3-3z"/><path d="M16 7c1-3 3-5 6-5-1 3-3 4-6 5M15 6c-2-2-2-4-1-6 2 1 3 3 1 6"/></svg><span class="ing-body"><span lang="hi-Latn">Gajar</span><span class="en-only"> (carrots)</span>: <span class="hi i" lang="hi">नहीं बताया</span><span class="en i">Not specified</span></span></li>
+<li class="ing s-milk"><svg class="ing-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M8 3h8v3l2 4v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V10l2-4z"/><path d="M6 12h12"/></svg><span class="ing-body"><span lang="hi-Latn">Doodh</span><span class="en-only"> (milk)</span>: <span class="hi i" lang="hi">नहीं बताया</span><span class="en i">Not specified</span></span></li>
+</ul>
+</div>
+<div class="sec s-method">
+<h2><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span class="hi i" lang="hi">बनाने की विधि</span><span class="en i">Method</span></h2>
+<ol>
+<li><span lang="hi-Latn">Ghee</span>: 2½ <span lang="hi-Latn">chamach</span> <span class="tag t-ok"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg><span class="hi i" lang="hi">सुधारा गया</span><span class="en i">Corrected</span></span></li>
+<li><span lang="hi-Latn">Gajar</span><span class="en-only"> (carrots)</span>: <span lang="hi-Latn">bhuno</span> <span class="tag t-info"><span class="hi i" lang="hi">बदला नहीं</span><span class="en i">Unchanged</span></span></li>
+</ol>
+<div class="cue" id="cue-block">
+<h3><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg><span class="hi i" lang="hi">कैसे पता चले</span><span class="en i">How to tell it's ready</span></h3>
+<blockquote id="cue-text" lang="hi-Latn">Chamach se beech mein raasta banao, agar paani wapas na aaye, tab doodh daalo.</blockquote>
+<p id="cue-confirm-tag" class="tag t-warn" hidden><span class="hi i" lang="hi">पुष्टि करें</span><span class="en i">Needs confirmation</span></p>
+<p><button type="button" id="cue-play" class="btn-p"><span aria-hidden="true">▶</span> <span class="hi i" lang="hi">उनकी आवाज़ में सुनें</span><span class="en i">Play the cook's words</span></button></p>
+<p id="cue-state" class="tag t-info" hidden><span class="hi i" lang="hi"></span><span class="en i"></span></p>
+<p id="cue-mock" class="mock-line" hidden><span class="hi i" lang="hi">मॉक: इस डिज़ाइन मॉक में कोई ऑडियो नहीं</span><span class="en i">Mock: no audio in this design mock</span></p>
+</div>
+<ol start="3">
+<li><span lang="hi-Latn">Doodh</span><span class="en-only"> (milk)</span>: <span class="hi i" lang="hi">नहीं बताया</span><span class="en i">Not specified</span></li>
+</ol>
+</div>
+<div class="sec s-changes">
+<h2><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="hi i" lang="hi">बदलाव</span><span class="en i">Changes</span></h2>
+<ol id="history-list">
+<li id="history-row-1">
+<p>2 → 2½ <span lang="hi-Latn">chamach</span> · 00:41 <span class="tag t-ok"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10"/></svg><span class="hi i" lang="hi">सुधारा गया</span><span class="en i">Corrected</span></span></p>
+<p><span class="hi i" lang="hi">मूल शब्द:</span><span class="en i">Original words:</span></p>
+<blockquote lang="hi-Latn">Jo ghee pehle daala tha, woh do nahi, dhai chamach tha.</blockquote>
+</li>
+</ol>
+</div>
+<div class="sec unknown">
+<h2><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="hi i" lang="hi">अभी पता नहीं</span><span class="en i">Still unknown</span></h2>
+<ul id="open-items">
+<li><span class="hi" lang="hi">दूध की मात्रा: नहीं बताया</span><span class="en">Milk amount: Not specified</span></li>
+<li id="open-skipped" hidden><span class="hi" lang="hi">खुला छोड़ा गया सवाल: दूध डालने से पहले कैसे पता चला कि गाजर तैयार थी?</span><span class="en">Question left open: Before adding the milk, how did you know the carrots were ready?</span></li>
+<li id="open-cue" hidden><span class="hi" lang="hi">दूध से पहले का संकेत: पुष्टि करें</span><span class="en">Cue before milk: Needs confirmation</span></li>
+</ul>
+</div>
+<details id="recipe-details">
+<summary><span><span class="hi i" lang="hi">यह कैसे तय हुआ</span><span class="en i">How this was decided</span></span><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>
+<ul>
+<li><span class="hi" lang="hi">घी 2 → 2½ चम्मच: <span lang="en">Strands</span> एजेंट (लोकल मॉडल) ने सुझाया, फिर <span lang="en">Miraaz</span> के नियमों ने जाँचा</span><span class="en">Ghee 2 → 2½ <span lang="hi-Latn">chamach</span>: Proposed by the Strands agent (local model), then checked by Miraaz rules</span></li>
+<li><span class="hi" lang="hi">घी डालना, गाजर, दूध और संकेत: <span lang="en">Miraaz</span> के नियमों से तय हुआ, कोई मॉडल नहीं</span><span class="en">Ghee added, carrots, milk and the cue: Decided by Miraaz rules, no model</span></li>
+</ul>
+<p class="mock-line"><span class="hi" lang="hi">मॉक में नमूना मान हैं; असली बिल्ड में दिखेगा कि हर बदलाव असल में किसने तय किया।</span><span class="en">Sample values in the mock; the real build shows what actually decided each change.</span></p>
+</details>
+</section>
+
+</main>
+</div>
+</div>
+
+<div id="live-region" class="vh" aria-live="polite" aria-atomic="true"></div>
+<div id="live-alert" class="vh" role="alert"></div>
+</body>
+</html>
