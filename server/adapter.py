@@ -76,7 +76,7 @@ def from_model(raw: str, state: SessionState, utt: Utterance) -> Proposal | Reje
         m = _PARSER.validate_json(raw)
     except ValidationError as exc:
         return rej("unexpected_output", f"{exc.error_count()} schema errors")
-    if not _in(m.quote, utt.text):
+    if not m.quote.strip() or m.quote not in utt.text:
         return rej("evidence_not_in_utterance", "quote")
     transition = any(t in lx.TRANSITION for t in lx.tokens(utt.text))
     base = {"utterance_id": utt.id, "base_revision": state.revision, "evidence_span": m.quote,
@@ -115,7 +115,7 @@ def from_model(raw: str, state: SessionState, utt: Utterance) -> Proposal | Reje
         q = next((x for x in state.questions if x.id == m.question_id), None)
         if q is None or q.status not in ("open", "asked"):
             return rej("unknown_question", m.question_id)
-        if not _in(m.cue_text, utt.text):
+        if m.cue_text not in utt.text:
             return rej("evidence_not_in_utterance", "cue_text")
         return Proposal.model_validate({**base, "op": "answer", "question_id": q.id,
                                         "cue_text": m.cue_text})

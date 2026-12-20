@@ -25,7 +25,18 @@ $env:MIRAAZ_PORT = "8765"
 python -m server.app
 ```
 
-Open the loopback address printed by Uvicorn in a browser on the same computer. Choose **Sample text replay** and press **Start**. Wait for the seven-line fixture to finish, press **Stop**, then reopen the saved recipe under **Recipes**. Expand **History** on ghee to inspect the correction. The text demo replays fixture lines and has no recorded voice.
+Open the loopback address printed by Uvicorn in a browser on the same computer. Choose **Record a recipe** → **Sample text replay** → **Start**. Wait about 37 seconds for the last line. Watch ghee change from 2 to 2½ chamach and check that the carrots stay unchanged. The readiness question appears after three quiet seconds and the answer appears before the milk step. Choose **Finish & review**, expand **Correction history & sources**, then **Save recipe**. Restart the app and reopen the card from **Recipe book**. Sample text has no audio.
+
+In **Type lines**, use the cook lines from [the demo fixture](fixtures/halwa.json). Leave a pause after the milk instruction. Try **Skip** to leave the detail unresolved. For two possible corrections, pick a step during cooking or in review. A gap or unprocessed phrase requires **Save as incomplete**. Review and incomplete drafts survive restart until deleted. See [build status](BUILD-STATUS.md) for the measured results and outstanding live checks.
+
+## Use the family cookbook
+
+For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install Pillow.
+
+- Choose **English**, **हिन्दी** or **اردو** in the header. The browser remembers your interface language. The original quotes stay intact. Switching languages does not change speech recognition.
+- Open a saved recipe and choose **Add photo** or **Change photo**. Pick one of the seven kitchen photos or a still JPEG, PNG or WebP up to 8 MiB and 24 megapixels. The recipe book shows a thumbnail and the open recipe shows a full-width cover.
+- A custom cover and thumbnail stay in the local database until replaced, removed or deleted with the recipe. The seven included photos are public app assets. Palak chicken and mutton nihari use matching default photos.
+- Select **Cook step by step** for larger instructions. See the [design and accessibility notes](docs/COOKBOOK.md).
 
 ## Use local audio and the recipe agent
 
@@ -47,8 +58,8 @@ The browser sends 16 kHz mono PCM16 frames. Silero detects speech boundaries and
 
 ## Consent and limitations
 
-- Get consent before recording or replaying a voice. Text and session history persist in `data/miraaz.db`. Text-only is the default. Opting in also saves accepted cue segments in `data/clips/cues/` for playback after stopping. Keep local data private.
-- Keep both services on loopback. The prototype has no multi-user authentication. A long uninterrupted segment, a missing frame or a processing backlog can require restarting a session.
+- Get consent before recording or replaying a voice. Text and session history persist in `data/miraaz.db`. Voice retention defaults to off. Opting in saves recognized speech segments, including earlier and corrected amounts, under `data/clips/cues/` and its `speech/` subdirectory. Playback is available in the step sources and on the cue. The app keeps local data unencrypted until deletion. Confirming **Delete** removes the recipe, history, decisions and audio from the app. Separately supplied WAV files and system backups are outside the app's control.
+- Keep both services on loopback and use one app process per data directory. The browser gets a local cookie on loading the home page. Reload after a restart. This is a single household on a trusted machine with no account isolation. A long uninterrupted segment, a missing frame or a processing backlog can require restarting a session.
 - Text fixtures and synthetic audio tests do not establish recognition accuracy, real model latency or successful microphone rehearsals. The full model path still needs testing on the intended laptop. See [measurement notes](MEMORY.md).
 
 ## Verification
@@ -61,6 +72,8 @@ python -m scripts.evaluate
 ```
 
 The last command uses the rules pipeline with 12 smoke transcripts, five controls and six pitfalls. Add `--agent-port 8787` to evaluate the running local agent. Add `--clips data/clips` to evaluate consented 16 kHz mono PCM16 files named 01.wav through 12.wav with automatic or forced Hindi and with or without hotwords. Each file is one transcription request. This comparison does not test live endpointing. Reports show case IDs, outcomes and timings without printing speech. A missed case, invalid result or wrong write gives a nonzero exit code.
+
+For an optional browser check, install Playwright for Python and Chromium in a test environment. Run `python tests/browser_smoke.py` from the root with the app installed in `.venv`. Set `CHROMIUM` to an installed Chromium executable or use `python -m playwright install chromium`. This test runs against a temporary database, a synthetic audio device and a deterministic speech adapter.
 
 ## Project notes
 

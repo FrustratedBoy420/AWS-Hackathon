@@ -132,3 +132,11 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 - Codex T07/T10 on Linux exercised the bundled Silero model with silence. Synthetic PCM plus a deterministic recognizer drove the WebSocket, real rules, SQLite, clip consent and reopen tests. No microphone accuracy or demo timing claimed.
 - Codex integrated Linux check, Python 3.13.5. The real SQLite rules pipeline passed 12/12 smoke transcripts (10 direct, two expected clarifications), 5/5 controls and 6/6 pitfalls. No unexpected recipe write in those 23 text cases. Previously three unrelated-speech cases stayed pending. These counts are for text only.
 - Chromium exercised synthetic WAV replay through the AudioWorklet with a deterministic recognizer. The separate WebSocket rehearsal used simulated recognizer and agent outputs, including the quiet interval and cue playback after restart. No consented 12-clip set or local Qwen/Whisper weights were available in this environment.
+
+### Halwa delivery check, 20 Dec 2026
+- Linux x86_64, Python 3.13.5. A separate source extraction installed 79 packages from the local cache and passed 161 tests, Ruff and mypy. Text cases produced 21 direct outcomes and two expected clarifications across 23 cases.
+- Chromium exercised phone and laptop layouts. Simulated recognition covered microphone denial, track release, pause and resume, replay and opt-in playback after process restart. These tests used no personal recordings. See [build status](BUILD-STATUS.md) for model and human gates.
+
+### Cookbook update
+- The owner requested interface localization and approved the seven kitchen photographs for the public PR. This extends the presentation scope only. A saved cover is local metadata, separate from the recipe journal.
+- Fresh Linux extraction at a09e213 installed 80 cached packages. All 165 tests passed. Ruff, mypy and Chromium smoke passed. Automated axe checks found no violations on the tested screens. Speech models, human usability and assistive technology still require live checks.

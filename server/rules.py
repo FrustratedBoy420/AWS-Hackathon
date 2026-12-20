@@ -29,7 +29,7 @@ _FILLER = {"hi", "hee", "sirf", "toh", "to", "bas", "ki", "ka", "ke"}
 _QUAL = {"thoda", "thodi", "thode", "zara", "kuch", "halka", "halki", "andaaz"}
 _SENSORY = {"sukh", "sookh", "sookhe", "sukhe", "naram", "golden", "sunhera", "sunehra", "rang",
             "khushboo", "dikhe", "dikh", "lage", "lagta", "raasta", "wapas", "waapas", "gaadha",
-            "pighal", "tel", "chamakne", "kadak"}
+            "pighal", "soft", "नरम", "chamakne", "kadak"}
 _PAST_WORDS = {"daala", "daali", "daale", "dala", "dali", "diya", "diye", "liya", "li", "liye",
                "kiya", "ki", "bhuna", "bhuni", "pakaya", "dalaa"}
 _RETRO = {"jo", "pehle", "woh", "tha", "thi", "the"}
@@ -166,13 +166,15 @@ def _phase(toks: list[str], raw: list[str], future: bool) -> Phase:
 
 def _pending(state: SessionState) -> Question | None:
     live = [q for q in state.questions if q.status in _LIVE]
-    return live[-1] if live else None
+    return next((q for q in live if q.status == "asked"), live[0] if live else None)
 
 
 def _answer_like(toks: list[str], raw: list[str]) -> bool:
     if _is_future(raw):
         return False
-    return any(t in lx.CUE_CONNECTORS or t in lx.HYPOTHETICAL or t in _SENSORY for t in toks)
+    return bool(set(toks) & _SENSORY) and not (
+        set(toks) & lx.HYPOTHETICAL and not set(toks) & {"wapas", "raasta", "tab"}
+    )
 
 
 def _clean(text: str) -> str:
@@ -266,11 +268,16 @@ def propose(
 
     # 1. A pending question gets first claim on the statement.
     q = _pending(state)
+    if q and (any(p in norm for p in lx.SKIP_PHRASES) or any(p in text for p in _DEV_SKIP)
+              or norm in ("nothing else", "aur kuch nahi")):
+        return mk(op="answer", question_id=q.id, note="skip")
     if q is not None and q.kind == "cue":
-        if any(p in norm for p in lx.SKIP_PHRASES) or any(p in text for p in _DEV_SKIP):
-            return mk(op="answer", question_id=q.id, note="skip")
-        if _answer_like(toks, raw):
+        if _answer_like(toks, raw) and not text.endswith("?"):
             return mk(op="answer", question_id=q.id, cue_text=_clean(text))
+        if (q.status == "asked" and not q.pending_proposal_json and not future
+                and not set(toks) & (_ADD | _PREP | _COOK | _INGREDIENTS | lx.NEGATION)
+                and set(toks) & {"bas", "aisa", "itna", "jab", "thoda", "ऐसा", "बस", "इतना"}):
+            return mk(op="answer", question_id=q.id, cue_text=text, note="candidate")
     if q is not None and q.kind == "clarify" and (res := _resolve(state, q, toks, mk)):
         return res
 
@@ -304,9 +311,13 @@ def propose(
     cue, lo, hi = _cue_split(text, toks)
     ing_i = next((i for i in range(lo, hi) if toks[i] in _INGREDIENTS), None)
     verb, kind = _verbs(toks, lo, hi)
-    if ing_i is None or verb is None:
+    if ing_i is None:
         return None
     amt = _amount_before(toks, raw, ing_i, lo)
+    if verb is None:
+        if not amt or amt.start != lo or ing_i != hi - 1:
+            return None
+        verb = "daalna"
     fields = {"ingredient": toks[ing_i], "action": verb, "step_kind": kind,
               "qty": amt.qty if amt else None, "qty_max": amt.qty_max if amt else None,
               "amount_text": amt.text if amt else None, "unit": amt.unit if amt else None,
@@ -346,14 +357,18 @@ def _repair(state: SessionState, toks: list[str], raw: list[str], mk: Make) -> P
         retro = any(x in _RETRO for x in toks[:i])
 
         if dahi:
-            ing = named or next((s.ingredient for s in reversed(state.steps)
-                                 if s.qty is not None and s.ingredient), "ghee")
-            unit = toks[nxt + 1] if nxt + 1 < len(toks) else "chamach"
-            same = [s for s in state.steps if s.ingredient == ing and s.qty is not None]
-            return mk(op="clarify", clarify_text=f"Dhai {unit} {ing}, ya dahi?",
+            unit = toks[nxt + 1] if nxt + 1 < len(toks) else None
+            candidates = state.steps if named else _eligible_current(state, unit)
+            same = [s for s in candidates if s.qty is not None and (not named or
+                    s.ingredient == named) and (not unit or not s.unit or s.unit == unit)]
+            if len(same) != 1:
+                return mk(op="clarify", clarify_text="Dhai ya dahi? Phir se bata dijiye.")
+            ing = same[0].ingredient
+            phrase = " ".join(x for x in ("Dhai", unit, ing) if x)
+            return mk(op="clarify", clarify_text=f"{phrase}, ya dahi?",
                       clarify_options=["dhai", "dahi"], ingredient=ing, qty=2.5,
                       amount_text="dhai", unit=unit,
-                      target_step_id=same[0].id if len(same) == 1 else None)
+                      target_step_id=same[0].id)
         if new is None:
             continue
         # Inline self-repair inside a new addition: "Do chamach ghee daala, nahi dhai chamach."
@@ -362,10 +377,11 @@ def _repair(state: SessionState, toks: list[str], raw: list[str], mk: Make) -> P
                       qty=new.qty, qty_max=new.qty_max, amount_text=new.text,
                       unit=new.unit, phase="completed")
         if named:
-            cands = [s for s in state.steps if s.ingredient == named]
+            cands = [s for s in state.steps if s.ingredient == named
+                     and (not new.unit or not s.unit or s.unit == new.unit)]
             if old is not None and old.qty is not None:
                 matching = [s for s in cands if s.qty == old.qty]
-                cands = matching or cands
+                cands = matching
         elif old is not None:
             cands = [s for s in _eligible_current(state, new.unit) if s.qty == old.qty]
         else:
@@ -377,7 +393,7 @@ def _repair(state: SessionState, toks: list[str], raw: list[str], mk: Make) -> P
         if len(cands) > 1:
             ing = named or "ghee"
             return mk(op="clarify", clarify_text=f"Shuru wala {ing} ya baad wala?",
-                      clarify_options=[cands[0].id, cands[-1].id], ingredient=named, **fields)
+                      clarify_options=[c.id for c in cands], ingredient=named, **fields)
         phrase = " ".join(x for x in (new.text, new.unit) if x)
         return mk(op="clarify", clarify_text=f"{phrase} kis cheez ka tha?".capitalize(),
                   ingredient=named, **fields)
@@ -389,8 +405,13 @@ def _resolve(state: SessionState, q: Question, toks: list[str], mk: Make) -> Pro
     if not q.pending_proposal_json:
         return None
     pend = Proposal.model_validate_json(q.pending_proposal_json)
-    fields = {"qty": pend.qty, "qty_max": pend.qty_max, "amount_text": pend.amount_text,
-              "unit": pend.unit, "question_id": q.id}
+    fields: dict[str, object] = {
+        "qty": pend.qty, "qty_max": pend.qty_max, "amount_text": pend.amount_text,
+        "unit": pend.unit, "question_id": q.id,
+        "evidence_ids": [pend.utterance_id, *pend.evidence_ids],
+    }
+    if set(toks) & (_INGREDIENTS | lx.HYPOTHETICAL) - {pend.ingredient}:
+        return None
     if q.options == ["phir se", "wahi"]:
         again = {"ingredient": pend.ingredient, "action": pend.action,
                  "step_kind": pend.step_kind, "phase": pend.phase, "cue_text": pend.cue_text}

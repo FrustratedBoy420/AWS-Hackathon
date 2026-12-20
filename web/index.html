@@ -4,89 +4,157 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Miraaz</title>
+<link rel="icon" href="flower.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12H22"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10V11a7 7 0 0 0 14 0V10M12 18V22M8 22H16"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V7q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <clipPath id="arch" clipPathUnits="objectBoundingBox"><path d="M0 1V.41Q0 .30 .08 .29Q.07 .17 .21 .16Q.27 .08 .36 .08L.5 0L.64 .08Q.73 .08 .79 .16Q.93 .17 .92 .29Q1 .30 1 .41V1Z"/></clipPath>
+</svg>
+<a class="skip" href="#main" data-i18n="skipMain"></a>
 <header class="top">
-  <h1>Miraaz</h1>
-  <nav aria-label="Main">
-    <button type="button" id="nav-new">Nayi recipe</button>
-    <button type="button" id="nav-list">Recipes</button>
+  <h1><img src="flower.svg" alt="" width="40" height="48">Miraaz</h1>
+  <nav data-label="nav">
+    <button id="nav-list"><svg aria-hidden="true"><use href="#book"/></svg><span data-i18n="recipes"></span></button>
+    <button id="nav-new"><span aria-hidden="true">+</span><span data-i18n="newRecipe"></span></button>
+    <label class="language"><svg aria-hidden="true"><use href="#globe"/></svg>
+      <select id="language" data-label="language">
+        <option lang="en" value="en">English</option><option lang="hi" value="hi">हिन्दी</option><option lang="ur" dir="rtl" value="ur">اردو</option>
+      </select>
+    </label>
   </nav>
 </header>
 <main id="main" tabindex="-1">
-
-<section id="screen-consent" aria-labelledby="h-consent">
-  <h2 id="h-consent">Shuru karein</h2>
-  <p>Aap bolein, Miraaz recipe likhta hai. / You talk, Miraaz writes the recipe.</p>
-  <fieldset>
-    <legend>Voice clips / Awaaz ki clip</legend>
-    <label class="opt"><input type="radio" name="clips" value="yes"> Haan, clips save karo (cue ki awaaz sunne ke liye)</label>
-    <label class="opt"><input type="radio" name="clips" value="no" checked> Nahi, sirf text</label>
-  </fieldset>
-  <fieldset>
-    <legend>Mode</legend>
-    <label class="opt"><input type="radio" name="mode" value="live" disabled> Live mic</label>
-    <label class="opt"><input type="radio" name="mode" value="wav" disabled> Prerecorded audio replay</label>
-    <div id="wav-choice" hidden>
-      <label for="wav-file">Consented mono WAV · cook only, with pauses</label>
-      <input type="file" id="wav-file" accept=".wav,audio/wav">
+<p id="announce" class="sr" aria-live="polite"></p>
+<section id="screen-list" aria-labelledby="h-list">
+  <div class="hero">
+    <div class="welcome">
+      <div class="overline" data-i18n="kitchen"></div>
+      <h2 id="h-list"><span data-i18n="title"></span> <em data-i18n="titleAccent"></em></h2>
+      <p data-i18n="intro"></p>
+      <div class="row"><button id="record-recipe" class="primary"><svg aria-hidden="true"><use href="#mic"/></svg><span data-i18n="record"></span></button>
+      <button id="sample"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8Z"/></svg><span data-i18n="sample"></span></button></div>
     </div>
-    <p class="muted" id="speech-help">Microphone and WAV replay need local speech recognition (MIRAAZ_ASR=1).</p>
-    <label class="opt"><input type="radio" name="mode" value="replay"> Sample text replay</label>
-    <label class="opt"><input type="radio" name="mode" value="typed" checked> Type lines</label>
+    <div class="album"><div class="kitchen">
+      <button class="portrait" data-gallery="palak" aria-haspopup="dialog">
+        <span class="arch"><img src="kitchen/palak.webp" alt="" fetchpriority="high"></span>
+        <span class="caption-name" data-i18n="palak"></span>
+      </button>
+      <button class="portrait" data-gallery="nihari" aria-haspopup="dialog">
+        <span class="arch"><img src="kitchen/nihari.webp" alt="" fetchpriority="high"></span>
+        <span class="caption-name" data-i18n="nihari"></span>
+      </button>
+    </div>
+      <button class="gallery-link" data-gallery="palak" aria-haspopup="dialog" data-i18n="gallery"></button>
+    </div>
+  </div>
+  <div id="library" tabindex="-1">
+    <h3 class="ruled" data-i18n="recent"></h3>
+    <ul id="recipes" class="plain"></ul>
+    <div class="empty" id="empty"><img src="flower.svg" width="44" height="53" alt=""><div>
+      <p id="list-empty" role="status" data-i18n="loading"></p><p id="empty-hint" class="muted" data-i18n="emptyHint" hidden></p>
+    </div></div>
+  </div>
+</section>
+<section id="screen-consent" class="narrow" aria-labelledby="h-consent" hidden>
+  <p class="overline" data-i18n="dish"></p>
+  <h2 id="h-consent" data-i18n="how"></h2>
+  <p data-i18n="speak"></p>
+  <fieldset id="modes">
+    <legend data-i18n="input"></legend>
+    <div class="options">
+    <label class="opt"><input type="radio" name="mode" value="live" disabled><span data-i18n="live"></span></label>
+    <label class="opt"><input type="radio" name="mode" value="wav" disabled><span data-i18n="wav"></span></label>
+    <label class="opt"><input type="radio" name="mode" value="typed" checked><span data-i18n="type"></span></label>
+    <label class="opt"><input type="radio" name="mode" value="replay"><span data-i18n="replay"></span></label>
+    </div>
+    <div id="wav-choice" hidden><label for="wav-file" data-i18n="chooseWav"></label>
+      <input type="file" id="wav-file" accept=".wav,audio/wav"></div>
+    <p class="muted" id="speech-help" data-i18n="speechHelp"></p>
   </fieldset>
+  <fieldset id="clip-choice" hidden>
+    <legend data-i18n="clips"></legend>
+    <label class="opt"><input type="radio" name="clips" value="no" checked><span data-i18n="noClips"></span></label>
+    <label class="opt"><input type="radio" name="clips" value="yes"><span data-i18n="yesClips"></span></label>
+  </fieldset>
+  <p class="muted" data-i18n="consent"></p>
   <p id="consent-error" class="err" role="alert" hidden></p>
-  <button type="button" id="btn-start" class="primary">Start / Shuru</button>
+  <div class="row"><button id="btn-start" class="primary" data-i18n="start"></button><button id="cancel" data-i18n="cancel"></button></div>
 </section>
-
-<section id="screen-record" aria-labelledby="h-rec" hidden>
-  <h2 id="h-rec">Recording</h2>
-  <p id="replay-label" class="badge" hidden>Sample lines replayed, processed by Miraaz now</p>
-  <p class="status"><strong id="listen-state" role="status" aria-live="polite">Not started</strong> <span id="elapsed">0:00</span></p>
-  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+<section id="screen-record" class="narrow" aria-labelledby="h-rec" hidden>
+  <div class="status"><strong id="listen-state" role="status"></strong><span id="elapsed" dir="ltr">0:00</span></div>
+  <p id="backlog" role="status" hidden></p>
+  <h2 id="h-rec"></h2>
+  <p id="replay-label" class="muted" hidden></p>
+  <p id="notice" class="notice" role="status" hidden></p>
   <p id="mic-error" class="err" role="alert" hidden></p>
-  <div class="row">
-    <button type="button" id="btn-pause">Pause / Ruko</button>
-    <button type="button" id="btn-stop" class="danger">Stop / Khatam</button>
-  </div>
-  <p id="caption" class="caption" aria-live="polite"></p>
-  <form id="typed-form" hidden>
-    <label for="typed-text">Ek line likhein / Type a line</label>
-    <div class="row">
-      <input id="typed-text" type="text" autocomplete="off" maxlength="1000">
-      <button type="submit">Bhejo / Send</button>
-    </div>
-  </form>
-  <div id="question" class="card q" hidden aria-live="polite">
+  <div id="question" hidden aria-live="polite">
+    <span class="overline" data-i18n="asks"></span>
     <p id="question-text"></p>
-    <div class="row">
-      <button type="button" id="q-confirm" class="primary">Confirm / Haan</button>
-      <button type="button" id="q-skip">Skip / Chhodo</button>
-    </div>
+    <p id="question-hint"></p>
+    <div id="choices" class="row"></div>
   </div>
-  <h3>Recipe</h3>
-  <div id="live-card" class="card"></div>
-  <details id="trace-box">
-    <summary>How Miraaz decided</summary>
-    <ol id="trace-list"></ol>
-  </details>
+  <p id="caption" class="caption" dir="auto"></p>
+  <form id="typed-form" hidden>
+    <label for="typed-text" data-i18n="typeLine"></label>
+    <div class="row"><input id="typed-text" dir="auto" type="text" autocomplete="off" maxlength="1000" required><button type="submit" class="primary" data-i18n="send"></button></div>
+  </form>
+  <div id="live-card"></div>
+  <details id="trace-box"><summary data-i18n="trace"></summary><ol id="trace-list"></ol></details>
+  <div class="row controls"><button id="btn-pause" data-i18n="pause"></button><button id="btn-stop" class="primary" data-i18n="stop"></button></div>
 </section>
-
-<section id="screen-list" aria-labelledby="h-list" hidden>
-  <h2 id="h-list">Recipes</h2>
-  <ul id="recipes" class="plain"></ul>
-  <p id="list-empty" hidden>Abhi koi recipe nahi. / No recipes yet.</p>
-</section>
-
 <section id="screen-view" aria-labelledby="h-view" hidden>
-  <h2 id="h-view">Recipe</h2>
+  <header class="cover">
+    <img id="backdrop" alt="" hidden>
+    <div class="cover-text">
+      <p id="view-mode" class="overline"></p>
+      <h2 id="h-view" dir="auto"></h2>
+      <p id="view-info"></p>
+    </div>
+    <button id="edit-photo" hidden><svg aria-hidden="true"><use href="#camera"/></svg><span></span></button>
+  </header>
+  <div class="row actions">
+    <button id="view-back"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg> <span data-i18n="recipes"></span></button>
+    <button id="cook" class="primary" data-i18n="cook" hidden></button>
+    <button id="save" class="primary" hidden></button>
+  </div>
   <p id="view-error" class="err" role="alert" hidden></p>
-  <div id="view-card" class="card"></div>
-  <button type="button" id="view-back">Wapas / Back</button>
+  <div id="view-card"></div>
+  <details id="saved-trace"><summary data-i18n="trace"></summary><ol id="saved-attempts"></ol></details>
+  <button id="delete" class="danger" data-i18n="deleteRecipe" hidden></button>
 </section>
-
+<footer><span id="runtime" data-i18n="checking"></span><span data-i18n="local"></span></footer>
 </main>
+<dialog id="confirm-delete" aria-labelledby="delete-title">
+  <h2 id="delete-title" data-i18n="confirmDelete"></h2>
+  <p id="delete-name" dir="auto"></p>
+  <p data-i18n="deleteHint"></p>
+  <form method="dialog" class="row"><button value="cancel" data-i18n="cancel" autofocus></button><button id="delete-yes" value="delete" class="danger" data-i18n="deleteRecipe"></button></form>
+</dialog>
+<dialog id="photos" aria-labelledby="photo-title">
+  <h2 id="photo-title" data-i18n="photoTitle"></h2>
+  <p data-i18n="photoHint"></p>
+  <div id="examples" class="examples"></div>
+  <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  <p id="photo-error" role="alert" class="err" hidden></p>
+  <div class="row"><button id="upload" class="primary" data-i18n="upload"></button>
+    <button id="remove-photo"></button><button id="photo-cancel" data-i18n="cancel"></button></div>
+</dialog>
+<dialog id="gallery" aria-labelledby="gallery-title">
+  <div class="row"><h2 id="gallery-title" data-i18n="kitchen"></h2><button id="close-gallery" data-i18n="close"></button></div>
+  <img id="photo-large" alt="">
+  <div class="row"><button id="gallery-prev" data-i18n="previous"></button>
+    <span id="photo-label" aria-live="polite"></span><button id="gallery-next" data-i18n="next"></button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="row"><h2 id="guide-title"></h2><button id="close-guide" data-i18n="close"></button></div>
+  <div id="guide-step" aria-live="polite" aria-atomic="true"></div>
+  <div class="row"><button id="previous" data-i18n="previous"></button><button class="primary" id="next"></button></div>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -34,6 +34,33 @@ CREATE TABLE IF NOT EXISTS sessions (
     started_at TEXT NOT NULL,
     stopped_at TEXT
 );
+CREATE TABLE IF NOT EXISTS changes (
+    sequence INTEGER PRIMARY KEY, session_id TEXT NOT NULL
+        REFERENCES sessions(session_id) ON DELETE CASCADE,
+    rev INTEGER NOT NULL, patch TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_changes_session ON changes(session_id, sequence);
+CREATE TABLE IF NOT EXISTS lifecycle (
+    session_id TEXT PRIMARY KEY REFERENCES sessions(session_id) ON DELETE CASCADE,
+    mode TEXT, saved_at TEXT, incomplete INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS covers (
+    session_id TEXT PRIMARY KEY REFERENCES sessions(session_id) ON DELETE CASCADE,
+    photo BLOB NOT NULL, thumbnail BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS incidents (
+    session_id TEXT REFERENCES sessions(session_id) ON DELETE CASCADE,
+    reason TEXT NOT NULL, start_sample INTEGER, end_sample INTEGER
+);
+CREATE TABLE IF NOT EXISTS paints (
+    session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+    utterance_id TEXT NOT NULL, ms INTEGER NOT NULL, PRIMARY KEY(session_id, utterance_id)
+);
+CREATE TABLE IF NOT EXISTS attempts (
+    session_id TEXT REFERENCES sessions(session_id) ON DELETE CASCADE,
+    utterance_id TEXT NOT NULL, result TEXT NOT NULL, payload TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS utterances (
     id TEXT PRIMARY KEY,
     session_id TEXT NOT NULL,
@@ -126,8 +153,11 @@ class Store:
         with self._lock:
             if self._path != ":memory:":
                 self._conn.execute("PRAGMA journal_mode=WAL")
-            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute("PRAGMA synchronous=FULL")
+            self._conn.execute("PRAGMA foreign_keys=ON")
+            self._conn.execute("PRAGMA secure_delete=ON")
             self._conn.executescript(_SCHEMA)
+            self._conn.execute("PRAGMA user_version=1")
 
     def close(self) -> None:
         with self._lock:
@@ -218,7 +248,6 @@ class Store:
                 if cur is None or cur["revision"] != expected_revision:
                     self._conn.execute("ROLLBACK")
                     return False
-                self._write_state(result.state)
                 self._conn.executemany(
                     "INSERT INTO revisions (session_id, rev, op, step_id, field, old_value,"
                     " new_value, utterance_id, decided_by, proposal_json)"
@@ -239,6 +268,7 @@ class Store:
                         for r in result.revisions
                     ],
                 )
+                self._write_state(result.state)
                 self._conn.execute("COMMIT")
             except BaseException:
                 self._conn.execute("ROLLBACK")
@@ -249,6 +279,13 @@ class Store:
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
+                current = self._conn.execute(
+                    "SELECT revision, stopped_at FROM sessions WHERE session_id=?",
+                    (state.session_id,)
+                ).fetchone()
+                if (not current or state.revision != current[0]
+                        or (current[1] and not state.stopped)):
+                    raise ValueError("Stale session snapshot")
                 self._write_state(state)
                 self._conn.execute("COMMIT")
             except BaseException:
@@ -258,6 +295,16 @@ class Store:
     def _write_state(self, state: SessionState) -> None:
         """Replace the session row's mutable fields, steps and questions. Caller holds the lock."""
         sid = state.session_id
+        # Journal the changed fields alongside the projection. The first write to a legacy
+        # session creates a checkpoint, so older revisions need no model-dependent migration.
+        first = not self._conn.execute(
+            "SELECT 1 FROM changes WHERE session_id=? LIMIT 1", (sid,)
+        ).fetchone()
+        before = {} if first else self.load_state(sid).model_dump()
+        patch = {k: v for k, v in state.model_dump().items() if before.get(k) != v}
+        if patch:
+            self._conn.execute("INSERT INTO changes(session_id, rev, patch) VALUES(?, ?, ?)",
+                               (sid, state.revision, json.dumps(patch, ensure_ascii=False)))
         self._conn.execute(
             "UPDATE sessions SET dish = ?, revision = ?, clips_allowed = ?,"
             " pending_utterance_ids = ?,"
@@ -380,6 +427,18 @@ class Store:
             stopped=row["stopped_at"] is not None,
         )
 
+    def replay(self, sid: str) -> SessionState:
+        """Rebuild a committed card from the journal alone. No inference or live state."""
+        with self._lock:
+            card: dict[str, object] = {}
+            for row in self._conn.execute(
+                "SELECT patch FROM changes WHERE session_id=? ORDER BY rev, sequence", (sid,)
+            ):
+                card.update(json.loads(row[0]))
+            if not card:
+                raise KeyError(sid)
+            return SessionState.model_validate(card)
+
     def history(self, session_id: str, step_id: str | None = None) -> list[Revision]:
         sql = (
             "SELECT rev, op, step_id, field, old_value, new_value, utterance_id, decided_by,"
@@ -406,3 +465,130 @@ class Store:
             )
             for r in rows
         ]
+
+    def begin_capture(self, sid: str, mode: str) -> None:
+        with self._lock:
+            self._conn.execute("INSERT INTO lifecycle(session_id,mode) VALUES(?,?)", (sid, mode))
+
+    def incident(self, sid: str, reason: str, start: int | None = None,
+                 end: int | None = None) -> None:
+        with self._lock:
+            self._conn.execute("INSERT INTO incidents VALUES(?,?,?,?)", (sid, reason, start, end))
+
+    def recover(self) -> None:
+        """Single process startup. Never restart the microphone or re-run pending turns."""
+        with self._lock:
+            for row in self._conn.execute("SELECT session_id FROM sessions WHERE stopped_at IS NULL"
+                                          ).fetchall():
+                sid = row[0]
+                self.incident(sid, "interrupted")
+                state = self.load_state(sid)
+                for q in state.questions:
+                    if q.status in ("open", "asked"):
+                        q.status = "expired"
+                state.stopped = True
+                self.save_state(state)
+
+    def details(self, sid: str) -> dict[str, object]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT stopped_at,pending_utterance_ids,mode,saved_at,incomplete, "
+                "EXISTS(SELECT 1 FROM covers c WHERE c.session_id=sessions.session_id) "
+                "FROM sessions "
+                "LEFT JOIN lifecycle USING(session_id) WHERE session_id=?", (sid,)
+            ).fetchone()
+            if not row:
+                raise KeyError(sid)
+            gaps = [dict(r) for r in self._conn.execute(
+                "SELECT reason,start_sample,end_sample FROM incidents WHERE session_id=?", (sid,)
+            )]
+            pending = self._conn.execute(
+                "SELECT 1 FROM questions WHERE session_id=? AND status='expired' "
+                "AND pending_proposal_json IS NOT NULL LIMIT 1", (sid,)
+            ).fetchone()
+            incomplete = bool(gaps or pending or json.loads(row[1]) or row[4])
+            status = "recording"
+            if row[0]:
+                status = "incomplete" if incomplete else "saved" if row[3] else "review"
+            return {"status": status, "mode": row[2], "saved_at": row[3], "gaps": gaps,
+                    "has_cover": bool(row[5])}
+
+    def save_recipe(self, sid: str, revision: int, incomplete: bool) -> dict[str, object]:
+        with self._lock:
+            state = self.load_state(sid)
+            info = self.details(sid)
+            if not state.stopped or state.revision != revision:
+                raise ValueError("Refresh the recipe before saving.")
+            if info["status"] == "incomplete" and not incomplete:
+                raise ValueError("Confirm saving an incomplete recipe.")
+            if self._conn.execute("SELECT 1 FROM changes WHERE session_id=?", (sid,)).fetchone():
+                if self.replay(sid) != state:
+                    raise ValueError("Recipe history is inconsistent. Check local storage.")
+            if not info["saved_at"]:
+                self._conn.execute(
+                    "INSERT INTO lifecycle(session_id,saved_at,incomplete) VALUES(?,?,?) "
+                    "ON CONFLICT(session_id) DO UPDATE SET saved_at=excluded.saved_at, "
+                    "incomplete=excluded.incomplete",
+                    (sid, _now_iso(), info["status"] == "incomplete")
+                )
+            return self.details(sid)
+
+    def evidence(self, sid: str) -> list[Utterance]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM utterances WHERE session_id=? ORDER BY seq,rowid", (sid,)
+            ).fetchall()
+            return [Utterance.model_validate(dict(row)) for row in rows]
+
+    def attempt(self, sid: str, uid: str, result: str, trace: dict[str, object]) -> None:
+        with self._lock:
+            self._conn.execute("INSERT INTO attempts VALUES(?,?,?,?,?)",
+                               (sid, uid, result, json.dumps(trace), _now_iso()))
+
+    def paint(self, sid: str, uid: str, ms: int) -> bool:
+        with self._lock:
+            result = self._conn.execute(
+                "INSERT OR IGNORE INTO paints SELECT session_id, id, ? FROM utterances "
+                "WHERE session_id=? AND id=?", (ms, sid, uid)
+            )
+            return result.rowcount == 1
+
+    def attempts(self, sid: str) -> list[dict[str, object]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload,result,ms FROM attempts a LEFT JOIN paints "
+                "USING(session_id,utterance_id) WHERE session_id=? ORDER BY a.rowid", (sid,)
+            )
+            return [dict(json.loads(r[0]), disposition=r[1], visible_ms=r[2]) for r in rows]
+
+    def cover(self, sid: str, thumbnail: bool) -> bytes | None:
+        with self._lock:
+            sql = ("SELECT thumbnail FROM covers WHERE session_id=?" if thumbnail else
+                   "SELECT photo FROM covers WHERE session_id=?")
+            row = self._conn.execute(sql, (sid,)).fetchone()
+            return bytes(row[0]) if row else None
+
+    def set_cover(self, sid: str, copies: tuple[bytes, bytes]) -> bool:
+        with self._lock:
+            result = self._conn.execute(
+                "INSERT OR REPLACE INTO covers SELECT session_id, ?, ? FROM lifecycle "
+                "WHERE session_id=? AND saved_at IS NOT NULL", (*copies, sid)
+            )
+            return result.rowcount == 1
+
+    def clear_cover(self, sid: str) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM covers WHERE session_id=?", (sid,))
+
+    def purge(self, sid: str) -> None:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                for table in ("questions", "steps", "revisions", "utterances", "sessions"):
+                    self._conn.execute(
+                        f"DELETE FROM {table} WHERE session_id=?", (sid,)  # noqa: S608
+                    )
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise

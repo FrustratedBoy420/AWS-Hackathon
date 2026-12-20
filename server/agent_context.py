@@ -133,3 +133,17 @@ def response_schema(state: SessionState) -> dict[str, Any]:
     schema["oneOf"] = branches
     schema.pop("$schema", None)
     return schema
+
+
+def bounded(state: SessionState, utt: Utterance) -> SessionState:
+    """Reserve space for the current step, live questions and earlier named candidates."""
+    from server.lexicon import tokens
+
+    words = set(tokens(utt.text))
+    questions = [q for q in state.questions if q.status in _LIVE][-2:]
+    targets = {q.target_step_id for q in questions}
+    named = [s for s in state.steps if s.ingredient in words or s.id in targets]
+    ids = {s.id for s in named[-8:] + state.steps[-4:]}
+    steps = [s.model_copy(update={"cue_text": s.cue_text[:96] if s.cue_text else None})
+             for s in state.steps if s.id in ids]
+    return state.model_copy(deep=True).model_copy(update={"steps": steps, "questions": questions})

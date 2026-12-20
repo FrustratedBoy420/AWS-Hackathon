@@ -63,6 +63,9 @@ def validate(state: SessionState, utt: Utterance, p: Proposal) -> Rejection | No
     if p.op == "correct":
         if _step(state, p.target_step_id) is None:
             return _reject(utt, "unknown_target", str(p.target_step_id))
+        target = _step(state, p.target_step_id)
+        if target and target.unit and p.unit and target.unit != p.unit:
+            return _reject(utt, "contradiction", "correction changes unit")
         if p.qty is None and p.amount_text is None and p.unit is None and p.ingredient is None:
             return _reject(utt, "missing_field", "correct changes nothing")
     if p.op == "answer":
@@ -76,7 +79,22 @@ def validate(state: SessionState, utt: Utterance, p: Proposal) -> Rejection | No
     return None
 
 
-def apply(state: SessionState, utt: Utterance, p: Proposal) -> ApplyResult | Rejection:
+def apply(state: SessionState, utt: Utterance, p: Proposal, *,
+          review: bool = False) -> ApplyResult | Rejection:
+    if review:
+        # Only the selected held proposal can be resolved after capture. Run normal
+        # validation on an isolated copy. Never resume capture or reopen other questions.
+        draft = state.model_copy(deep=True)
+        q = _question(draft, p.question_id)
+        if (not state.stopped or not q or q.status != "expired" or not q.pending_proposal_json
+                or p.note != "confirmed" or p.op not in ("answer", "correct", "add")):
+            return _reject(utt, "unknown_question")
+        q.status = "asked"
+        draft.stopped = False
+        result = apply(draft, utt, p)
+        if isinstance(result, ApplyResult):
+            result.state.stopped = True
+        return result
     rej = validate(state, utt, p)
     if rej is not None:
         return rej
@@ -106,6 +124,12 @@ def apply(state: SessionState, utt: Utterance, p: Proposal) -> ApplyResult | Rej
 
     if p.op == "add":
         planned = [s for s in new.steps if s.phase == "planned" and s.ingredient == p.ingredient]
+        if p.phase == "completed" and p.ingredient and planned:
+            if len(planned) > 1 or any(
+                getattr(p, k) is not None and getattr(planned[0], k) is not None
+                and getattr(p, k) != getattr(planned[0], k) for k in ("unit", "qty", "qty_max")
+            ):
+                return _reject(utt, "contradiction", "ambiguous plan completion")
         if p.dish and not p.ingredient and not p.action:
             log("dish", None, new.dish, p.dish)
             new.dish = p.dish

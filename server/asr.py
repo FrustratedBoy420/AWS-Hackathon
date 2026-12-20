@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import time
-import wave
 from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -12,6 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from server.contracts import Delta, Pipeline, Utterance
+from server.pipeline import RealPipeline
+from server.recordings import write_clip
 
 FRAME_MS = 32
 TAIL = 15  # 480 ms
@@ -45,6 +46,7 @@ class SpeechEngine:
     recognize: Recognizer
     detector: Callable[[], Detector] = Silero
     warm_decoder: Callable[[], None] | None = None
+    label: str = "Simulated speech"
 
     @classmethod
     def local(cls, directory: Path) -> SpeechEngine:
@@ -67,14 +69,7 @@ class SpeechEngine:
                                            language="hi", vad_filter=False)
             list(segments)
 
-        return cls(recognize, warm_decoder=warm_decoder)
-
-
-def _save(path: Path, pcm: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), "wb") as wav:
-        wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
-        wav.writeframes(pcm)
+        return cls(recognize, warm_decoder=warm_decoder, label="Whisper small · CPU INT8")
 
 
 class LiveSpeech:
@@ -88,13 +83,19 @@ class LiveSpeech:
         self.pipeline = pipeline
         self.send = send
         self.clips = clips
-        self.frames: asyncio.Queue[bytes | None] = asyncio.Queue(512)
-        self.segments: asyncio.Queue[tuple[int, int, bytes] | None] = asyncio.Queue(12)
+        self.frames: asyncio.Queue[bytes | None] = asyncio.Queue(938)
+        self.segments: asyncio.Queue[tuple[int, int, bytes, float, float, int] | None]
+        self.segments = asyncio.Queue(12)
         self.last_voice = time.monotonic()
+        self.count = 0
         self.processing = False
         self.detecting = False
         self.failed = False
         self.tasks = [asyncio.create_task(self._detect()), asyncio.create_task(self._decode())]
+
+    @property
+    def backlog(self) -> int:
+        return self.segments.qsize() + int(self.processing)
 
     def quiet_ms(self) -> int:
         if self.processing or self.detecting or self.frames.qsize() or self.segments.qsize():
@@ -117,7 +118,11 @@ class LiveSpeech:
                 task.cancel()
             await asyncio.gather(*self.tasks, return_exceptions=True)
 
-    async def _error(self, reason: str) -> None:
+    async def _error(self, reason: str, start: int | None = None, end: int | None = None) -> None:
+        if isinstance(self.pipeline, RealPipeline):
+            await asyncio.to_thread(self.pipeline.store.incident, self.sid, reason,
+                                    (self.count if start is None else start) * 512,
+                                    end * 512 if end is not None else None)
         await self.send([Delta(type="error", session_id=self.sid, reason=reason)])
 
     async def _detect(self) -> None:
@@ -143,6 +148,7 @@ class LiveSpeech:
             self.detecting = True
             if frame:
                 count += 1
+                self.count = count
                 voiced = await asyncio.to_thread(detect, frame)
                 if voiced:
                     self.last_voice = time.monotonic()
@@ -161,7 +167,8 @@ class LiveSpeech:
                         raise ValueError("Utterance too long")
                     continue
             if active:
-                self.segments.put_nowait((count - len(active), count, b"".join(active)))
+                self.segments.put_nowait((count - len(active), count, b"".join(active),
+                                          self.last_voice, time.monotonic(), count - silence))
                 active.clear()
             if frame is None:
                 return
@@ -172,7 +179,7 @@ class LiveSpeech:
     async def _decode(self) -> None:
         seq = 0
         while (item := await self.segments.get()) is not None:
-            start, end, pcm = item
+            start, end, pcm, voice_end, finalized, voiced_frames = item
             self.processing = True
             seq += 1
             try:
@@ -180,26 +187,32 @@ class LiveSpeech:
                 text, lang = await asyncio.to_thread(self.engine.recognize, pcm)
                 ms = round((time.monotonic() - t0) * 1000)
                 if not text.strip():
-                    await self._error("speech_unrecognized")
+                    await self._error("speech_unrecognized", start, end)
                     continue
                 utt = Utterance(id=f"{self.sid}-u{seq}", session_id=self.sid, seq=seq,
                                 text=text, lang=lang, start_ms=start * FRAME_MS,
                                 origin="replay" if self.replay else "live",
                                 end_ms=end * FRAME_MS, segment_key=f"{start * 512}:{end * 512}")
-                deltas = await self.pipeline.handle_final(utt)
-                for delta in deltas:
-                    if delta.trace is not None:
-                        delta.trace["asr_ms"] = ms
-                # Save only the accepted cue, and only after explicit opt-in.
-                if self.clips and any(d.state and any(step.cue_utterance_id == utt.id
-                                                     for step in d.state.steps) for d in deltas):
+                if isinstance(self.pipeline, RealPipeline):
+                    timing = {"asr_ms": ms, "voice_end_frame": voiced_frames,
+                              "queue_ms": round((t0 - finalized) * 1000),
+                              "finalize_ms": round((finalized - voice_end) * 1000)}
+                    deltas = await self.pipeline.handle_final(utt, timing=timing,
+                                                              voice_end=voice_end)
+                else:
+                    deltas = await self.pipeline.handle_final(utt)
+                if self.clips and isinstance(self.pipeline, RealPipeline):
+                    cue = any(d.state and any(st.cue_utterance_id == utt.id
+                                              for st in d.state.steps) for d in deltas)
+                    name = f"{utt.id}.wav" if cue else f"speech/{utt.id}.wav"
                     try:
-                        await asyncio.to_thread(_save, self.clips / f"{utt.id}.wav", pcm)
+                        await asyncio.to_thread(write_clip, self.clips / name, pcm)
+                        await asyncio.to_thread(self.pipeline.store.set_clip, utt.id, name)
+                        utt.clip_path = name
                     except OSError:
-                        deltas.append(Delta(type="error", session_id=self.sid,
-                                            reason="cue_clip_not_saved"))
+                        await self._error("clip_unavailable", start, end)
                 await self.send(deltas)
             except Exception:
-                await self._error("speech_processing_failed")
+                await self._error("speech_processing_failed", start, end)
             finally:
                 self.processing = False

@@ -139,7 +139,7 @@ From the repository root, run `python scripts/fetch_models.py whisper` once. Sta
 On PowerShell set `$env:MIRAAZ_ASR="1"` before `python -m server.app`. Add the T09 variables to use Strands.
 The local weights must be present at startup. No remote inference fallback is configured.
 Use the browser on the same machine and select Live mic. Text only is the default. With opt-in, the server writes
-only accepted cue segments under data/clips/cues. Stop waits for pending audio before returning the final recipe.
+recognized speech segments under data/clips/cues and its speech subdirectory. Finish releases the mic, drains pending audio and opens review. Save explicitly or return to a draft later. Confirm deletion only for disposable test recipes.
 A frame gap or overload requires a new session. Check the trace for ASR time. The synthetic PCM tests use
 simulated transcripts and do not measure Whisper accuracy.
 

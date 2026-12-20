@@ -1,242 +1,409 @@
-// Miraaz browser UI. Plain ES module. All text is set with textContent (no innerHTML).
-const $ = (id) => document.getElementById(id);
-const SCREENS = ["consent", "record", "list", "view"];
+import { el, button, clock, renderGuide, renderRecipe, renderTrace, silence, status } from "./recipe.js";
 
-const S = {
-  ws: null, mode: "typed", paused: false, stopped: false, startedAt: 0, timer: null,
-  state: null, revisions: [], traces: [], question: null,
-  audioCtx: null, stream: null, playback: null,
+import { dish, initLanguage, kitchenCover, lang, question, reasonKey, setLanguage, t } from "./locale.js";
+
+const $ = id => document.getElementById(id);
+const S = { stopped: true, ws: null, stream: null, audioCtx: null, page: "", version: 0 };
+let currentRecipe;
+let deleting;
+let rows = [];
+let guideIndex = 0;
+function message(id, key) {
+  $(id).dataset.message = key;
+  setText(id, t(key));
+}
+function coverPath(id) {
+  return "sessions/" + encodeURIComponent(id) + "/cover";
+}
+const date = value => new Date(value).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
+
+function setText(id, text) {
+  $(id).textContent = text || "";
+  $(id).hidden = !text;
+}
+function show(page) {
+  S.page = page;
+  $("nav-new").hidden = page !== "view";
+  $("nav-list").hidden = page === "record";
+  if (page !== "view") {
+    $("backdrop").removeAttribute("src");
+    $("backdrop").hidden = true;
+  }
+  S.version++;
+  silence();
+  for (const section of document.querySelectorAll("main > section")) {
+    section.hidden = section.id !== "screen-" + page;
+  }
+  $("main").focus();
+  window.scrollTo(0, 0);
+}
+async function api(path, options) {
+  const res = await fetch("/api/" + path, options);
+  if (!res.ok) throw Error((await res.json().catch(() => ({}))).detail || "Could not load recipe");
+  return res.status === 204 ? null : res.json();
+}
+function modeChanged() {
+  const mode = document.querySelector('[name=mode]:checked').value;
+  $("wav-choice").hidden = mode !== "wav";
+  $("clip-choice").hidden = !["live", "wav"].includes(mode);
+  $("btn-start").textContent = t(mode === "live" ? "allow" : "start");
+}
+function newRecipe(sample = false) {
+  if (!S.stopped) return;
+  const live = document.querySelector("[value=live]");
+  const mode = sample ? "replay" : live.disabled ? "typed" : "live";
+  document.querySelector('[value="' + mode + '"]').checked = true;
+  document.querySelector('[name=clips][value=no]').checked = true;
+  $("wav-file").value = "";
+  message("consent-error", "");
+  modeChanged();
+  show("consent");
+}
+async function health() {
+  try {
+    const info = await api("health");
+    $("runtime").textContent = (info.backend === "Rules" ? t("rules") : info.backend) +
+      (info.agent_ready === false ? " " + t("unavailable") : "") + " · " + (info.speech || t("text"));
+    if (info.speech && document.querySelector("[value=live]").disabled) {
+      $("speech-help").hidden = true;
+      for (const mode of ["live", "wav"]) document.querySelector('[value="' + mode + '"]').disabled = false;
+      if (S.page === "list") document.querySelector("[value=live]").checked = true;
+      modeChanged();
+    }
+    const busy = info.backlog || info.buffered_frames > 32;
+    setText("backlog", !S.stopped && busy ?
+      t(S.stopping ? "finishing" : S.paused ? "paused" : "listening") +
+      " · " + t("backlog") + " " + info.backlog + " / " + info.buffered_frames : "");
+  } catch { $("runtime").textContent = t("offline"); }
+}
+function renderList() {
+  $("recipes").replaceChildren();
+  $("empty").hidden = !!rows.length;
+  $("empty-hint").hidden = !!rows.length;
+  message("list-empty", rows.length ? "" : "empty");
+  for (const row of rows) {
+    const li = el("li");
+    const b = button("", () => openRecipe(row.session_id));
+    const thumb = el("img");
+    const preset = kitchenCover(row.dish);
+    thumb.src = row.has_cover ? "/api/" + coverPath(row.session_id) + "?thumbnail=true" :
+      preset ? "kitchen/" + preset + ".webp" : "flower.svg";
+    thumb.alt = "";
+    thumb.loading = "lazy";
+    if (!row.has_cover && !preset) thumb.className = "placeholder";
+    const title = el("span", dish(row.dish));
+    title.append(el("small", [date(row.started_at), t(row.mode), status(row),
+      t("steps") + " · " + row.steps].filter(Boolean).join(" · ")));
+    b.append(thumb, title);
+    li.append(b);
+    if (row.status !== "recording") {
+      const remove = button(t("delete"), () => askDelete(row.session_id, row.dish), "danger");
+      remove.setAttribute("aria-label", t("delete") + " " + dish(row.dish) + " " + date(row.started_at));
+      li.append(remove);
+    }
+    $("recipes").append(li);
+  }
+}
+async function openList() {
+  show("list");
+  const version = S.version;
+  rows = [];
+  $("recipes").replaceChildren();
+  $("empty").hidden = false;
+  $("empty-hint").hidden = true;
+  message("list-empty", "loading");
+  try {
+    const data = await api("sessions");
+    if (S.version !== version) return;
+    rows = data;
+    renderList();
+  } catch { if (version === S.version) message("list-empty", "listError"); }
+}
+async function openRecipe(id) {
+  show("view");
+  const version = S.version;
+  currentRecipe = null;
+  $("view-card").replaceChildren();
+  $("h-view").textContent = t("opening");
+  $("view-info").textContent = "";
+  $("backdrop").hidden = $("edit-photo").hidden = $("cook").hidden = true;
+  $("view-mode").textContent = "";
+  $("save").hidden = $("delete").hidden = $("saved-trace").hidden = true;
+  message("view-error", "");
+  try {
+    const data = await api("sessions/" + id);
+    if (version !== S.version) return;
+    currentRecipe = data;
+    updatePhoto(data);
+    $("saved-trace").open = false;
+    renderSaved();
+  } catch { if (version === S.version) message("view-error", "openError"); }
+}
+function renderSaved() {
+  const data = currentRecipe;
+  const version = S.version;
+  const id = data.state.session_id;
+  $("h-view").textContent = dish(data.state.dish);
+  $("view-mode").textContent = [t(data.mode || data.origin), status(data)].filter(Boolean).join(" · ");
+  $("view-info").textContent = [data.saved_at ? date(data.saved_at) : t("check"),
+    t("steps") + " · " + data.state.steps.length].join("   /   ");
+  $("edit-photo").hidden = !data.saved_at;
+  $("edit-photo").querySelector("span").textContent = t($("backdrop").hidden ? "photo" : "changePhoto");
+  $("cook").hidden = !data.saved_at || !data.state.steps.length;
+  renderRecipe($("view-card"), data.state, data.history, data);
+  if (data.state.stopped && !data.saved_at) {
+    for (const q of data.state.questions) {
+      if (q.status !== "expired" || !q.pending_proposal_json) continue;
+      const actions = el("div", null, "row");
+      addChoices(actions, q, data.state, async command => {
+        try {
+          await api("sessions/" + id + "/resolve", {method: "POST",
+            headers: {"Content-Type": "application/json"}, body: JSON.stringify(command)});
+          if (version === S.version) await openRecipe(id);
+        } catch (err) {
+          message("view-error", "retry");
+          for (const b of actions.children) b.disabled = false;
+        }
+      });
+      $("view-card").append(el("p", question(q, data.state)), actions);
+    }
+  }
+  $("saved-trace").hidden = !data.attempts?.length;
+  renderTrace($("saved-attempts"), data.attempts || []);
+  $("save").hidden = !!data.saved_at || !data.state.stopped || !data.status;
+  $("save").textContent = t(data.status === "incomplete" ? "savePartial" : "save");
+  $("delete").hidden = !data.state.stopped || !data.status;
+}
+$("save").onclick = async () => {
+  const data = currentRecipe;
+  $("save").disabled = true;
+  try {
+    await api("sessions/" + data.state.session_id + "/save", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision: data.state.revision, incomplete: data.status === "incomplete" }) });
+    if (data === currentRecipe && S.page === "view") await openRecipe(data.state.session_id);
+    $("announce").textContent = t("saved");
+  } catch (err) { message("view-error", "retry"); }
+  finally { $("save").disabled = false; }
+};
+function askDelete(id, name) {
+  silence();
+  deleting = id;
+  $("delete-name").textContent = dish(name);
+  $("confirm-delete").returnValue = "cancel";
+  $("confirm-delete").showModal();
+}
+$("delete").onclick = () => askDelete(currentRecipe.state.session_id, currentRecipe.state.dish);
+$("confirm-delete").onclose = async () => {
+  if ($("confirm-delete").returnValue !== "delete") return;
+  try {
+    await api("sessions/" + deleting + "?confirmed=true", { method: "DELETE" });
+    currentRecipe = null;
+    $("view-card").replaceChildren();
+    $("live-card").replaceChildren();
+    $("saved-attempts").replaceChildren();
+    $("trace-list").replaceChildren();
+    $("caption").textContent = "";
+    $("question-text").textContent = "";
+    $("h-view").textContent = "";
+    $("typed-text").value = "";
+    $("wav-file").value = "";
+    Object.assign(S, { state: null, revisions: [], traces: [], question: null });
+    await openList();
+    $("announce").textContent = t("deleted");
+  } catch {
+    $("empty").hidden = false;
+    message(S.page === "view" ? "view-error" : "list-empty", "error");
+  }
 };
 
-function show(name) {
-  S.playback?.pause();
-  S.playback = null;
-  for (const s of SCREENS) $("screen-" + s).hidden = s !== name;
-  $("main").focus();
-}
-function setText(id, text) { const el = $(id); el.textContent = text || ""; el.hidden = !text; }
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text != null) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-
-// ---------- formatting ----------
-const PHASE_WORDS = { instruction: "Instruction", planned: "Planned", completed: "Done" };
-function fmtQty(q) {
-  if (q == null) return null;
-  const whole = Math.floor(q), frac = q - whole;
-  const f = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[frac];
-  if (frac === 0) return String(q);
-  if (f) return (whole ? String(whole) : "") + f;
-  return String(q);
-}
-function stepLine(st) {
-  const qty = fmtQty(st.qty);
-  let q;
-  if (qty == null) q = st.amount_text ? st.amount_text : "Not specified";
-  else {
-    q = [qty, st.qty_max != null ? "to " + fmtQty(st.qty_max) : "", st.unit || ""].filter(Boolean).join(" ");
-    if (st.amount_text) q += " (" + st.amount_text + ")";
-  }
-  return { q, name: [st.ingredient, st.action].filter(Boolean).join(" ") };
-}
-
-// ---------- recipe card ----------
-function renderRecipe(box, state, revisions) {
-  box.replaceChildren();
-  box.appendChild(el("h3", state.dish || "Recipe (dish abhi pata nahi)"));
-  if (!state.steps.length) { box.appendChild(el("p", "Abhi koi step nahi. / No steps yet.", "muted")); return; }
-  const ol = el("ol", null, "steps");
-  for (const st of state.steps) {
-    const li = el("li");
-    const { q, name } = stepLine(st);
-    if (st.cue_text) {
-      const c = el("p", null, "cue");
-      c.appendChild(el("span", "Cue: " + st.cue_text + " "));
-      if (state.stopped && state.clips_allowed && st.cue_utterance_id) addClipButton(c, st.cue_utterance_id);
-      li.appendChild(c);
-    }
-    li.appendChild(el("span", name + ": "));
-    li.appendChild(el("strong", q));
-    li.appendChild(el("span", PHASE_WORDS[st.phase] || "Done", "tag"));
-    const fixes = revisions.filter((r) => r.step_id === st.id && r.op === "correct");
-    if (fixes.length) {
-      li.appendChild(el("span", "Corrected / Sudhara", "tag"));
-      const d = el("details");
-      d.appendChild(el("summary", "History (" + fixes.length + ")"));
-      const ul = el("ul", null, "hist");
-      for (const r of fixes) {
-        ul.appendChild(el("li", `${r.field}: ${r.old_value ?? "Not specified"} → ${r.new_value ?? "Not specified"} (utterance ${r.utterance_id})`));
-      }
-      d.appendChild(ul);
-      li.appendChild(d);
-    }
-    ol.appendChild(li);
-  }
-  box.appendChild(ol);
-}
-
-async function addClipButton(parent, utteranceId) {
-  try {
-    const url = "/api/clips/" + encodeURIComponent(utteranceId);
-    const res = await fetch(url, { method: "HEAD" });
-    if (!res.ok) return; // clip missing: leave the button hidden
-    const b = el("button", "Play cook's voice / Awaaz sunein");
-    b.type = "button";
-    b.addEventListener("click", () => {
-      S.playback?.pause();
-      S.playback = new Audio(url);
-      S.playback.play().catch(() => { b.textContent = "Cannot play"; });
-    });
-    parent.appendChild(b);
-  } catch { /* offline: no button */ }
-}
-
-// ---------- recording ----------
-function listenWords() {
-  if (S.stopped) return "Stopped";
-  if (S.stopping) return "Finishing recipe…";
-  if (!S.state) return "Connecting…";
-  if (S.paused) return "Paused, not listening / Ruka hua";
-  if (S.mode === "live" && !S.audioCtx) return "Waiting for microphone…";
-  if (S.mode === "live") return "Listening / Sun raha hai";
-  if (S.mode === "wav") return S.playing ? "Replaying prerecorded audio" : "Loading audio…";
-  if (S.mode === "replay") return "Replaying sample lines";
-  return "Ready for typed lines";
+function send(msg) {
+  if (S.ws?.readyState === WebSocket.OPEN) S.ws.send(JSON.stringify(msg));
 }
 function refreshStatus() {
-  $("listen-state").textContent = listenWords();
-  $("btn-pause").textContent = S.paused ? "Resume / Phir shuru" : "Pause / Ruko";
   const busy = !S.state || S.stopped || S.stopping;
-  $("btn-pause").disabled = busy || (S.mode === "live" && !S.audioCtx) || (S.mode === "wav" && !S.playing);
+  $("listen-state").textContent = t(S.stopped ? "stopped" : S.stopping ? "finishing" :
+    S.paused ? "paused" : !S.state ? "connecting" :
+    ({live: "listening", typed: "ready", replay: "replaying", wav: S.playing ? "playing" : "loadWav"})[S.mode]);
+  $("btn-pause").textContent = t(S.paused ? "resume" : "pause");
+  $("btn-pause").disabled = busy || (S.mode === "wav" && !S.playing);
   $("btn-stop").disabled = S.stopped || S.stopping;
-  for (const id of ["nav-new", "nav-list"]) $(id).disabled = !S.stopped;
-  for (const id of ["q-confirm", "q-skip"]) $(id).disabled = busy || S.paused;
-  for (const control of $("typed-form").elements) control.disabled = busy || S.paused;
-}
-function tickClock() {
-  const s = Math.floor((Date.now() - S.startedAt) / 1000);
-  $("elapsed").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function send(obj) { if (S.ws && S.ws.readyState === WebSocket.OPEN) S.ws.send(JSON.stringify(obj)); }
-
-function renderTrace() {
-  const ol = $("trace-list");
-  ol.replaceChildren();
-  for (const t of S.traces) {
-    const item = el("li");
-    const verdict = t.validation?.reason || t.validation || "pending";
-    item.appendChild(el("strong", t.mode || t.decided_by || "Held fragment"));
-    item.appendChild(el("p", "Reducer · " + verdict + (t.decided_by ? " · " + t.decided_by : "")));
-    const timings = [];
-    if (t.asr_ms != null) timings.push("Speech " + t.asr_ms + " ms");
-    if (t.agent_ms != null) timings.push("Agent " + t.agent_ms + " ms");
-    if (timings.length) item.appendChild(el("p", timings.join(" · "), "muted"));
-    if (t.rules) item.appendChild(el("p", "Rules · " + JSON.stringify(t.rules)));
-    if (t.agent_raw != null) {
-      item.appendChild(el("b", "Strands proposal"));
-      item.appendChild(el("pre", t.agent_raw || "No response"));
-    }
-    ol.appendChild(item);
-  }
+  $("nav-new").disabled = $("nav-list").disabled = !S.stopped;
+  for (const b of $("choices").children) b.disabled = busy || S.paused;
+  for (const b of $("typed-form").elements) b.disabled = busy || S.paused;
 }
 function renderQuestion() {
-  const q = S.question;
+  const q = S.state?.questions.find(item => item.status === "asked");
   $("question").hidden = !q;
-  $("q-confirm").hidden = q?.kind !== "clarify";
-  if (q) $("question-text").textContent = q.text;
+  const actions = $("choices");
+  actions.replaceChildren();
+  if (!q) return;
+  $("question-text").textContent = question(q, S.state);
+  $("question-hint").textContent = t(S.mode === "typed" ? "hintType" : S.mode === "live" ? "hintLive" : "hintReplay");
+  addChoices(actions, q, S.state, send);
 }
-
+function addChoices(actions, q, state, submit) {
+  const choose = (value, label) => actions.append(button(label, () => {
+    submit({ type: "choose", question_id: q.id, choice: value, revision: state.revision });
+    for (const b of actions.children) b.disabled = true;
+  }, value === "skip" ? "" : "primary"));
+  if (q.kind === "cue" && q.pending_proposal_json) choose("confirm", t("attach"));
+  for (const option of q.options) {
+    const st = state.steps.find(s => s.id === option);
+    choose(option, st ? t("step") + " " + st.ord + " · " + t(st.ingredient) : t(option));
+  }
+  choose("skip", t("skip"));
+}
 function onDelta(d) {
-  if (d.type === "state" && d.state) {
+  if (d.state && S.state && d.state.revision < S.state.revision) return;
+  if (d.trace) {
+    S.traces.push(d.trace);
+    const last = S.frameTimes.get(d.trace.voice_end_frame);
+    const traces = S.traces;
+    if (last && d.state) requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (traces !== S.traces) return;
+      d.trace.visible_ms = Math.round(performance.now() - last);
+      renderTrace($("trace-list"), traces);
+      api("sessions/" + d.session_id + "/paint", {method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ utterance_id: d.trace.utterance_id, ms: d.trace.visible_ms })
+      }).catch(() => {});
+    }));
+    renderTrace($("trace-list"), S.traces);
+  }
+  if (d.state) {
     S.state = d.state;
-    refreshStatus();
     S.revisions.push(...(d.revisions || []));
-    if (d.trace) { S.traces.push(d.trace); renderTrace(); }
     renderRecipe($("live-card"), S.state, S.revisions);
-    const open = d.state.questions.find((q) => q.status === "asked");
-    S.question = open || null;
     renderQuestion();
-    if (d.state.stopped) { S.stopped = true; refreshStatus(); stopMic(); finishUi(); }
-  } else if (d.type === "question" && d.question) {
-    S.question = d.question.status === "asked" ? d.question : null; renderQuestion();
-  } else if (d.type === "partial") {
-    $("caption").textContent = d.text || "";
-  } else if (d.type === "utterance") {
+    refreshStatus();
+    if (d.revisions?.length) {
+      const change = d.revisions[0];
+      $("announce").textContent = change.op === "correct" ? t("corrected") + " " + t(change.field) + " · " + change.new_value :
+        change.op === "answer" ? t("answered") : t("updated");
+    }
+    if (S.state.stopped) {
+      finishUi();
+      openRecipe(S.state.session_id);
+    }
+  }
+  if (d.type === "utterance") {
     $("caption").textContent = d.utterance?.text || "";
-  } else if (d.type === "notice") {
-    setText("notice", d.text);
-  } else if (d.type === "rejected" || d.type === "pending") {
-    if (d.trace) { S.traces.push(d.trace); renderTrace(); }
-    setText("notice", d.reason ? "Not applied: " + d.reason : d.text);
+    message("notice", "");
+  } else if (d.type === "notice") setText("notice", d.text);
+  else if (d.type === "pending" || d.type === "rejected") {
+    message("notice", d.reason === "fragment" ? "fragment" : "needs");
   } else if (d.type === "error") {
-    setText("notice", "Error: " + (d.reason || "unknown"));
-    if (d.reason === "speech_unavailable") S.ws.close();
+    const key = reasonKey(d.reason);
+    message("notice", key === "partial" ? "error" : key);
+    if (!S.state) S.ws.close();
   }
 }
-
 function finishUi() {
+  S.stopped = true;
   clearInterval(S.timer);
-  S.ws?.close();
-  for (const id of ["btn-pause", "q-confirm", "q-skip"]) $(id).disabled = true;
-  $("typed-form").hidden = true;
-}
-
-async function startSession() {
-  const mode = document.querySelector('input[name="mode"]:checked').value;
-  const clips = document.querySelector('input[name="clips"]:checked').value === "yes";
-  setText("consent-error", "");
-  if (mode === "live" && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
-    setText("consent-error", "Is browser mein mic nahi chal sakta. Replay ya typed mode chunein. / Microphone not available here.");
-    return;
-  }
-  const file = $("wav-file").files[0];
-  if (mode === "wav" && !file) {
-    setText("consent-error", "Select a WAV recording to replay.");
-    return;
-  }
-  Object.assign(S, { mode, playing: false, stopping: false, paused: false, stopped: false, state: null, revisions: [], traces: [], question: null });
-  for (const id of ["btn-pause", "q-confirm", "q-skip"]) $(id).disabled = false;
-  $("live-card").replaceChildren(); renderTrace(); renderQuestion();
-  setText("notice", ""); setText("mic-error", ""); $("caption").textContent = "";
-  $("h-rec").textContent = mode === "live" ? "Recording" : mode === "typed" ? "Type your recipe" : "Replay";
-  setText("replay-label", mode === "wav" ? "Prerecorded audio replay, processed by Miraaz during this take"
-    : mode === "replay" ? "Sample text replayed, processed by Miraaz now" : "");
-  $("typed-form").hidden = mode !== "typed";
-  show("record");
-  S.startedAt = Date.now(); tickClock(); S.timer = setInterval(tickClock, 1000);
-  refreshStatus();
-
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${proto}://${location.host}/ws`);
-  S.ws = ws;
-  ws.binaryType = "arraybuffer";
-  if (mode === "wav") {
-    try { S.audioCtx = new AudioContext(); }
-    catch { setText("mic-error", "Audio replay is unavailable in this browser."); ws.close(); }
-  }
-  ws.addEventListener("open", async () => {
-    send({ type: "start", clips_allowed: clips, mode, fixture: "halwa", speed: 1.0 });
-    if (mode === "live") await startMic(ws);
-    if (mode === "wav") await startReplay(ws, file);
-  });
-  ws.addEventListener("message", (ev) => { if (S.ws !== ws) return; try { onDelta(JSON.parse(ev.data)); } catch { setText("notice", "Bad message from server."); } });
-  ws.addEventListener("close", () => { if (S.ws === ws && !S.stopped) { S.stopped = true; if (!$("notice").textContent) setText("notice", "Connection closed. / Connection band ho gaya."); stopMic(); finishUi(); refreshStatus(); } });
-}
-
-function stopSession() {
-  if (S.stopped || S.stopping || !S.ws) return;
-  S.stopping = true;
+  clearInterval(S.poll);
   stopMic();
+  S.ws?.close();
   refreshStatus();
-  if (S.ws.readyState === WebSocket.OPEN) send({ type: "stop" });
-  else S.ws.close();
+}
+async function stopSession() {
+  if (S.stopped || S.stopping) return;
+  S.stopping = true;
+  refreshStatus();
+  if (S.mode === "live") await flushMic();
+  else stopMic();
+  if (S.ws?.readyState === WebSocket.OPEN) send({ type: "stop" });
+  else S.ws?.close();
 }
 window.addEventListener("pagehide", stopSession);
 
+async function startSession() {
+  const mode = document.querySelector('[name=mode]:checked').value;
+  const clips = ["live", "wav"].includes(mode) && document.querySelector("[name=clips]:checked").value === "yes";
+  const file = $("wav-file").files[0];
+  if (mode === "wav" && !file) return message("consent-error", "wavError");
+  message("consent-error", "");
+  const version = S.version;
+  $("btn-start").disabled = true;
+  try {
+    if (mode === "live") {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
+      if (version !== S.version) { stream.getTracks().forEach(t => t.stop()); return; }
+      S.stream = stream;
+      S.audioCtx = new AudioContext();
+      await S.audioCtx.audioWorklet.addModule("pcm-worklet.js");
+      if (version !== S.version) { stopMic(); return; }
+    } else if (mode === "wav") S.audioCtx = new AudioContext();
+  } catch {
+    stopMic();
+    message("consent-error", "micError");
+    return;
+  } finally { $("btn-start").disabled = false; }
+  Object.assign(S, { mode, playing: false, stopping: false, paused: false, stopped: false,
+    state: null, revisions: [], traces: [], frameTimes: new Map(), frames: 0,
+    startedAt: performance.now() });
+  $("live-card").replaceChildren();
+  $("trace-list").replaceChildren();
+  $("trace-box").open = false;
+  $("typed-text").value = "";
+  $("question").hidden = true;
+  for (const id of ["notice", "mic-error", "caption", "backlog"]) message(id, "");
+  $("caption").hidden = false;
+  $("h-rec").textContent = t(mode);
+  message("replay-label", mode === "wav" ? "wavLabel" : mode === "replay" ? "replayLabel" : "");
+  $("typed-form").hidden = mode !== "typed";
+  show("record");
+  refreshStatus();
+  $("elapsed").textContent = "0:00";
+  S.timer = setInterval(() => {
+    if (!S.paused && !S.stopping) $("elapsed").textContent = clock(performance.now() - S.startedAt);
+  }, 500);
+  S.poll = setInterval(health, 1500);
+  const ws = new WebSocket("ws://" + location.host + "/ws");
+  S.ws = ws;
+  ws.onopen = () => {
+    send({ type: "start", consent: true, dish: "gajar ka halwa", clips_allowed: clips, mode });
+    if (mode === "wav") startReplay(ws, file);
+    if (mode === "live") connectMic(ws);
+  };
+  ws.onmessage = event => {
+    if (ws === S.ws && !S.stopped) onDelta(JSON.parse(event.data));
+  };
+  ws.onclose = () => {
+    if (S.ws !== ws || S.stopped) return;
+    finishUi();
+    if (!$("notice").textContent) message("notice", "lost");
+  };
+}
+function transmit(ws, frame) {
+  if (S.ws !== ws || S.stopped || ws.readyState !== WebSocket.OPEN) return;
+  if ((S.paused || S.stopping) && !S.flushing) return;
+  if (ws.bufferedAmount > 1024 * 1024) {
+    send({ type: "buffer_full" });
+    stopSession();
+    return;
+  }
+  S.frameTimes.set(++S.frames, performance.now());
+  S.frameTimes.delete(S.frames - 5600);
+  ws.send(frame);
+}
+function connectMic(ws) {
+  const src = S.audioCtx.createMediaStreamSource(S.stream);
+  const node = new AudioWorkletNode(S.audioCtx, "pcm-worklet");
+  S.node = node;
+  node.port.onmessage = ev => {
+    if (node !== S.node) return;
+    if (ev.data === "flushed") S.flushDone?.(true);
+    else transmit(ws, ev.data);
+  };
+  S.stream.getAudioTracks()[0].onended = () => {
+    if (ws !== S.ws || S.stopping || S.stopped || S.paused) return;
+    send({ type: "device_lost" });
+    stopSession();
+  };
+  src.connect(node);
+}
 async function startReplay(ws, file) {
   const ctx = S.audioCtx;
   const current = () => S.ws === ws && !S.stopped && !S.stopping;
@@ -254,7 +421,7 @@ async function startReplay(ws, file) {
     source.buffer.copyToChannel(audio.getChannelData(0), 0);
     const node = new AudioWorkletNode(ctx, "pcm-worklet");
     node.port.onmessage = ev => {
-      if (current() && !S.paused && ws.readyState === WebSocket.OPEN) ws.send(ev.data);
+      transmit(ws, ev.data);
     };
     source.connect(node);
     source.connect(ctx.destination);
@@ -264,112 +431,217 @@ async function startReplay(ws, file) {
     refreshStatus();
   } catch {
     if (!current()) return;
-    setText("mic-error", "Could not replay audio. Choose a mono WAV file.");
-    stopSession();
+    message("mic-error", "wavError");
+    send({ type: "device_lost" }); stopSession();
   }
 }
 
-async function startMic(ws) {
-  const current = () => S.ws === ws && !S.stopped && !S.stopping;
-
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-    if (!current()) {
-      stream.getTracks().forEach(track => track.stop());
-      return;
-    }
-    S.stream = stream;
-  } catch (e) {
-    if (!current()) return;
-    const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-    setText("mic-error", denied
-      ? "Mic ki permission nahi mili. Browser mein mic allow karein, ya Type mode chunein. / Microphone permission was denied."
-      : "Mic nahi mila. / No microphone found.");
-    stopSession();
-    return;
-  }
-  try {
-    const ctx = new AudioContext();
-    S.audioCtx = ctx;
-    await ctx.audioWorklet.addModule("pcm-worklet.js");
-    if (!current()) return;
-    const src = ctx.createMediaStreamSource(S.stream);
-    const node = new AudioWorkletNode(ctx, "pcm-worklet");
-    node.port.onmessage = (ev) => {
-      if (current() && !S.paused && ws.readyState === WebSocket.OPEN) ws.send(ev.data);
-    };
-    src.connect(node);
-    refreshStatus();
-  } catch {
-    if (!current()) return;
-    setText("mic-error", "Mic audio shuru nahi hua. / Could not start audio capture.");
-    stopSession();
-  }
+function flushMic() {
+  if (S.flushing) return S.flushing;
+  if (!S.node) return stopMic();
+  const ws = S.ws;
+  S.stream?.getTracks().forEach(t => t.stop());
+  S.flushing = new Promise(resolve => {
+    const timeout = setTimeout(() => resolve(false), 500);
+    S.flushDone = () => { clearTimeout(timeout); resolve(true); };
+    S.node.port.postMessage("flush");
+  }).then(ok => {
+    if (ws !== S.ws) return;
+    if (!ok) send({type: "device_lost"});
+    stopMic();
+  });
+  return S.flushing;
 }
 function stopMic() {
-  if (S.stream) S.stream.getTracks().forEach((t) => t.stop());
-  if (S.audioCtx) S.audioCtx.close().catch(() => {});
-  S.stream = null; S.audioCtx = null;
+  S.stream?.getTracks().forEach(t => t.stop());
+  S.audioCtx?.close().catch(() => {});
+  S.stream = S.audioCtx = S.node = S.flushing = S.flushDone = null;
 }
-
-// ---------- recipes ----------
-async function openList() {
-  show("list");
-  const ul = $("recipes");
-  ul.replaceChildren();
-  try {
-    const res = await fetch("/api/sessions");
-    const rows = await res.json();
-    $("list-empty").hidden = rows.length > 0;
-    for (const r of rows) {
-      const li = el("li");
-      const b = el("button", `${r.dish || "Recipe"} · ${r.steps} steps · ${r.stopped_at ? "done" : "in progress"} · ${r.started_at}`);
-      b.type = "button";
-      b.addEventListener("click", () => openRecipe(r.session_id));
-      li.appendChild(b); ul.appendChild(li);
+$("btn-pause").onclick = async () => {
+  if (!S.paused) {
+    S.paused = true;
+    S.pauseTime = performance.now();
+    if (S.mode === "live") {
+      $("btn-pause").disabled = true;
+      await flushMic();
+      if (S.stopped || S.stopping) return;
     }
-  } catch { $("list-empty").hidden = false; $("list-empty").textContent = "Recipes load nahi hui. / Could not load recipes."; }
-}
-async function openRecipe(id) {
-  show("view"); setText("view-error", ""); $("view-card").replaceChildren();
-  try {
-    const res = await fetch("/api/sessions/" + encodeURIComponent(id));
-    if (!res.ok) throw new Error("not found");
-    const data = await res.json();
-    renderRecipe($("view-card"), data.state, data.history);
-    if (data.origin === "replay") $("view-card").prepend(el("span", "Replayed session", "badge"));
-  } catch { setText("view-error", "Recipe nahi mili. / Recipe not found."); }
-}
-
-// ---------- wiring ----------
-for (const choice of document.querySelectorAll('input[name="mode"]')) {
-  choice.addEventListener("change", () => { $("wav-choice").hidden = choice.value !== "wav"; });
-}
-fetch("/api/capabilities").then(res => res.json()).then(({ speech }) => {
-  if (!speech) return;
-  $("speech-help").hidden = true;
-  for (const mode of ["live", "wav"]) document.querySelector('input[value="' + mode + '"]').disabled = false;
-}).catch(() => {});
-$("btn-start").addEventListener("click", startSession);
-$("nav-new").addEventListener("click", () => show("consent"));
-$("nav-list").addEventListener("click", openList);
-$("view-back").addEventListener("click", openList);
-$("btn-pause").addEventListener("click", () => {
-  S.paused = !S.paused;
-  if (S.mode === "wav") { if (S.paused) S.audioCtx.suspend(); else S.audioCtx.resume(); }
-  S.stream?.getTracks().forEach(track => { track.enabled = !S.paused; });
-  send({ type: S.paused ? "pause" : "resume" }); refreshStatus();
-});
-$("btn-stop").addEventListener("click", stopSession);
-$("typed-form").addEventListener("submit", (ev) => {
+    if (S.mode === "wav") S.audioCtx.suspend();
+    send({ type: "pause" });
+  } else {
+    const ws = S.ws;
+    if (S.mode === "live") {
+      $("btn-pause").disabled = true;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: { channelCount: 1 }});
+        if (ws !== S.ws || S.stopping || S.stopped) { stream.getTracks().forEach(t => t.stop()); return; }
+        S.stream = stream;
+        S.audioCtx = new AudioContext();
+        await S.audioCtx.audioWorklet.addModule("pcm-worklet.js");
+        if (ws !== S.ws || S.stopping || S.stopped) return;
+        connectMic(ws);
+      } catch {
+        if (ws !== S.ws) return;
+        stopMic();
+        message("mic-error", "micRetry");
+        refreshStatus();
+        return;
+      }
+    }
+    if (S.mode === "wav") S.audioCtx.resume();
+    message("mic-error", "");
+    S.startedAt += performance.now() - S.pauseTime;
+    S.paused = false;
+    send({ type: "resume" });
+  }
+  refreshStatus();
+};
+$("typed-form").onsubmit = ev => {
   ev.preventDefault();
-  const inp = $("typed-text"), text = inp.value.trim();
-  if (text && !S.paused && !S.stopping && S.state) { send({ type: "text", text }); inp.value = ""; }
+  const inp = $("typed-text");
+  if (inp.value.trim() && !S.paused && !S.stopping && S.state) {
+    send({ type: "text", text: inp.value.trim() });
+    inp.value = "";
+  }
   inp.focus();
-});
-for (const [id, accept] of [["q-confirm", true], ["q-skip", false]]) {
-  $(id).addEventListener("click", () => {
-    if (S.question) { send({ type: "confirm", question_id: S.question.id, accept }); S.question = null; renderQuestion(); }
-  });
+};
+for (const choice of document.querySelectorAll("[name=mode]")) choice.onchange = modeChanged;
+for (const id of ["nav-new", "record-recipe"]) $(id).onclick = () => newRecipe();
+$("sample").onclick = () => newRecipe(true);
+for (const id of ["cancel", "view-back"]) $(id).onclick = openList;
+$("btn-stop").onclick = stopSession;
+$("btn-start").onclick = startSession;
+
+
+function updatePhoto(data) {
+  const image = $("backdrop");
+  const preset = kitchenCover(data.state.dish);
+  image.hidden = !data.has_cover && !preset;
+  if (data.has_cover) image.src = "/api/" + coverPath(data.state.session_id) + "?v=" + Date.now();
+  else if (preset) image.src = "kitchen/" + preset + ".webp";
+  else image.removeAttribute("src");
+  $("edit-photo").querySelector("span").textContent = t(image.hidden ? "photo" : "changePhoto");
 }
-show("consent");
+$("backdrop").onerror = () => { $("backdrop").hidden = true; };
+$("edit-photo").onclick = () => {
+  message("photo-error", "");
+  $("remove-photo").hidden = !currentRecipe.has_cover;
+  $("remove-photo").textContent = t(kitchenCover(currentRecipe.state.dish) ? "resetPhoto" : "removePhoto");
+  $("photos").showModal();
+};
+$("photo-cancel").onclick = () => $("photos").close();
+$("upload").onclick = () => $("file").click();
+$("remove-photo").onclick = () => changePhoto(null);
+$("file").onchange = () => {
+  const photo = $("file").files[0];
+  $("file").value = "";
+  if (photo) changePhoto(photo);
+};
+const kitchen = ["palak", "nihari", "thali", "lemon", "greens", "kadhai", "rice"];
+let photoIndex = 0;
+function showPhoto(index) {
+  photoIndex = (index + kitchen.length) % kitchen.length;
+  const key = kitchen[photoIndex];
+  $("photo-large").src = "kitchen/" + key + ".webp";
+  $("photo-large").alt = t(key);
+  $("photo-label").textContent = t(key) + " · " + (photoIndex + 1) + " / " + kitchen.length;
+}
+for (const portrait of document.querySelectorAll("[data-gallery]")) {
+  portrait.onclick = () => {
+    showPhoto(kitchen.indexOf(portrait.dataset.gallery));
+    $("gallery").showModal();
+  };
+}
+$("gallery-prev").onclick = () => showPhoto(photoIndex - 1);
+$("gallery-next").onclick = () => showPhoto(photoIndex + 1);
+$("close-gallery").onclick = () => $("gallery").close();
+$("gallery").onkeydown = event => {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    showPhoto(photoIndex + ((event.key === "ArrowRight") === (lang !== "ur") ? 1 : -1));
+  }
+};
+for (const key of kitchen) {
+  const b = button("", () => changePhoto(key));
+  const photo = el("img");
+  photo.alt = "";
+  photo.loading = "lazy";
+  photo.src = "kitchen/" + key + ".webp";
+  b.dataset.label = key;
+  b.append(photo);
+  $("examples").append(b);
+}
+async function changePhoto(photo) {
+  const data = currentRecipe;
+  const dialog = $("photos");
+  const buttons = dialog.querySelectorAll("button");
+  for (const b of buttons) b.disabled = true;
+  try {
+    if (typeof photo === "string") {
+      const result = await fetch("kitchen/" + photo + ".webp");
+      if (!result.ok) throw Error();
+      photo = await result.blob();
+    }
+    if (photo?.size > 8388608) throw Error();
+    await api(coverPath(data.state.session_id), photo ? {method: "PUT", body: photo} : {method: "DELETE"});
+    if (data !== currentRecipe || S.page !== "view") return;
+    data.has_cover = !!photo;
+    updatePhoto(data);
+    dialog.close();
+    $("announce").textContent = t("changeDone");
+  } catch { message("photo-error", "photoError"); }
+  finally {
+    for (const b of buttons) b.disabled = false;
+    if (dialog.open) $("upload").focus();
+    else if (S.page === "view" && data === currentRecipe) $("edit-photo").focus();
+  }
+}
+function moveGuide(index) {
+  silence();
+  const total = currentRecipe.state.steps.length;
+  if (index >= total) return $("guide").close();
+  guideIndex = Math.max(0, index);
+  renderGuide($("guide-step"), currentRecipe, guideIndex);
+  $("previous").disabled = guideIndex === 0;
+  $("next").textContent = t(guideIndex === total - 1 ? "finish" : "next");
+  $("guide").scrollTop = 0;
+}
+$("cook").onclick = () => {
+  $("guide-title").textContent = dish(currentRecipe.state.dish);
+  moveGuide(0);
+  $("guide").showModal();
+};
+$("previous").onclick = () => moveGuide(guideIndex - 1);
+$("next").onclick = () => moveGuide(guideIndex + 1);
+$("close-guide").onclick = () => $("guide").close();
+$("guide").onkeydown = event => {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    moveGuide(guideIndex + ((event.key === "ArrowRight") === (lang !== "ur") ? 1 : -1));
+  }
+};
+$("guide").onclose = () => { silence(); $("guide-step").replaceChildren(); };
+
+$("language").onchange = event => {
+  silence();
+  setLanguage(event.target.value);
+  for (const el of document.querySelectorAll("[data-message]:not([hidden])")) message(el.id, el.dataset.message);
+  if (S.page === "list" && rows.length) renderList();
+  if (S.page === "consent") modeChanged();
+  if (S.page === "record") {
+    $("h-rec").textContent = t(S.mode);
+    if (S.state) renderRecipe($("live-card"), S.state, S.revisions);
+    renderQuestion();
+    refreshStatus();
+  }
+  if (S.page === "view" && currentRecipe) renderSaved();
+  health();
+};
+$("nav-list").onclick = () => {
+  if (S.page !== "list") return openList();
+  $("library").focus();
+  $("library").scrollIntoView();
+};
+initLanguage();
+openList();
+health();
