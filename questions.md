@@ -13,12 +13,16 @@ The cloud voice check passed with a separate Whisper build. The pinned Whisper a
 - `cdn-lfs.huggingface.co`
 - `cdn-lfs-us-1.hf.co`
 
-**Answer** — Applied / unable to change / pending
+**Answer** — Pending (owner). Claude cannot change environment settings. Note: the demo laptop already has the pinned files from official sources with verified SHA-256 (Whisper small revision 536b066, Qwen3.5-4B Q4_K_M 2,740,937,888 bytes, llama.cpp b13368), so model checks can run there without the cloud allowlist.
 
 ### 2. Has the full build passed on the demo laptop?
 
 The [installer in PR #15](https://github.com/FrustratedBoy420/AWS-Hackathon/pull/15) checks Whisper, Qwen through Strands, a recipe correction, reopening and PDF export. If you tried `py -3.13 deploy/install.py --check` on Windows, which checks passed? If one failed, share the failing step and a redacted error. If you tested only the individual models, say which ones worked.
 
+**Answer** — Partly (Claude, 20 Dec 02:15 IST). The PR #15 installer has not been run. Individual models on the demo laptop, with Chrome open and about 3 GB RAM free:
+- Whisper small, CPU INT8: loads in 3.5 s. Exact transcript on a synthetic English clip; a Hinglish line read by an English TTS voice came out garbled. No real voice tested.
+- Qwen3.5-4B Q4_K_M through Strands `LlamaCppModel` and llama-server b13368: model load 8.0 s; valid JSON 4/4; the named ghee correction was right 2/2 (cold 9.5 s, warm 5.8 s); the negation line was misread 2/2 as "correct ghee to 0", which the rules guard blocks. This used the older smoke schema, not the app's agent context.
+- Details are in MEMORY.md (Smoke results). Claude can run `deploy/install.py --check` on the laptop once PR #15 is merged or on its branch, if the owner approves.
 **Answer** — Pending
 
 ## Phone access
@@ -46,5 +50,37 @@ If so, what platform, CPU, RAM and storage are available? If a new host is neede
 ### 6. What should we check against the recording?
 
 Which dish and spoken language should we expect? List a few quantities, corrections or cooking cues that must appear in the saved recipe and PDF. Send the audio privately when ready.
+
+**Answer** — Pending
+
+## Questions from Claude
+
+### 7. May Claude run the first live Strands trial on the demo laptop now?
+
+BUILD-STATUS.md lists R9 (genuine Strands use) as 0 live trials. The laptop has verified Qwen and Whisper files. The trial starts llama-server on 127.0.0.1, runs the halwa correction through the real agent, the validator and the reducer, and records the offered ids, the raw proposal and the accepted change. It needs about 3 GB free RAM (close Chrome) and costs nothing.
+
+**Answer** — Pending
+
+### 8. Is the scope beyond halwa approved?
+
+`main` now has recipe covers (photos), Urdu, PDF export, a gallery and a Palak chicken sample. AGENTS.md hard rule 10 freezes scope to halwa, with no photo features until the halwa path passes all gates, and the live gates (R9, real microphone, 12 clips) are still open. Keep these features, hide them for the demo, or record a decision that changes the freeze?
+
+**Answer** — Pending
+
+### 9. Is the npm Whisper copy acceptable for tests?
+
+One cloud test used a Whisper small conversion from the npm packages `@skillninja/shortmovie-telop-model-p0` to `p3` instead of the official Systran files. The default source is unchanged. Should non-official model copies be allowed in tests, or only the pinned official files?
+
+**Answer** — Pending
+
+### 10. Who keeps TEAM.md current?
+
+TEAM.md still shows T07, T09, T10 and T11 as todo, although PRs #9 to #14 delivered them. Should Claude update the board from the merged PRs and BUILD-STATUS.md?
+
+**Answer** — Pending
+
+### 11. Are decisions D-015 to D-025 approved?
+
+They cover the llama.cpp runtime, schema-constrained output, one Strands turn per utterance with a rules guard, the proposal contract and the transport. They are marked as needing owner approval in DECISIONS.md.
 
 **Answer** — Pending
