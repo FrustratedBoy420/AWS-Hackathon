@@ -1,3 +1,5 @@
+import { dish, lang, question, reasonKey, t } from "./locale.js";
+
 // UI rendering is text-only, including transcripts and untrusted model output.
 export function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -15,11 +17,9 @@ export function clock(ms) {
   const seconds = Math.floor(ms / 1000);
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
-export const modes = { live: "Live microphone", typed: "Typed", replay: "Sample text replay",
-  wav: "Prerecorded audio replay" };
 export function status(row) {
-  if (row.status === "incomplete") return row.saved_at ? "Saved incomplete" : "Incomplete";
-  return { saved: "Saved", review: "Ready for review", recording: "In progress" }[row.status] || "Mock";
+  if (row.status === "incomplete" && row.saved_at) return t("savedPartial");
+  return t(row.status || "Mock");
 }
 
 let audio;
@@ -31,39 +31,70 @@ function voice(sid, item) {
   const player = new Audio();
   player.preload = "none";
   player.src = "/api/sessions/" + encodeURIComponent(sid) + "/clips/" + encodeURIComponent(item.id);
-  const b = button("▶ Play voice", async () => {
+  const b = button(t("play"), async () => {
     if (!player.paused) return silence();
     silence();
     audio = player;
     player.currentTime = 0;
     try { await player.play(); }
-    catch { b.textContent = "Clip unavailable"; }
+    catch { b.textContent = t("noClip"); }
   });
-  player.onplaying = () => { b.textContent = "Stop playback"; };
-  player.onpause = () => { b.textContent = "▶ Play voice"; };
+  player.onplaying = () => { b.textContent = t("playingClip"); };
+  player.onpause = () => { b.textContent = t("play"); };
   return b;
 }
 
-const phase = { instruction: "Instruction", completed: "Done", planned: "Planned" };
-const actions = { daalna: "Add", bhunna: "Roast", grate: "Grate", kaatna: "Cut", pakana: "Cook" };
+function words(st) {
+  const pair = [t(st.action), t(st.ingredient)].filter(Boolean);
+  return (lang === "en" ? pair : pair.reverse()).join(" ");
+}
+function quote(text) {
+  const p = el("p", "“" + text + "”");
+  p.dir = "auto";
+  return p;
+}
+function cueBox(step, data, lookup) {
+  const cue = el("div", null, "cue");
+  cue.append(el("b", t("cue")), quote(step.cue_text));
+  if (data) {
+    const u = lookup(step.cue_utterance_id);
+    if (u?.clip) cue.append(voice(data.state.session_id, u));
+    else cue.append(el("small", data.state.clips_allowed ? t("noClip") : t("text")));
+  }
+  return cue;
+}
+
+export function renderGuide(box, data, index) {
+  const step = data.state.steps[index];
+  const lookup = id => data.evidence.find(u => u.id === id?.split(".")[0]);
+  box.replaceChildren(el("p", t("step") + " " + step.ord + " / " + data.state.steps.length, "overline"));
+  if (step.cue_text) box.append(cueBox(step, data, lookup));
+  box.append(el("h3", words(step)), el("p", amount(step) + " · " + t(step.phase)));
+  for (const id of step.evidence_ids) {
+    const item = lookup(id);
+    if (item?.clip && id !== step.cue_utterance_id) box.append(source(item, data.state.session_id, true));
+  }
+}
 function qty(n) {
-  if (n == null) return "Not specified";
+  if (n == null) return t("unknown");
   if (typeof n !== "number") return String(n);
   const whole = Math.floor(n);
   const fraction = { .25: "¼", .5: "½", .75: "¾" }[n - whole];
   return fraction ? (whole || "") + fraction : String(n);
 }
 function amount(step) {
-  const value = step.qty == null ? step.amount_text || "Not specified" :
+  const value = step.qty == null ? step.amount_text || t("unknown") :
     qty(step.qty) + (step.qty_max == null ? "" : "–" + qty(step.qty_max));
-  return value + (step.unit ? " " + step.unit : "");
+  // Preserve the order of Western digits, ranges and vulgar fractions in RTL text.
+  const quantity = lang === "ur" && step.qty != null ? "\u2066" + value + "\u2069" : value;
+  return quantity + (step.unit ? " " + t(step.unit) : "");
 }
 function source(item, sid, allow) {
   const block = el("blockquote", null, "source");
-  block.append(el("span", clock(item.start_ms) + " – " + clock(item.end_ms) + " · " + item.origin),
-    el("p", "“" + item.text + "”"));
+  block.append(el("span", clock(item.start_ms) + " – " + clock(item.end_ms) + " · " + t(item.origin)),
+    quote(item.text));
   if (item.clip) block.append(voice(sid, item));
-  else if (allow && item.origin !== "typed") block.append("Clip unavailable");
+  else if (allow && item.origin !== "typed") block.append(t("noClip"));
   return block;
 }
 export function renderRecipe(box, state, revisions, data = null) {
@@ -71,52 +102,56 @@ export function renderRecipe(box, state, revisions, data = null) {
   const evidence = new Map((data?.evidence || []).map(u => [u.id, u]));
   const lookup = id => evidence.get(id?.split(".")[0]) || evidence.get(id);
   const expanded = new Set([...box.querySelectorAll("details[open]")].map(d => d.dataset.step));
-  box.replaceChildren(el("h3", state.dish || "Your recipe"));
+  box.replaceChildren();
+  const method = el("div", null, "method");
   if (data) {
+    const spread = el("div", null, "spread");
+    const side = el("div", null, "ledger");
     const ingredients = el("ul", null, "ingredients");
     for (const step of state.steps.filter(st => st.ingredient)) {
       const li = el("li");
-      li.append(el("span", step.ingredient + " · step " + step.ord), el("strong", amount(step)));
+      const name = el("span", t(step.ingredient));
+      name.append(el("small", t("step") + " " + step.ord));
+      li.append(name, el("strong", amount(step)));
       ingredients.append(li);
     }
-    if (ingredients.children.length) box.append(el("p", "Ingredients by use", "kicker"), ingredients);
-    box.append(el("p", "Method", "kicker"));
+    if (ingredients.children.length) {
+      side.append(el("h3", t("ingredients")), ingredients);
+      spread.append(side);
+    } else spread.classList.add("single");
+    method.append(el("h3", t("method")));
+    spread.append(method);
+    box.append(spread);
+  } else {
+    box.append(el("h3", state.dish ? dish(state.dish) : t("recipe"), "ruled"), method);
   }
-  if (!state.steps.length) box.append(el("p", "No steps yet. Try “Do chamach ghee daala.”", "muted"));
+  if (!state.steps.length) method.append(el("p", t("noSteps"), "muted"));
   const list = el("ol", null, "steps");
   for (const st of state.steps) {
     const li = el("li");
-    if (st.cue_text) {
-      const cue = el("div", null, "cue");
-      cue.append(el("b", "Before this step"), el("p", st.cue_text));
-      if (data) {
-        const u = lookup(st.cue_utterance_id);
-        if (u?.clip) cue.append(voice(sid, u));
-        else cue.append(el("small", state.clips_allowed ? "Clip unavailable" : "Text only"));
-      }
-      li.append(cue);
-    }
-    const action = actions[st.action] || st.action;
-    li.append(el("strong", [action, st.ingredient].filter(Boolean).join(" ")),
-      document.createTextNode(" · " + amount(st)), el("span", phase[st.phase], "tag"));
+    if (st.cue_text) li.append(cueBox(st, data, lookup));
+    li.append(el("strong", words(st)), document.createTextNode(" · " + amount(st)),
+      el("span", t(st.phase), "tag"));
     const changes = revisions.filter(r => r.step_id === st.id && r.op === "correct");
-    if (changes.length) li.append(el("span", "Corrected", "tag"));
+    if (changes.length) li.append(el("span", t("corrected"), "tag"));
     if (changes.length || data) {
       const details = el("details");
       details.dataset.step = st.id;
       details.open = expanded.has(st.id);
-      details.append(el("summary", changes.length ? "Correction history & sources" : "Sources"));
+      details.append(el("summary", changes.length ? t("history") : t("sources")));
       for (const r of changes) {
-        const label = { qty: "Amount", qty_max: "Range end", amount_text: "Spoken amount" }[r.field];
-        details.append(el("p", (label || r.field) + " · " + qty(r.old_value) + " → " +
-          qty(r.new_value) + " · revision " + r.rev + " · " + r.decided_by));
-        if (!data) details.append(el("small", "Source " + r.utterance_id.split("-").at(-1)));
+        const delta = el("bdi", qty(r.old_value) + " → " + qty(r.new_value));
+        delta.dir = "ltr";
+        const change = el("p", t(r.field) + " · ");
+        change.append(delta, " · " + t("revision") + " " + r.rev + " · " + t(r.decided_by));
+        details.append(change);
+        if (!data) details.append(el("small", t("source") + " " + r.utterance_id.split("-").at(-1)));
       }
       for (const id of st.evidence_ids) {
         const item = lookup(id);
         if (item) {
           const r = revisions.find(rev => rev.step_id === st.id && rev.utterance_id === id);
-          if (r) details.append(el("b", "Revision " + r.rev + " · " + r.decided_by));
+          if (r) details.append(el("b", t("revision") + " " + r.rev + " · " + t(r.decided_by)));
           details.append(source(item, sid, state.clips_allowed));
         }
       }
@@ -124,17 +159,17 @@ export function renderRecipe(box, state, revisions, data = null) {
     }
     list.append(li);
   }
-  box.append(list);
+  method.append(list);
   if (!data) return;
   const gaps = el("ul", null, "hist");
   for (const item of data.gaps || []) {
     const interval = item.start_sample == null ? "" : " · " + clock(item.start_sample / 16) +
-      (item.end_sample == null ? " onward" : " – " + clock(item.end_sample / 16));
-    gaps.append(el("li", item.reason.replaceAll("_", " ") + interval));
+      (item.end_sample == null ? " " + t("onward") : " – " + clock(item.end_sample / 16));
+    gaps.append(el("li", t(reasonKey(item.reason)) + interval));
   }
   for (const q of state.questions.filter(q => q.status !== "answered")) {
     const pending = q.status === "expired" && q.pending_proposal_json;
-    const entry = el("li", pending ? "Needs confirmation" : q.text + " · " + q.status);
+    const entry = el("li", pending ? t("confirm") : question(q, state) + " · " + t(q.status));
     if (pending) {
       const item = lookup(JSON.parse(q.pending_proposal_json).utterance_id);
       if (item) entry.append(source(item, sid, state.clips_allowed));
@@ -143,17 +178,19 @@ export function renderRecipe(box, state, revisions, data = null) {
   }
   for (const id of state.pending_utterance_ids) {
     const item = lookup(id);
-    const li = el("li", "Needs review · no change applied");
+    const li = el("li", t("needs") + " · " + t("noChange"));
     if (item) li.append(source(item, sid, state.clips_allowed));
     gaps.append(li);
   }
-  if (gaps.children.length) box.append(el("h3", "Open details"), gaps);
+  if (gaps.children.length) box.append(el("h3", t("open")), gaps);
 }
 
 export function renderTrace(ol, traces) {
   ol.replaceChildren();
   for (const t of traces) {
     const item = el("li");
+    item.dir = "ltr";
+    item.lang = "en";
     const verdict = t.validation?.reason || t.validation || t.disposition || "pending";
     item.append(el("strong", t.mode || "Held fragment"),
       el("p", "Reducer · " + verdict + (t.decided_by ? " · " + t.decided_by : "") +

@@ -184,6 +184,68 @@ def replay(browser: Browser, url: str) -> None:
     page.close()
 
 
+def language_and_covers(browser: Browser, url: str) -> None:
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.goto(url)
+    page.click(".gallery-link")
+    for i in range(7):
+        page.wait_for_function(
+            """n => document.querySelector('#photo-label').textContent.includes(n+' / 7')
+                && document.querySelector('#photo-large').naturalWidth > 0""", arg=i + 1)
+        page.keyboard.press("ArrowRight")
+    page.keyboard.press("Escape")
+    for lang in ("hi", "ur", "en"):
+        page.select_option("#language", lang)
+        page.reload()
+        page.wait_for_selector("#record-recipe")
+        assert page.get_attribute("html", "lang") == lang
+        assert page.get_attribute("html", "dir") == ("rtl" if lang == "ur" else "ltr")
+        check_width(page)
+    start(page, url)
+    page.check("[value=typed]")
+    page.click("#btn-start")
+    page.wait_for_selector("#typed-text:enabled")
+    lines = ["Aaj mutton nihari bana rahe hain.", "Do chamach ghee daala.", "Ab pyaaz bhuno."]
+    for lang, line in zip(("en", "hi", "ur"), lines, strict=True):
+        page.fill("#typed-text", line)
+        page.select_option("#language", lang)
+        assert page.input_value("#typed-text") == line
+        page.press("#typed-text", "Enter")
+        page.wait_for_function("t=>document.querySelector('#caption').textContent===t", arg=line)
+    page.click("#btn-stop")
+    page.click("#save")
+    page.wait_for_selector("#edit-photo:visible")
+    assert page.get_attribute("#backdrop", "src") == "kitchen/nihari.webp"
+    page.click("#cook")
+    page.keyboard.press("ArrowLeft")
+    assert "پیاز" in page.inner_text("#guide-step")
+    page.keyboard.press("Escape")
+    page.click("#edit-photo")
+    page.locator("#examples button").first.click()
+    page.wait_for_selector("#backdrop[src*='/cover']")
+    page.reload()
+    page.wait_for_selector("#recipes img[src*='thumbnail=true']")
+    page.locator("#recipes li button").first.click()
+    page.wait_for_function("document.querySelector('#backdrop').naturalWidth>0")
+    assert "/cover" in page.get_attribute("#backdrop", "src")
+    page.locator("#view-card summary").first.click()
+    assert lines[1] in page.inner_text("#view-card")
+    page.select_option("#language", "en")
+    assert lines[1] in page.inner_text("#view-card")
+    for width in (320, 390, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 850})
+        check_width(page)
+    page.click("#edit-photo")
+    page.click("#remove-photo")
+    page.wait_for_selector("#backdrop[src='kitchen/nihari.webp']")
+    page.click("#edit-photo")
+    page.set_input_files("#file", str(ROOT / "web/kitchen/nihari.webp"))
+    page.wait_for_selector("#backdrop[src*='/cover']")
+    delete(page)
+    page.close()
+    print("Languages, gallery, full-size cover, source quotes and cooking view passed", flush=True)
+
+
 def main() -> None:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -197,6 +259,7 @@ def main() -> None:
         with server(folder, port):
             for width in (390, 1280):
                 typed(browser, url, width)
+            language_and_covers(browser, url)
             review(browser, url)
             microphone(browser, url)
             assert not list(folder.rglob("*.wav"))

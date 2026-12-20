@@ -1,10 +1,21 @@
-import { el, button, clock, modes, renderRecipe, renderTrace, silence, status } from "./recipe.js";
+import { el, button, clock, renderGuide, renderRecipe, renderTrace, silence, status } from "./recipe.js";
+
+import { dish, initLanguage, kitchenCover, lang, question, reasonKey, setLanguage, t } from "./locale.js";
 
 const $ = id => document.getElementById(id);
 const S = { stopped: true, ws: null, stream: null, audioCtx: null, page: "", version: 0 };
 let currentRecipe;
 let deleting;
-const date = value => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+let rows = [];
+let guideIndex = 0;
+function message(id, key) {
+  $(id).dataset.message = key;
+  setText(id, t(key));
+}
+function coverPath(id) {
+  return "sessions/" + encodeURIComponent(id) + "/cover";
+}
+const date = value => new Date(value).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
 
 function setText(id, text) {
   $(id).textContent = text || "";
@@ -12,6 +23,12 @@ function setText(id, text) {
 }
 function show(page) {
   S.page = page;
+  $("nav-new").hidden = page !== "view";
+  $("nav-list").hidden = page === "record";
+  if (page !== "view") {
+    $("backdrop").removeAttribute("src");
+    $("backdrop").hidden = true;
+  }
   S.version++;
   silence();
   for (const section of document.querySelectorAll("main > section")) {
@@ -29,92 +46,133 @@ function modeChanged() {
   const mode = document.querySelector('[name=mode]:checked').value;
   $("wav-choice").hidden = mode !== "wav";
   $("clip-choice").hidden = !["live", "wav"].includes(mode);
-  $("btn-start").textContent = mode === "live" ? "Allow microphone & start" : "Start / Shuru";
+  $("btn-start").textContent = t(mode === "live" ? "allow" : "start");
 }
-function newRecipe() {
+function newRecipe(sample = false) {
   if (!S.stopped) return;
+  const live = document.querySelector("[value=live]");
+  const mode = sample ? "replay" : live.disabled ? "typed" : "live";
+  document.querySelector('[value="' + mode + '"]').checked = true;
   document.querySelector('[name=clips][value=no]').checked = true;
   $("wav-file").value = "";
-  setText("consent-error", "");
+  message("consent-error", "");
   modeChanged();
   show("consent");
 }
 async function health() {
   try {
     const info = await api("health");
-    $("runtime").textContent = info.backend + (info.agent_ready === false ? " unavailable" : "") +
-      " · " + (info.speech || "Text only");
+    $("runtime").textContent = (info.backend === "Rules" ? t("rules") : info.backend) +
+      (info.agent_ready === false ? " " + t("unavailable") : "") + " · " + (info.speech || t("text"));
     if (info.speech && document.querySelector("[value=live]").disabled) {
       $("speech-help").hidden = true;
       for (const mode of ["live", "wav"]) document.querySelector('[value="' + mode + '"]').disabled = false;
-      if (S.page !== "record") document.querySelector("[value=live]").checked = true;
+      if (S.page === "list") document.querySelector("[value=live]").checked = true;
       modeChanged();
     }
     const busy = info.backlog || info.buffered_frames > 32;
     setText("backlog", !S.stopped && busy ?
-      (S.stopping ? "Finishing" : S.paused ? "Paused" : "Still listening") +
-      " · processing " + info.backlog + " phrase(s), " + info.buffered_frames + " frames queued" : "");
-  } catch { $("runtime").textContent = "Server unavailable · reload to reconnect"; }
+      t(S.stopping ? "finishing" : S.paused ? "paused" : "listening") +
+      " · " + t("backlog") + " " + info.backlog + " / " + info.buffered_frames : "");
+  } catch { $("runtime").textContent = t("offline"); }
+}
+function renderList() {
+  $("recipes").replaceChildren();
+  $("empty").hidden = !!rows.length;
+  $("empty-hint").hidden = !!rows.length;
+  message("list-empty", rows.length ? "" : "empty");
+  for (const row of rows) {
+    const li = el("li");
+    const b = button("", () => openRecipe(row.session_id));
+    const thumb = el("img");
+    const preset = kitchenCover(row.dish);
+    thumb.src = row.has_cover ? "/api/" + coverPath(row.session_id) + "?thumbnail=true" :
+      preset ? "kitchen/" + preset + ".webp" : "flower.svg";
+    thumb.alt = "";
+    thumb.loading = "lazy";
+    if (!row.has_cover && !preset) thumb.className = "placeholder";
+    const title = el("span", dish(row.dish));
+    title.append(el("small", [date(row.started_at), t(row.mode), status(row),
+      t("steps") + " · " + row.steps].filter(Boolean).join(" · ")));
+    b.append(thumb, title);
+    li.append(b);
+    if (row.status !== "recording") {
+      const remove = button(t("delete"), () => askDelete(row.session_id, row.dish), "danger");
+      remove.setAttribute("aria-label", t("delete") + " " + dish(row.dish) + " " + date(row.started_at));
+      li.append(remove);
+    }
+    $("recipes").append(li);
+  }
 }
 async function openList() {
   show("list");
   const version = S.version;
+  rows = [];
   $("recipes").replaceChildren();
-  setText("list-empty", "Loading recipes…");
+  $("empty").hidden = false;
+  $("empty-hint").hidden = true;
+  message("list-empty", "loading");
   try {
-    const rows = await api("sessions");
+    const data = await api("sessions");
     if (S.version !== version) return;
-    setText("list-empty", rows.length ? "" : "Your first recipe will appear here. Try a sample without using the microphone.");
-    for (const row of rows) {
-      const li = el("li");
-      const b = button(row.dish || "Untitled recipe", () => openRecipe(row.session_id));
-      b.append(el("small", [date(row.started_at), modes[row.mode], status(row), row.steps + " steps"].filter(Boolean).join(" · ")));
-      li.append(b);
-      if (row.status !== "recording") li.append(button("Delete", () => askDelete(row.session_id, row.dish), "danger"));
-      $("recipes").append(li);
-    }
-  } catch { setText("list-empty", "Could not load recipes. Check the local server and reload."); }
+    rows = data;
+    renderList();
+  } catch { if (version === S.version) message("list-empty", "listError"); }
 }
 async function openRecipe(id) {
   show("view");
   const version = S.version;
   currentRecipe = null;
   $("view-card").replaceChildren();
-  $("h-view").textContent = "Opening recipe…";
+  $("h-view").textContent = t("opening");
+  $("view-info").textContent = "";
+  $("backdrop").hidden = $("edit-photo").hidden = $("cook").hidden = true;
   $("view-mode").textContent = "";
   $("save").hidden = $("delete").hidden = $("saved-trace").hidden = true;
-  setText("view-error", "");
+  message("view-error", "");
   try {
     const data = await api("sessions/" + id);
     if (version !== S.version) return;
     currentRecipe = data;
-    $("h-view").textContent = data.saved_at ? "Saved recipe" : "Review your recipe";
-    $("view-mode").textContent = [modes[data.mode] || data.origin, status(data)].filter(Boolean).join(" · ");
-    renderRecipe($("view-card"), data.state, data.history, data);
-    if (data.state.stopped && !data.saved_at) {
-      for (const q of data.state.questions) {
-        if (q.status !== "expired" || !q.pending_proposal_json) continue;
-        const actions = el("div", null, "row");
-        addChoices(actions, q, data.state, async command => {
-          try {
-            await api("sessions/" + id + "/resolve", {method: "POST",
-              headers: {"Content-Type": "application/json"}, body: JSON.stringify(command)});
-            if (version === S.version) await openRecipe(id);
-          } catch (err) {
-            setText("view-error", "Could not apply choice. " + err.message.replaceAll("_", " "));
-            for (const b of actions.children) b.disabled = false;
-          }
-        });
-        $("view-card").append(el("p", q.text), actions);
-      }
-    }
-    $("saved-trace").hidden = !data.attempts?.length;
+    updatePhoto(data);
     $("saved-trace").open = false;
-    renderTrace($("saved-attempts"), data.attempts || []);
-    $("save").hidden = !!data.saved_at || !data.state.stopped || !data.status;
-    $("save").textContent = data.status === "incomplete" ? "Save as incomplete" : "Save recipe";
-    $("delete").hidden = !data.state.stopped || !data.status;
-  } catch { setText("view-error", "Recipe unavailable. Return to Recipes and retry."); }
+    renderSaved();
+  } catch { if (version === S.version) message("view-error", "openError"); }
+}
+function renderSaved() {
+  const data = currentRecipe;
+  const version = S.version;
+  const id = data.state.session_id;
+  $("h-view").textContent = dish(data.state.dish);
+  $("view-mode").textContent = [t(data.mode || data.origin), status(data)].filter(Boolean).join(" · ");
+  $("view-info").textContent = [data.saved_at ? date(data.saved_at) : t("check"),
+    t("steps") + " · " + data.state.steps.length].join("   /   ");
+  $("edit-photo").hidden = !data.saved_at;
+  $("edit-photo").querySelector("span").textContent = t($("backdrop").hidden ? "photo" : "changePhoto");
+  $("cook").hidden = !data.saved_at || !data.state.steps.length;
+  renderRecipe($("view-card"), data.state, data.history, data);
+  if (data.state.stopped && !data.saved_at) {
+    for (const q of data.state.questions) {
+      if (q.status !== "expired" || !q.pending_proposal_json) continue;
+      const actions = el("div", null, "row");
+      addChoices(actions, q, data.state, async command => {
+        try {
+          await api("sessions/" + id + "/resolve", {method: "POST",
+            headers: {"Content-Type": "application/json"}, body: JSON.stringify(command)});
+          if (version === S.version) await openRecipe(id);
+        } catch (err) {
+          message("view-error", "retry");
+          for (const b of actions.children) b.disabled = false;
+        }
+      });
+      $("view-card").append(el("p", question(q, data.state)), actions);
+    }
+  }
+  $("saved-trace").hidden = !data.attempts?.length;
+  renderTrace($("saved-attempts"), data.attempts || []);
+  $("save").hidden = !!data.saved_at || !data.state.stopped || !data.status;
+  $("save").textContent = t(data.status === "incomplete" ? "savePartial" : "save");
+  $("delete").hidden = !data.state.stopped || !data.status;
 }
 $("save").onclick = async () => {
   const data = currentRecipe;
@@ -124,14 +182,14 @@ $("save").onclick = async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ revision: data.state.revision, incomplete: data.status === "incomplete" }) });
     if (data === currentRecipe && S.page === "view") await openRecipe(data.state.session_id);
-    $("announce").textContent = "Recipe saved locally.";
-  } catch (err) { setText("view-error", err.message); }
+    $("announce").textContent = t("saved");
+  } catch (err) { message("view-error", "retry"); }
   finally { $("save").disabled = false; }
 };
 function askDelete(id, name) {
   silence();
   deleting = id;
-  $("delete-name").textContent = name || "Untitled recipe";
+  $("delete-name").textContent = dish(name);
   $("confirm-delete").returnValue = "cancel";
   $("confirm-delete").showModal();
 }
@@ -146,10 +204,17 @@ $("confirm-delete").onclose = async () => {
     $("saved-attempts").replaceChildren();
     $("trace-list").replaceChildren();
     $("caption").textContent = "";
+    $("question-text").textContent = "";
+    $("h-view").textContent = "";
+    $("typed-text").value = "";
+    $("wav-file").value = "";
     Object.assign(S, { state: null, revisions: [], traces: [], question: null });
     await openList();
-    $("announce").textContent = "Recipe deleted.";
-  } catch (err) { setText(S.page === "view" ? "view-error" : "list-empty", err.message); }
+    $("announce").textContent = t("deleted");
+  } catch {
+    $("empty").hidden = false;
+    message(S.page === "view" ? "view-error" : "list-empty", "error");
+  }
 };
 
 function send(msg) {
@@ -157,11 +222,10 @@ function send(msg) {
 }
 function refreshStatus() {
   const busy = !S.state || S.stopped || S.stopping;
-  $("listen-state").textContent = S.stopped ? "Stopped" : S.stopping ? "Finishing recipe…" :
-    S.paused ? "Paused / Ruka hua" : !S.state ? "Connecting…" :
-    ({live: "Listening / Sun raha hai", typed: "Ready for typed lines", replay: "Replaying sample text",
-      wav: S.playing ? "Replaying WAV" : "Loading WAV…"})[S.mode];
-  $("btn-pause").textContent = S.paused ? "Resume / Phir shuru" : "Pause / Ruko";
+  $("listen-state").textContent = t(S.stopped ? "stopped" : S.stopping ? "finishing" :
+    S.paused ? "paused" : !S.state ? "connecting" :
+    ({live: "listening", typed: "ready", replay: "replaying", wav: S.playing ? "playing" : "loadWav"})[S.mode]);
+  $("btn-pause").textContent = t(S.paused ? "resume" : "pause");
   $("btn-pause").disabled = busy || (S.mode === "wav" && !S.playing);
   $("btn-stop").disabled = S.stopped || S.stopping;
   $("nav-new").disabled = $("nav-list").disabled = !S.stopped;
@@ -174,9 +238,8 @@ function renderQuestion() {
   const actions = $("choices");
   actions.replaceChildren();
   if (!q) return;
-  $("question-text").textContent = q.text;
-  $("question-hint").textContent = S.mode === "typed" ? "Type your answer or skip." :
-    S.mode === "live" ? "Answer aloud or skip." : "Waiting for the next replayed phrase.";
+  $("question-text").textContent = question(q, S.state);
+  $("question-hint").textContent = t(S.mode === "typed" ? "hintType" : S.mode === "live" ? "hintLive" : "hintReplay");
   addChoices(actions, q, S.state, send);
 }
 function addChoices(actions, q, state, submit) {
@@ -184,12 +247,12 @@ function addChoices(actions, q, state, submit) {
     submit({ type: "choose", question_id: q.id, choice: value, revision: state.revision });
     for (const b of actions.children) b.disabled = true;
   }, value === "skip" ? "" : "primary"));
-  if (q.kind === "cue" && q.pending_proposal_json) choose("confirm", "Attach to this step");
+  if (q.kind === "cue" && q.pending_proposal_json) choose("confirm", t("attach"));
   for (const option of q.options) {
     const st = state.steps.find(s => s.id === option);
-    choose(option, st ? "Step " + st.ord + " · " + st.ingredient : option);
+    choose(option, st ? t("step") + " " + st.ord + " · " + t(st.ingredient) : t(option));
   }
-  choose("skip", "Skip / Chhodo");
+  choose("skip", t("skip"));
 }
 function onDelta(d) {
   if (d.state && S.state && d.state.revision < S.state.revision) return;
@@ -216,8 +279,8 @@ function onDelta(d) {
     refreshStatus();
     if (d.revisions?.length) {
       const change = d.revisions[0];
-      $("announce").textContent = change.op === "correct" ? "Corrected " + change.field + " to " + change.new_value :
-        change.op === "answer" ? "Answer recorded" : "Recipe updated";
+      $("announce").textContent = change.op === "correct" ? t("corrected") + " " + t(change.field) + " · " + change.new_value :
+        change.op === "answer" ? t("answered") : t("updated");
     }
     if (S.state.stopped) {
       finishUi();
@@ -226,13 +289,13 @@ function onDelta(d) {
   }
   if (d.type === "utterance") {
     $("caption").textContent = d.utterance?.text || "";
-    setText("notice", "");
+    message("notice", "");
   } else if (d.type === "notice") setText("notice", d.text);
   else if (d.type === "pending" || d.type === "rejected") {
-    setText("notice", d.reason === "fragment" ? "Waiting for the rest of that phrase…" :
-      "Needs review · " + d.reason.replaceAll("_", " "));
+    message("notice", d.reason === "fragment" ? "fragment" : "needs");
   } else if (d.type === "error") {
-    setText("notice", d.reason.replaceAll("_", " "));
+    const key = reasonKey(d.reason);
+    message("notice", key === "partial" ? "error" : key);
     if (!S.state) S.ws.close();
   }
 }
@@ -259,8 +322,8 @@ async function startSession() {
   const mode = document.querySelector('[name=mode]:checked').value;
   const clips = ["live", "wav"].includes(mode) && document.querySelector("[name=clips]:checked").value === "yes";
   const file = $("wav-file").files[0];
-  if (mode === "wav" && !file) return setText("consent-error", "Select a mono WAV recording.");
-  setText("consent-error", "");
+  if (mode === "wav" && !file) return message("consent-error", "wavError");
+  message("consent-error", "");
   const version = S.version;
   $("btn-start").disabled = true;
   try {
@@ -274,7 +337,7 @@ async function startSession() {
     } else if (mode === "wav") S.audioCtx = new AudioContext();
   } catch {
     stopMic();
-    setText("consent-error", "Audio unavailable. Check microphone permission or choose text mode.");
+    message("consent-error", "micError");
     return;
   } finally { $("btn-start").disabled = false; }
   Object.assign(S, { mode, playing: false, stopping: false, paused: false, stopped: false,
@@ -285,11 +348,10 @@ async function startSession() {
   $("trace-box").open = false;
   $("typed-text").value = "";
   $("question").hidden = true;
-  for (const id of ["notice", "mic-error", "caption", "backlog"]) setText(id, "");
+  for (const id of ["notice", "mic-error", "caption", "backlog"]) message(id, "");
   $("caption").hidden = false;
-  $("h-rec").textContent = modes[mode];
-  setText("replay-label", mode === "wav" ? "Prerecorded audio replay, processed by Miraaz during this take" :
-    mode === "replay" ? "Sample text processed now" : "");
+  $("h-rec").textContent = t(mode);
+  message("replay-label", mode === "wav" ? "wavLabel" : mode === "replay" ? "replayLabel" : "");
   $("typed-form").hidden = mode !== "typed";
   show("record");
   refreshStatus();
@@ -311,7 +373,7 @@ async function startSession() {
   ws.onclose = () => {
     if (S.ws !== ws || S.stopped) return;
     finishUi();
-    if (!$("notice").textContent) setText("notice", "Connection lost. Reopen Recipes to check incomplete work.");
+    if (!$("notice").textContent) message("notice", "lost");
   };
 }
 function transmit(ws, frame) {
@@ -369,7 +431,7 @@ async function startReplay(ws, file) {
     refreshStatus();
   } catch {
     if (!current()) return;
-    setText("mic-error", "Could not replay audio. Choose a mono WAV file.");
+    message("mic-error", "wavError");
     send({ type: "device_lost" }); stopSession();
   }
 }
@@ -421,13 +483,13 @@ $("btn-pause").onclick = async () => {
       } catch {
         if (ws !== S.ws) return;
         stopMic();
-        setText("mic-error", "Microphone unavailable. Resume to retry or finish.");
+        message("mic-error", "micRetry");
         refreshStatus();
         return;
       }
     }
     if (S.mode === "wav") S.audioCtx.resume();
-    setText("mic-error", "");
+    message("mic-error", "");
     S.startedAt += performance.now() - S.pauseTime;
     S.paused = false;
     send({ type: "resume" });
@@ -444,9 +506,142 @@ $("typed-form").onsubmit = ev => {
   inp.focus();
 };
 for (const choice of document.querySelectorAll("[name=mode]")) choice.onchange = modeChanged;
-for (const id of ["nav-new", "record-recipe"]) $(id).onclick = newRecipe;
-for (const id of ["cancel", "nav-list", "view-back"]) $(id).onclick = openList;
+for (const id of ["nav-new", "record-recipe"]) $(id).onclick = () => newRecipe();
+$("sample").onclick = () => newRecipe(true);
+for (const id of ["cancel", "view-back"]) $(id).onclick = openList;
 $("btn-stop").onclick = stopSession;
 $("btn-start").onclick = startSession;
+
+
+function updatePhoto(data) {
+  const image = $("backdrop");
+  const preset = kitchenCover(data.state.dish);
+  image.hidden = !data.has_cover && !preset;
+  if (data.has_cover) image.src = "/api/" + coverPath(data.state.session_id) + "?v=" + Date.now();
+  else if (preset) image.src = "kitchen/" + preset + ".webp";
+  else image.removeAttribute("src");
+  $("edit-photo").querySelector("span").textContent = t(image.hidden ? "photo" : "changePhoto");
+}
+$("backdrop").onerror = () => { $("backdrop").hidden = true; };
+$("edit-photo").onclick = () => {
+  message("photo-error", "");
+  $("remove-photo").hidden = !currentRecipe.has_cover;
+  $("remove-photo").textContent = t(kitchenCover(currentRecipe.state.dish) ? "resetPhoto" : "removePhoto");
+  $("photos").showModal();
+};
+$("photo-cancel").onclick = () => $("photos").close();
+$("upload").onclick = () => $("file").click();
+$("remove-photo").onclick = () => changePhoto(null);
+$("file").onchange = () => {
+  const photo = $("file").files[0];
+  $("file").value = "";
+  if (photo) changePhoto(photo);
+};
+const kitchen = ["palak", "nihari", "thali", "lemon", "greens", "kadhai", "rice"];
+let photoIndex = 0;
+function showPhoto(index) {
+  photoIndex = (index + kitchen.length) % kitchen.length;
+  const key = kitchen[photoIndex];
+  $("photo-large").src = "kitchen/" + key + ".webp";
+  $("photo-large").alt = t(key);
+  $("photo-label").textContent = t(key) + " · " + (photoIndex + 1) + " / " + kitchen.length;
+}
+for (const portrait of document.querySelectorAll("[data-gallery]")) {
+  portrait.onclick = () => {
+    showPhoto(kitchen.indexOf(portrait.dataset.gallery));
+    $("gallery").showModal();
+  };
+}
+$("gallery-prev").onclick = () => showPhoto(photoIndex - 1);
+$("gallery-next").onclick = () => showPhoto(photoIndex + 1);
+$("close-gallery").onclick = () => $("gallery").close();
+$("gallery").onkeydown = event => {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    showPhoto(photoIndex + ((event.key === "ArrowRight") === (lang !== "ur") ? 1 : -1));
+  }
+};
+for (const key of kitchen) {
+  const b = button("", () => changePhoto(key));
+  const photo = el("img");
+  photo.alt = "";
+  photo.loading = "lazy";
+  photo.src = "kitchen/" + key + ".webp";
+  b.dataset.label = key;
+  b.append(photo);
+  $("examples").append(b);
+}
+async function changePhoto(photo) {
+  const data = currentRecipe;
+  const dialog = $("photos");
+  const buttons = dialog.querySelectorAll("button");
+  for (const b of buttons) b.disabled = true;
+  try {
+    if (typeof photo === "string") {
+      const result = await fetch("kitchen/" + photo + ".webp");
+      if (!result.ok) throw Error();
+      photo = await result.blob();
+    }
+    if (photo?.size > 8388608) throw Error();
+    await api(coverPath(data.state.session_id), photo ? {method: "PUT", body: photo} : {method: "DELETE"});
+    if (data !== currentRecipe || S.page !== "view") return;
+    data.has_cover = !!photo;
+    updatePhoto(data);
+    dialog.close();
+    $("announce").textContent = t("changeDone");
+  } catch { message("photo-error", "photoError"); }
+  finally {
+    for (const b of buttons) b.disabled = false;
+    if (dialog.open) $("upload").focus();
+    else if (S.page === "view" && data === currentRecipe) $("edit-photo").focus();
+  }
+}
+function moveGuide(index) {
+  silence();
+  const total = currentRecipe.state.steps.length;
+  if (index >= total) return $("guide").close();
+  guideIndex = Math.max(0, index);
+  renderGuide($("guide-step"), currentRecipe, guideIndex);
+  $("previous").disabled = guideIndex === 0;
+  $("next").textContent = t(guideIndex === total - 1 ? "finish" : "next");
+  $("guide").scrollTop = 0;
+}
+$("cook").onclick = () => {
+  $("guide-title").textContent = dish(currentRecipe.state.dish);
+  moveGuide(0);
+  $("guide").showModal();
+};
+$("previous").onclick = () => moveGuide(guideIndex - 1);
+$("next").onclick = () => moveGuide(guideIndex + 1);
+$("close-guide").onclick = () => $("guide").close();
+$("guide").onkeydown = event => {
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    moveGuide(guideIndex + ((event.key === "ArrowRight") === (lang !== "ur") ? 1 : -1));
+  }
+};
+$("guide").onclose = () => { silence(); $("guide-step").replaceChildren(); };
+
+$("language").onchange = event => {
+  silence();
+  setLanguage(event.target.value);
+  for (const el of document.querySelectorAll("[data-message]:not([hidden])")) message(el.id, el.dataset.message);
+  if (S.page === "list" && rows.length) renderList();
+  if (S.page === "consent") modeChanged();
+  if (S.page === "record") {
+    $("h-rec").textContent = t(S.mode);
+    if (S.state) renderRecipe($("live-card"), S.state, S.revisions);
+    renderQuestion();
+    refreshStatus();
+  }
+  if (S.page === "view" && currentRecipe) renderSaved();
+  health();
+};
+$("nav-list").onclick = () => {
+  if (S.page !== "list") return openList();
+  $("library").focus();
+  $("library").scrollIntoView();
+};
+initLanguage();
 openList();
 health();

@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
+from server import covers
 from server.asr import LiveSpeech, SpeechEngine
 from server.contracts import AudioSink, Delta, Pipeline, Utterance
 from server.local import LocalAccess
@@ -149,6 +150,7 @@ def create_app(
     active: dict[str, _Session] = {}
     real = pipeline if isinstance(pipeline, RealPipeline) else None
     if real:
+        app.include_router(covers.routes(real.store))
         real.store.recover()
         reconcile(real.store, clips_dir)
 

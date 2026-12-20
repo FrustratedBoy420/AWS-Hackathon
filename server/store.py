@@ -44,6 +44,10 @@ CREATE TABLE IF NOT EXISTS lifecycle (
     session_id TEXT PRIMARY KEY REFERENCES sessions(session_id) ON DELETE CASCADE,
     mode TEXT, saved_at TEXT, incomplete INTEGER DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS covers (
+    session_id TEXT PRIMARY KEY REFERENCES sessions(session_id) ON DELETE CASCADE,
+    photo BLOB NOT NULL, thumbnail BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS incidents (
     session_id TEXT REFERENCES sessions(session_id) ON DELETE CASCADE,
     reason TEXT NOT NULL, start_sample INTEGER, end_sample INTEGER
@@ -488,7 +492,9 @@ class Store:
     def details(self, sid: str) -> dict[str, object]:
         with self._lock:
             row = self._conn.execute(
-                "SELECT stopped_at,pending_utterance_ids,mode,saved_at,incomplete FROM sessions "
+                "SELECT stopped_at,pending_utterance_ids,mode,saved_at,incomplete, "
+                "EXISTS(SELECT 1 FROM covers c WHERE c.session_id=sessions.session_id) "
+                "FROM sessions "
                 "LEFT JOIN lifecycle USING(session_id) WHERE session_id=?", (sid,)
             ).fetchone()
             if not row:
@@ -504,7 +510,8 @@ class Store:
             status = "recording"
             if row[0]:
                 status = "incomplete" if incomplete else "saved" if row[3] else "review"
-            return {"status": status, "mode": row[2], "saved_at": row[3], "gaps": gaps}
+            return {"status": status, "mode": row[2], "saved_at": row[3], "gaps": gaps,
+                    "has_cover": bool(row[5])}
 
     def save_recipe(self, sid: str, revision: int, incomplete: bool) -> dict[str, object]:
         with self._lock:
@@ -553,6 +560,25 @@ class Store:
                 "USING(session_id,utterance_id) WHERE session_id=? ORDER BY a.rowid", (sid,)
             )
             return [dict(json.loads(r[0]), disposition=r[1], visible_ms=r[2]) for r in rows]
+
+    def cover(self, sid: str, thumbnail: bool) -> bytes | None:
+        with self._lock:
+            sql = ("SELECT thumbnail FROM covers WHERE session_id=?" if thumbnail else
+                   "SELECT photo FROM covers WHERE session_id=?")
+            row = self._conn.execute(sql, (sid,)).fetchone()
+            return bytes(row[0]) if row else None
+
+    def set_cover(self, sid: str, copies: tuple[bytes, bytes]) -> bool:
+        with self._lock:
+            result = self._conn.execute(
+                "INSERT OR REPLACE INTO covers SELECT session_id, ?, ? FROM lifecycle "
+                "WHERE session_id=? AND saved_at IS NOT NULL", (*copies, sid)
+            )
+            return result.rowcount == 1
+
+    def clear_cover(self, sid: str) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM covers WHERE session_id=?", (sid,))
 
     def purge(self, sid: str) -> None:
         with self._lock:
