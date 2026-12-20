@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server.app import create_app
-from server.asr import Silero, SpeechEngine
+from server.asr import Silero, SpeechEngine, plausible_text
 from server.pipeline import RealPipeline
 from server.store import Store
 
@@ -162,3 +162,42 @@ def test_unattached_files_are_not_playable_in_production(tmp_path: Path) -> None
     (tmp_path / "unrelated.wav").write_bytes(b"RIFF")
     with TestClient(create_app(RealPipeline(Store(":memory:")), clips_dir=tmp_path)) as client:
         assert client.get("/api/clips/unrelated").status_code == 404
+
+
+@pytest.mark.parametrize("mode", ["live", "wav"])
+@pytest.mark.parametrize(
+    "damaged", ["कड़ाही, " * 4, "add milk " * 4, "भूनो " + "ँ" * 8, "दो चम्मच घी \ufffd"]
+)
+def test_damaged_turn_is_skipped_and_next_turn_survives(
+    tmp_path: Path, mode: str, damaged: str
+) -> None:
+    clean = "Do chamach ghee daala."
+    turns = iter([damaged, clean])
+    engine = SpeechEngine(lambda _: (next(turns), "hi"), lambda: lambda b: b == VOICE)
+    store = Store(":memory:")
+    app = create_app(RealPipeline(store), speech=engine, clips_dir=tmp_path)
+    with TestClient(app) as client, client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "start", "mode": mode})
+        sid = ws.receive_json()["session_id"]
+        for i, pcm in enumerate([VOICE] * 8 + [SILENCE] * 15 + [VOICE] * 8):
+            ws.send_bytes(i.to_bytes(4, "little") + pcm)
+        ws.send_json({"type": "stop"})
+        assert ws.receive_json().get("reason") == "speech_unrecognized"
+        assert ws.receive_json()["utterance"]["text"] == clean
+        assert ws.receive_json()["state"]["steps"][0]["qty"] == 2
+        assert ws.receive_json()["state"]["stopped"]
+    assert [u.text for u in store.evidence(sid)] == [clean]
+    assert len(store.attempts(sid)) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "नहीं, नहीं, दो नहीं, ढाई चम्मच था।",
+        "थोड़ा-थोड़ा करके दूध डालो।",
+        "No, no, I said two and a half.",
+        "दही नहीं, ढाई चम्मच घी।",
+    ],
+)
+def test_correction_repetition_is_allowed(text: str) -> None:
+    assert plausible_text(text)

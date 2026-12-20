@@ -164,3 +164,17 @@ Linux CPU, four CPUs of quota, build `023a63a`. The app used Strands with llama.
 `python -m scripts.evaluate --agent-port 18789` ran against an already loaded service. The first case took 4,958 ms. For the remaining 22 the median was 5,039.5 ms, p95 was 9,420 ms and maximum was 13,492 ms. These are wall times per text case, including all turns. The automated test suite overlapped part of the run. The 23 cases are development checks. They do not measure microphone accuracy, speed on the demo laptop or unseen recordings.
 
 A 390 px Chromium sample replay showed the model selecting e1 from e1 and e2. The guard and reducer accepted the single correction and the interface kept the cue before milk after save and reopen. See [build status](BUILD-STATUS.md) for model provenance, audio checks and remaining work.
+
+### Varun's Mac review · 20 Dec 2026
+
+Tested `a23960d` before the T07 speech filter on Apple M5, 16 GB, Python 3.13.18, Whisper Small CPU INT8 and Strands 1.70.0 with llama.cpp b13368 and Qwen3.5-4B Q4_K_M. Demo laptop checks remain separate.
+
+- **T07/T10 live microphone failed.** In one Hindi run the app captured nine phrases. It held two additions for review and split the correction into four phrases. Only milk entered the recipe, with quantity unspecified. Without a carrot step there was no readiness question. Speech end to visible response took a median of 3,551 ms and a maximum of 4,547 ms. Only 3/9 responses met the three-second target. No audio was retained. T08 still needs the 12 consented clips.
+- **T09 sample text replay passed.** In Chromium the agent selected the original ghee entry and the reducer changed 2 to 2½ chamach once. Carrots stayed unchanged. The cue and history survived save and reopen. The correction took 1,355 ms of agent time.
+- **T24 text evaluation.** `python -m scripts.evaluate --agent-port 8787` took 1,188 ms for the first case. The remaining 22 had a median of 1,028 ms and maximum of 1,688 ms. In control 2 the model proposed an unsupported amount and omitted the onion readiness cue. Validation blocked the write in the suite and 3/3 isolated retries.
+
+| Strands text | Cases | Correct | Expected clarification | Missed | Invalid | Wrong write |
+|---|---:|---:|---:|---:|---:|---:|
+| Smoke | 12 | 10 | 2 | 0 | 0 | 0 |
+| Controls | 5 | 4 | 0 | 1 | 0 | 0 |
+| Pitfalls | 6 | 6 | 0 | 0 | 0 | 0 |
