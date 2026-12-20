@@ -20,6 +20,30 @@ _SPLIT = re.compile(r"(?<=[.?!।])\s+")
 _DIGIT = re.compile(r"^\d{1,8}(?:\.\d{1,6})?$")
 _COMMANDS = {"take", "add", "pour", "stir", "grate", "chop", "cut", "cook", "boil",
              "sauté", "saute"}
+# A cook's question never records a step (AGENTS.md hard rule 5), and speech recognition often
+# drops the "?". English openers exclude words that are also Hinglish: "do" alone means two, "is"
+# means this, "are" is an interjection, and "can" alone can be a container ("can bhar").
+_EN_QUESTION = re.compile(
+    r"^(?:should|shall|does|did|(?:do|can|could|may|will)\s+(?:i|we|you)|is\s+it|are\s+(?:we|you)"
+    r"|how\s+(?:much|many|long|do|should)|what|which|where|why)\b"
+)
+# Hindi question words count only with a modal ending ("doodh kab daalna hai"), so a statement
+# such as "pata nahi kitna ghee daala" still records the addition.
+_HI_QWORDS = {"kab", "kitna", "kitni", "kitne", "kaise", "kaun", "kaunsa", "kaunsi", "kahan",
+              "kyun", "kyon", "कब", "कितना", "कितनी", "कितने", "कैसे", "कौन", "कौनसा", "कौनसी",
+              "कहाँ", "क्यों"}
+_MODAL_END = {"hai", "hain", "chahiye", "है", "हैं", "चाहिए"}
+# First-person "shall I ..." forms: "ghee daal doon", "दूध डाल दूँ".
+_ASK_END = {"doon", "dun", "daalun", "daaloon", "dalun", "karun", "karoon", "दूँ", "दूं",
+            "डालूँ", "डालूं", "करूँ", "करूं"}
+
+
+def _is_question(text: str, norm: str, raw: list[str], toks: list[str]) -> bool:
+    return (text.endswith(("?", "？")) or toks[-1] == "kya" or toks[0] == "kya"
+            or bool(_EN_QUESTION.match(norm)) or raw[-1] in _ASK_END
+            or (bool(set(raw) & _HI_QWORDS) and raw[-1] in _MODAL_END))
+
+
 _EN_NEGATED = re.compile(r"\b(?:don['’]t|didn['’]t|never|not|without|no|avoid|skip)\b", re.I)
 _CLAUSE = re.compile(
     r"(?:,\s*|\s+(?:and|then|and then)\s+)(?=(?:now |then )?(?:add|pour|stir|grate|chop|"
@@ -367,7 +391,7 @@ def propose(
         return mk(op="add", dish=dish)
 
     # 3. A question from the cook records nothing ("... zaroori hai kya", "...?").
-    if text.endswith(("?", "？")) or toks[-1] == "kya" or toks[0] == "kya":
+    if _is_question(text, norm, raw, toks):
         return mk(op="no_change", note="question")
 
     # 3b. Hypothetical speech never records anything.
