@@ -8,3 +8,6 @@ pydantic==2.14.4
 numpy==2.5.5
 Pillow==13.0.0             # local recipe cover validation and resizing
 av==19.1.0                  # bounded audio import and resampling
+typst==0.15.2               # local, tagged PDF generation
+fonttools==4.69.1           # reuse the cookbook fonts in PDF
+brotli==1.2.1               # WOFF2 decompression for fontTools

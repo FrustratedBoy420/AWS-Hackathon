@@ -124,3 +124,6 @@ Design, development, QA and release checks cover the owner-requested language sw
 
 ### Codex recording import
 Design, development, QA and release work covers importing a voice recording, multilingual review, evidence playback and corrected copies. Human recording validation and the local Strands acceptance run remain open. See [recording checks](docs/RECORDINGS.md).
+
+### Codex recipe PDF
+Design, development, QA and release checks cover saved recipe downloads, three scripts, covers, page breaks and privacy. See [cookbook checks](docs/COOKBOOK.md).

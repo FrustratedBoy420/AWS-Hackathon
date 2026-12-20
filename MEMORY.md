@@ -143,3 +143,6 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 
 ### Recording import
 - PR #13 merged. The recording update adds PyAV decoding, local speech intervals, review, opt-in playback and independent corrected copies. See [build status](BUILD-STATUS.md) for the real Whisper tests and unresolved accuracy issues. The separate test conversion stays outside the repository. The default downloader remains pinned.
+
+### Recipe PDF · 20 Dec
+- The owner requested PDF export. Saved recipes use the local Typst template and the web cookbook’s translations and fonts. Rerun the requirements installation on existing machines. Downloaded copies are outside the app’s deletion scope.

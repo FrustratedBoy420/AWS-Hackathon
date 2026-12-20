@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from server import covers
+from server import covers, pdf
 from server.asr import LiveSpeech, SpeechEngine
 from server.contracts import AudioSink, Delta, Pipeline, Utterance
 from server.imports import Imports
@@ -155,6 +155,7 @@ def create_app(
         app.include_router(imports.routes(lambda: bool(active)))
     if real:
         app.include_router(covers.routes(real.store))
+        app.include_router(pdf.routes(real.store))
         real.store.recover()
         reconcile(real.store, clips_dir)
 

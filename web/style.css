@@ -225,6 +225,8 @@ html[dir=rtl]{--body:Naskh,Source,Devanagari,serif;line-height:1.7}
   .cover h2{font-size:2.4rem}
   .cover-text{width:100%}
   .actions{margin:.8rem 0 1.2rem}
+  .actions #cook{flex-basis:100%}
+  .actions #pdf{padding-inline:.65rem}
   .steps>li{padding-inline-start:2rem}
   .steps>li::before{font-size:1.25rem;top:1rem}
   .opt+.opt{margin-top:.5rem}

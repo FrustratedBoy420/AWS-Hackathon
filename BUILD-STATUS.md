@@ -2,6 +2,13 @@
 
 **Recording import works with local Whisper. Live acceptance remains open.**
 
+## Saved recipe PDF
+
+A clean Linux extraction on Python 3.13.5 installed 84 cached packages. All 178 tests passed, along with Ruff, mypy on 20 server modules and JavaScript syntax checks. The text scenarios still gave 21 direct results and two expected clarifications.
+
+- The local preview transcribed a synthetic English MP3 with Whisper, saved the three expected amounts, reopened the recipe, served a voice clip and produced a PDF in each interface language. The test recipe was deleted afterward.
+- Mobile Chromium downloaded the halwa sample in English, Hindi and Urdu. All three files were tagged, one-page A4 documents with the corrected amount and original cue. Separate tests check replacement covers, an incomplete recipe, 48 steps over multiple pages, protected access and deletion. Actual phone readers and screen readers still need human verification.
+
 ## Recording import update
 
 Implementation `9961975` builds on merged PR #13. A fresh Linux extraction installed 80 packages with the cached Python 3.13.5 environment. All 173 tests passed. Ruff, mypy on 19 server modules and JavaScript syntax checks passed. The 23 text scenarios still produced 21 direct results and two expected clarifications. See [recording instructions](docs/RECORDINGS.md).

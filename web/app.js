@@ -132,7 +132,7 @@ async function openRecipe(id) {
   $("view-card").replaceChildren();
   $("h-view").textContent = t("opening");
   $("view-info").textContent = "";
-  $("backdrop").hidden = $("edit-photo").hidden = $("cook").hidden = true;
+  $("pdf").hidden = $("backdrop").hidden = $("edit-photo").hidden = $("cook").hidden = true;
   $("view-mode").textContent = "";
   $("copy-edit").hidden = true;
   $("save").hidden = $("delete").hidden = $("saved-trace").hidden = true;
@@ -155,7 +155,7 @@ function renderSaved() {
   $("view-mode").textContent = [t(data.mode === "import" ? "imported" : data.mode || data.origin), status(data)].filter(Boolean).join(" · ");
   $("view-info").textContent = [data.saved_at ? date(data.saved_at) : t("check"),
     t("steps") + " · " + data.state.steps.length].join("   /   ");
-  $("edit-photo").hidden = !data.saved_at;
+  $("pdf").hidden = $("edit-photo").hidden = !data.saved_at;
   $("edit-photo").querySelector("span").textContent = t($("backdrop").hidden ? "photo" : "changePhoto");
   $("cook").hidden = !data.saved_at || !data.state.steps.length;
   renderRecipe($("view-card"), data.state, data.history, data);
@@ -182,6 +182,37 @@ function renderSaved() {
   $("save").textContent = t(data.status === "incomplete" ? "savePartial" : "save");
   $("delete").hidden = !data.state.stopped || !data.status;
 }
+$("pdf").onclick = async () => {
+  const data = currentRecipe;
+  const label = $("pdf").querySelector("span");
+  const name = dish(data.state.dish).replace(/[^\p{L}\p{M}\p{N} -]/gu, "").trim().slice(0, 70);
+  $("pdf").disabled = true;
+  label.dataset.i18n = "pdfWait";
+  label.textContent = t("pdfWait");
+  message("view-error", "");
+  try {
+    const sid = encodeURIComponent(data.state.session_id);
+    const response = await fetch("/api/sessions/" + sid + "/recipe.pdf?lang=" + lang);
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("application/pdf")) {
+      throw Error();
+    }
+    const blob = await response.blob();
+    if (currentRecipe !== data || S.page !== "view") return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "Miraaz" + (name ? " - " + name : "") + ".pdf";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  } catch {
+    if (currentRecipe === data && S.page === "view") message("view-error", "pdfError");
+  } finally {
+    $("pdf").disabled = false;
+    label.dataset.i18n = "pdf";
+    label.textContent = t("pdf");
+  }
+};
 $("save").onclick = async () => {
   const data = currentRecipe;
   $("save").disabled = true;

@@ -73,6 +73,17 @@ def delete(page: Page) -> None:
     page.wait_for_selector("#list-empty:text('Your first recipe')")
 
 
+def download_pdf(page: Page, title: str) -> None:
+    page.wait_for_selector("#pdf:enabled")
+    assert page.locator("#pdf").evaluate("b => b.offsetHeight >= 44")
+    with page.expect_download() as event:
+        page.click("#pdf")
+    download = event.value
+    assert download.suggested_filename == f"Miraaz - {title}.pdf", download.suggested_filename
+    assert download.path().read_bytes().startswith(b"%PDF-")
+    download.delete()
+
+
 def typed(browser: Browser, url: str, width: int) -> None:
     page = browser.new_page(viewport={"width": width, "height": 850})
     start(page, url)
@@ -93,11 +104,20 @@ def typed(browser: Browser, url: str, width: int) -> None:
     check_width(page)
     assert "2½" in page.inner_text("#live-card")
     page.click("#btn-stop")
+    page.wait_for_selector("#save")
+    assert page.is_hidden("#pdf")
     page.click("#save")
     page.wait_for_selector('#view-mode:text("Saved")')
     page.click("#view-back")
     page.locator("#recipes li button").first.click()
     page.wait_for_selector("#view-card .cue")
+    if width == 390:
+        page.route("**/recipe.pdf?lang=en", lambda route: route.fulfill(status=500), times=1)
+        page.click("#pdf")
+        page.wait_for_selector("#view-error:visible")
+        assert "Could not create" in page.inner_text("#view-error")
+    download_pdf(page, "Gajar ka halwa")
+    assert page.is_hidden("#view-error")
     page.locator("#view-card summary").first.click()
     text = page.inner_text("#view-card")
     for s in ["2 → 2½", "Do chamach ghee", "Jo ghee pehle", "paani wapas", "Not specified"]:
@@ -230,6 +250,8 @@ def language_and_covers(browser: Browser, url: str) -> None:
     page.locator("#recipes li button").first.click()
     page.wait_for_function("document.querySelector('#backdrop').naturalWidth>0")
     assert "/cover" in page.get_attribute("#backdrop", "src")
+    download_pdf(page, "مٹن نہاری")
+    check_width(page)
     page.locator("#view-card summary").first.click()
     assert lines[1] in page.inner_text("#view-card")
     page.select_option("#language", "en")

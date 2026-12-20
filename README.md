@@ -35,11 +35,12 @@ In **Type lines**, use the cook lines from [the demo fixture](fixtures/halwa.jso
 
 ## Use the family cookbook
 
-For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install Pillow.
+For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install the image, recording and PDF dependencies. Restart the app after updating.
 
 - Choose **English**, **हिन्दी** or **اردو** in the header. The browser remembers your interface language. The original quotes stay intact. Switching languages does not change speech recognition.
 - Open a saved recipe and choose **Add photo** or **Change photo**. Pick one of the seven kitchen photos or a still JPEG, PNG or WebP up to 8 MiB and 24 megapixels. The recipe book shows a thumbnail and the open recipe shows a full-width cover.
 - A custom cover and thumbnail stay in the local database until replaced, removed or deleted with the recipe. The seven included photos are public app assets. Palak chicken and mutton nihari use matching default photos.
+- Select **Download PDF** on a saved recipe. The A4 file uses the selected interface language, current cover, ingredients, corrected amounts and steps. Cooking cues stay in the cook’s words. Incomplete recipes carry a warning. Review the photo and quotes before sharing. Deleting the recipe leaves downloaded files on your device.
 - Select **Cook step by step** for larger instructions. See the [design and accessibility notes](docs/COOKBOOK.md).
 
 ## Use local audio and the recipe agent

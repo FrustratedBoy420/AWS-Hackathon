@@ -33,6 +33,7 @@ Each decision has a status: **Agreed** (owner endorsed, keep it), **Proposed** (
 | D-027 | 20 Dec | Extend D-026 with opt-in playback for original and corrected speech, explicit review and local deletion. Keep the one-socket transport, add SQLite recovery and journal verification. | Proposed | A learner can hear both values and verify the cue after restart. No clips are written in text-only mode. | tests/test_delivery.py, tests/browser_smoke.py |
 | D-028 | 20 Dec | Add owner-requested recipe covers and English, Hindi and Urdu screens. Keep photos separate from the recipe journal and store local uploads only for saved recipes. | Owner requested | The owner approved publishing seven kitchen photographs. Gallery choices never infer recipe facts or change speech processing. | docs/COOKBOOK.md, tests/test_covers.py |
 | D-029 | 20 Dec | Support recording import through a single bounded worker. Preserve replay evidence. A transcript correction makes a separate typed draft. | Owner requested | Long files can be checked without microphone playback. Manual changes cannot fabricate recorded evidence. | docs/RECORDINGS.md, tests/test_imports.py |
+| D-030 | 20 Dec | Export saved recipes as tagged A4 PDFs using Typst, the cookbook fonts and shared localized terms. | Owner requested | Carry the selected cover, current values and cook’s cues offline. Exclude audio and transcript history. | docs/COOKBOOK.md, tests/test_pdf.py |
 
 ## Open questions for the owner
 
