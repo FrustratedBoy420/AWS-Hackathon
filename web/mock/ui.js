@@ -18,7 +18,7 @@
   /* Accessible names set from script, in the language on screen. The dish name is the cook's own words. */
   var LABELS = {
     en: { collapse: 'Collapse sidebar', expand: 'Expand sidebar', open: 'Open menu', close: 'Close menu', del: 'Delete Gajar ka halwa', nav: 'Main' },
-    hi: { collapse: 'साइडबार छोटा करें', expand: 'साइडबार बड़ा करें', open: 'मेन्यू खोलें', close: 'मेन्यू बंद करें', del: '“Gajar ka halwa” डिलीट करें', nav: 'मुख्य' }
+    hi: { collapse: 'साइडबार छोटा करें', expand: 'साइडबार बड़ा करें', open: 'मेन्यू खोलें', close: 'मेन्यू बंद करें', del: '“Gajar ka halwa” मिटाएँ', nav: 'मुख्य' }
   };
   function label() { return LABELS[root.getAttribute('data-ui-lang') === 'en' ? 'en' : 'hi']; }
   function applyLabels() {

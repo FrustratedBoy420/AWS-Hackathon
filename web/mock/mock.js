@@ -13,7 +13,7 @@
   var STATUS = {
     listening: ['सुन रहे हैं', 'Listening'],
     paused: ['रुका हुआ · अभी नहीं सुन रहे', 'Paused · not listening'],
-    'mic-lost': ['माइक रुक गया। रिकॉर्डिंग 00:52 पर बंद हुई। जो पहले सुना, वह सेव है।',
+    'mic-lost': ['माइक रुक गया। रिकॉर्डिंग 00:52 पर बंद हुई। जो पहले सुना, वह सहेजा गया है।',
       'Microphone disconnected. Recording stopped at 00:52. Everything heard before that is kept.'],
     stopping: ['बंद कर रहे हैं · 2 बातें बाक़ी', 'Stopping · finishing 2 phrases'],
     'stop-incomplete': ['2 बातें प्रोसेस नहीं हो पाईं।', '2 phrases could not be processed.']
@@ -32,10 +32,10 @@
     ghee: ['जोड़ा गया: घी, 2 चम्मच', 'Added: ghee, 2 chamach'],
     carrots: ['जोड़ा गया: गाजर, भूनो', 'Added: carrots, bhuno'],
     corrected: ['घी 2 से ढाई चम्मच किया गया', 'Changed ghee from 2 to 2 and a half chamach'],
-    milk: ['जोड़ा गया: दूध, मात्रा बताई नहीं', 'Added: milk, not specified'],
+    milk: ['जोड़ा गया: दूध, मात्रा: नहीं बताया', 'Added: milk, not specified'],
     question: ['सवाल: ' + MILK_Q[0], 'Question: ' + MILK_Q[1]],
-    cue: ['दूध से पहले निशानी जोड़ी गई', 'Cue added before milk'],
-    saved: ['रेसिपी सेव हो गई', 'Recipe saved'], paused: STATUS.paused, pending: ['अभी जोड़ा नहीं', 'Not added yet'],
+    cue: ['दूध से पहले संकेत जोड़ा गया', 'Cue added before milk'],
+    saved: ['रेसिपी सहेजी गई', 'Recipe saved'], paused: STATUS.paused, pending: ['अभी जोड़ा नहीं', 'Not added yet'],
     gap: ['यहाँ आवाज़ छूट गई (00:44–00:47)। ज़रूरी हो तो दोबारा बोलें।', 'Audio missed (00:44–00:47). Please repeat it if it mattered.'],
     stopping: STATUS.stopping, incomplete: STATUS['stop-incomplete'],
     backlog: ['सुन रहे हैं · 2 बातें समझ रहे हैं', 'Still listening · processing 2 phrases'],
@@ -43,10 +43,10 @@
       'Microphone permission was not given, so nothing is being recorded. Allow the microphone in your browser, or go back.'],
     mic: STATUS['mic-lost'],
     skipped: ['ठीक है, इसे खुला छोड़ दिया। दोबारा नहीं पूछेंगे।', "Okay, left open. We won't ask again."],
-    deleted: ['रेसिपी डिलीट हो गई', 'Recipe deleted'],
-    unavailable: ['क्लिप नहीं मिली', 'Voice clip unavailable'],
-    empty: ['कुछ रिकॉर्ड नहीं हुआ, इसलिए कुछ सेव नहीं किया गया।', 'Nothing was recorded, so nothing was saved.'],
-    textOnly: ['सिर्फ़ टेक्स्ट सेव हुआ', 'Saved as text only'], playing: ['चल रहा है (मॉक)', 'Playing (mock)'],
+    deleted: ['रेसिपी मिट गई', 'Recipe deleted'],
+    unavailable: ['आवाज़ उपलब्ध नहीं', 'Voice clip unavailable'],
+    empty: ['कुछ रिकॉर्ड नहीं हुआ, इसलिए कुछ सहेजा नहीं गया।', 'Nothing was recorded, so nothing was saved.'],
+    textOnly: ['सिर्फ़ लिखे शब्द सहेजे गए', 'Saved as text only'], playing: ['चल रहा है (मॉक)', 'Playing (mock)'],
     attach: ['क्या इसे “दूध” से जोड़ें?', 'Attach this to milk?'],
     noted: ['जवाब नोट किया गया (मॉक: कोई बदलाव नहीं किया गया)', 'Answer noted (mock: no change applied)']
   };

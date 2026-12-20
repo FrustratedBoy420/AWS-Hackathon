@@ -1,6 +1,8 @@
 # T11 review checklist: design mock, copy, accessibility, Devanagari
 
-For Mridul's review of Sachi's T11 mock (`web/mock/`). Prepared 20 Dec 2026, 12:30 IST. **Review not received yet. No approval is implied by this file.**
+For Mridul's review of Sachi's T11 mock (`web/mock/`). Prepared 20 Dec 2026, 12:30 IST; updated 14:00 IST.
+
+**Status:** Mridul approved the T11 review and decision D3 (relayed by Sachi, 20 Dec). No comments on individual rows R1–R10 were received, so the only corrections are D3 (§ 4). T11 is not done until the native-reader check and Sachi's keyboard walk-through (§ 5).
 
 `TEAM.md` done-when for T11: "Mock in `web/` reviewed by Mridul; 44 px targets, visible focus". On `main` the row reads "review (PR #9, #13; owner and accessibility review open)". It also says "The separate design mock and human review remain with Sachi and Mridul."
 
@@ -11,9 +13,9 @@ Open `web/mock/index.html` in a browser. It needs no server and no network.
 - Switch language with the sidebar or the language cards.
 - Theme follows the system light or dark setting.
 
-## 2. Checks rerun today on the current files
+## 2. Checks rerun after D3
 
-Edge headless on Sachi's laptop, 20 Dec 12:00–12:20 IST. The files have not changed since the Phase 1 Devanagari update; `mock.js` SHA-256 still starts `0579b118`.
+Edge headless on Sachi's laptop, 20 Dec, after the D3 change (40 Hindi strings). Same results as the 12:00 run before D3.
 
 | Check | Result |
 |---|---|
@@ -23,11 +25,11 @@ Edge headless on Sachi's laptop, 20 Dec 12:00–12:20 IST. The files have not ch
 | Contrast and target audit: 360 and 1280 px, हिंदी and English, light and dark, reduced motion | **8 / 8 clean.** Lowest contrast 5.27 light, 6.95 dark; 0 targets under 44 px; no sideways scroll (scrollWidth 345 at 360, 1265 at 1280) |
 | `html-validate`, `node --check` on `mock.js` and `ui.js` | OK |
 | External requests | none |
-| Devanagari consistency (214 distinct words) | **0** words spelled two ways (nukta, chandrabindu) |
+| Devanagari consistency | **0** words spelled two ways (nukta, chandrabindu) |
 
 **About motion.** With animation on, the headless audit samples text and buttons mid-transition. In English mode it then reports false contrast "fails" on the language cards (1.0–2.2) and 43.6 px buttons. With reduced motion, or after the animation settles, all checks are clean. The real-time motion test from Phase 1 (30–31 / 31) is unchanged: same CSS.
 
-**Objective defects found in this review: none.** No design file was changed in this pass.
+**Objective defects found in this review: none.** The only design change is D3, which is a vocabulary decision.
 
 ## 3. Review checklist for Mridul
 
@@ -48,26 +50,32 @@ Tick or comment. Screens are grouped as in `docs/design/screens.md`.
 
 ## 4. Mock versus the real app on `main`
 
-The real app (Codex PRs #9 and #13, D-028) has moved on since the mock. It uses Devanagari for Hindi, like the mock, so **the language decision is consistent**. These differences are copy or scope choices, not errors, so nothing was changed.
+The real app (Codex PRs #9 and #13, D-028) uses Devanagari for Hindi, like the mock, so **the language decision is consistent**.
 
-| Topic | Mock (Sachi) | Real app on `main` | Recommendation |
+**D3, applied.** The mock now uses the app's Hindi words. 40 strings changed in `web/mock/`, in the हिंदी mode only. The full table is in `docs/design/copy-hi-devanagari.md` § 10. The main changes:
+
+| Concept | Mock before | Mock now (the app's word) |
+|---|---|---|
+| Save | सेव करें | सहेजें, सहेजी गई |
+| Delete a recipe | डिलीट करें | मिटाएँ (the app uses हटाएँ only to *remove* a step or photo) |
+| Voice clips | क्लिप | आवाज़ |
+| Not specified | बताया नहीं | नहीं बताया |
+| Cue | निशानी | संकेत |
+| Needs confirmation | पक्का नहीं | पुष्टि करें |
+
+**Differences that remain, by scope:**
+
+| Topic | Mock | Real app | Why it stays |
 |---|---|---|---|
-| Hindi script | Devanagari | Devanagari | Consistent; keep |
-| Save | सेव करें | सहेजें | Pick one term across both (decision D3). Recommended: the app's सहेजें, because it is what users see |
-| Delete | डिलीट करें | हटाएँ | Same decision (D3). Recommended: हटाएँ |
-| Not specified | मात्रा बताई नहीं | नहीं बताया | Same decision (D3) |
-| Cue | निशानी | संकेत (once) | Same decision (D3) |
-| Urdu | not in mock | English, हिंदी, اردو (D-028) | No mock change needed; the mock is the design reference for Hindi and English |
-| Decision trace ("Strands trace panel" in the T11 row) | not in mock | "How Miraaz decided" exists | The real app covers it; adding one to the mock would be new scope |
-
-If Mridul chooses the app's terms (D3), the mock change is small and reversible: about 25 strings in `web/mock/`, re-tested with the language test.
+| Urdu | not in mock | English, हिंदी, اردو (D-028) | The mock is the design reference for Hindi and English |
+| Decision trace | Sample "How this was decided" | Live "How Miraaz decided" | The real app covers it |
 
 ## 5. Still needed before T11 is done
 
-| Item | Who |
-|---|---|
-| Mridul's review against § 3 | Mridul |
-| Native-reader check of the mock's Hindi (`docs/design/copy-hi-devanagari.md` § 9) | A native Hindi reader |
-| Manual keyboard walk-through, Tab through every state (Phase 1 report P1) | Sachi (human check) |
-| D3: one vocabulary for mock and app | Mridul |
-| Commit and PR of the Phase 1 work | Sachi (approval) |
+| Item | Who | Status |
+|---|---|---|
+| Mridul's review | Mridul | **Approved** (relayed 20 Dec) |
+| D3: one vocabulary for mock and app | Mridul / Sachi | **Done** |
+| Native-reader check of the mock's Hindi (`docs/design/copy-hi-devanagari.md` §§ 9–10) | A native Hindi reader | Pending; request in `docs/qa/native-review-request.md` |
+| Manual keyboard walk-through: Tab through every state | Sachi (human check) | Pending |
+| Mark T11 done in `TEAM.md` | Sachi | After the two items above |
