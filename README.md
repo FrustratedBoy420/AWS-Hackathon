@@ -4,6 +4,10 @@ Miraaz keeps a recipe while a cook explains gajar ka halwa in Hindi, English or 
 
 This is a single-machine prototype. Typed input and sample text replay work without model downloads. Live microphone and WAV replay need local Whisper weights. The optional agent uses the open-source AWS Strands SDK with a local llama.cpp server. No AWS credentials or paid inference are required.
 
+## Import audio
+
+With Whisper enabled, choose **Import a recording** in the recipe book. Review the timestamped transcript, play retained voice clips and correct a separate text copy if needed. [Recording setup and verification](docs/RECORDINGS.md) covers phone files, offline setup, privacy, cancellation and testing. The explicit recording language is separate from the screen language.
+
 ## Run the text demo
 
 From the project root with Python 3.13, use Bash on Linux or macOS.

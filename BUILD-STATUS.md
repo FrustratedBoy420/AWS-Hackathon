@@ -1,6 +1,17 @@
 # Miraaz · Halwa build · 20 December 2026
 
-**Ready for local text and simulated audio review. Live acceptance remains open.**
+**Recording import works with local Whisper. Live acceptance remains open.**
+
+## Recording import update
+
+Implementation `9961975` builds on merged PR #13. A fresh Linux extraction installed 80 packages with the cached Python 3.13.5 environment. All 173 tests passed. Ruff, mypy on 19 server modules and JavaScript syntax checks passed. The 23 text scenarios still produced 21 direct results and two expected clarifications. See [recording instructions](docs/RECORDINGS.md).
+
+- The cloud network denied downloads of the pinned Hugging Face files. An isolated test used a separate Whisper small CTranslate2 INT8 conversion from the four MIT-licensed npm data packages `@skillninja/shortmovie-telop-model-p0` through `p3`, version 1.0.0, with install scripts disabled. Its joined model matched its packaged SHA-256 digest `ca732cb1379efc49417d028465f543d83a39de2c61f3027678de103dc404ce73`. This test leaves the default model source unchanged.
+- A synthetic English M4A (4.625 seconds, stereo) ran through real CPU recognition and rules. The three amounts matched the script. The isolated check took 3.78 seconds from app setup after model load through import, saved three steps with no gaps, reopened the store, read the retained clip and verified deletion. A separate MP3 passed the preview API check. The same short sample decoded in WAV, FLAC, Ogg, Opus, WebM and AAC. Mobile Chromium exercised upload, review, save, reopen and audio range playback. Automated accessibility scans on the import form reported no violations at the sampled widths in English, Hindi and Urdu.
+- Two synthetic Hindi voices each read the same twelve prompts in quiet and added noise. Using the supplied scorer normalization over 312 reference words, independent interval decoding produced 122 word edits without hints and 103 with the Hindi kitchen vocabulary (39.1% and 33.0% word error rate). Both settings used language hi, beam size three and temperature zero. The vocabulary was tuned on these examples. This is a development comparison on correlated samples. With the final parser, replaying the recognized text produced only three or four steps per file and five to eight pending phrases. All four need review. A separate synthetic eSpeak Hindi run was largely unintelligible to the recognizer.
+- These are file imports. No natural speaker sample, live model-assisted correction, Strands/Qwen inference, real microphone acceptance trial or three-second speech-to-screen result was established. Branch accounting and reference lookup remain deferred. No recording, private handoff or weights are committed.
+
+## Earlier halwa baseline
 
 Tested implementation `a09e213ec8500f7e45e2a2ef7ed891c3fdda806f` on top of main `6fa30c9`. Run `git rev-parse HEAD` for the checkout including documentation. The release check used Linux x86_64, AMD EPYC 9V74, four CPUs of quota, 32 GiB memory limit, Python 3.13.5 and headless Chromium 156.0.8078.79. The intended demo laptop, real microphone and screen recorder were unavailable.
 

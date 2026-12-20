@@ -140,3 +140,6 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 ### Cookbook update
 - The owner requested interface localization and approved the seven kitchen photographs for the public PR. This extends the presentation scope only. A saved cover is local metadata, separate from the recipe journal.
 - Fresh Linux extraction at a09e213 installed 80 cached packages. All 165 tests passed. Ruff, mypy and Chromium smoke passed. Automated axe checks found no violations on the tested screens. Speech models, human usability and assistive technology still require live checks.
+
+### Recording import
+- PR #13 merged. The recording update adds PyAV decoding, local speech intervals, review, opt-in playback and independent corrected copies. See [build status](BUILD-STATUS.md) for the real Whisper tests and unresolved accuracy issues. The separate test conversion stays outside the repository. The default downloader remains pinned.
