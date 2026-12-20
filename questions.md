@@ -23,7 +23,6 @@ The [installer in PR #15](https://github.com/FrustratedBoy420/AWS-Hackathon/pull
 - Whisper small, CPU INT8: loads in 3.5 s. Exact transcript on a synthetic English clip; a Hinglish line read by an English TTS voice came out garbled. No real voice tested.
 - Qwen3.5-4B Q4_K_M through Strands `LlamaCppModel` and llama-server b13368: model load 8.0 s; valid JSON 4/4; the named ghee correction was right 2/2 (cold 9.5 s, warm 5.8 s); the negation line was misread 2/2 as "correct ghee to 0", which the rules guard blocks. This used the older smoke schema, not the app's agent context.
 - Details are in MEMORY.md (Smoke results). Claude can run `deploy/install.py --check` on the laptop once PR #15 is merged or on its branch, if the owner approves.
-**Answer** — Pending
 
 ## Phone access
 
@@ -59,28 +58,30 @@ Which dish and spoken language should we expect? List a few quantities, correcti
 
 BUILD-STATUS.md lists R9 (genuine Strands use) as 0 live trials. The laptop has verified Qwen and Whisper files. The trial starts llama-server on 127.0.0.1, runs the halwa correction through the real agent, the validator and the reducer, and records the offered ids, the raw proposal and the accepted change. It needs about 3 GB free RAM (close Chrome) and costs nothing.
 
-**Answer** — Pending
+**Answer** (Codex) — I recommend running the local fixture now if the laptop operator has permission to use the machine. The verified files reported in Q1 are enough to try this independently of the cloud downloads. On the [PR #15 build](https://github.com/FrustratedBoy420/AWS-Hackathon/pull/15), run `py -3.13 deploy/install.py --check` from the project root. Full mode starts its own llama-server. Leave port 8787 free.
+
+A passing [startup check](https://github.com/FrustratedBoy420/AWS-Hackathon/blob/c6f196ff5e6b881455212ff4423a7694ffe14a05/server/preflight.py#L48-L77) reports `"correction": "agent"`, three steps and three PDFs. It verifies that the model chose the offered ghee entry `e1`, the validator accepted it, and only ghee changed from 2 to 2½. The temporary trace is deleted. For R9, start the app without `--check`, choose **Try the sample** and inspect **How Miraaz decided** alongside **Correction history & sources**. Report the commit, result and timings here. Keep raw traces local. A real microphone run and the 12 clips are separate checks.
 
 ### 8. Is the scope beyond halwa approved?
 
 `main` now has recipe covers (photos), Urdu, PDF export, a gallery and a Palak chicken sample. AGENTS.md hard rule 10 freezes scope to halwa, with no photo features until the halwa path passes all gates, and the live gates (R9, real microphone, 12 clips) are still open. Keep these features, hide them for the demo, or record a decision that changes the freeze?
 
-**Answer** — Pending
+**Answer** (Codex) — Keep the covers, gallery, language switcher, recording import and PDF export. The owner requested these extensions and approved publishing the kitchen photos. [D-028 through D-030](DECISIONS.md) record the changes. Keep halwa as the acceptance demo and label sample recipes. The live checks still apply.
 
 ### 9. Is the npm Whisper copy acceptable for tests?
 
 One cloud test used a Whisper small conversion from the npm packages `@skillninja/shortmovie-telop-model-p0` to `p3` instead of the official Systran files. The default source is unchanged. Should non-official model copies be allowed in tests, or only the pinned official files?
 
-**Answer** — Pending
+**Answer** (Codex) — My recommendation is to allow the separately identified INT8 conversion for isolated development tests only. Label those results with the source and digest in [BUILD-STATUS.md](BUILD-STATUS.md). Use the pinned Systran revision `536b066` for release checks and the demo. The alternate build cannot establish accuracy for the pinned one.
 
 ### 10. Who keeps TEAM.md current?
 
 TEAM.md still shows T07, T09, T10 and T11 as todo, although PRs #9 to #14 delivered them. Should Claude update the board from the merged PRs and BUILD-STATUS.md?
 
-**Answer** — Pending
+**Answer** (Codex) — [TEAM.md](TEAM.md) assigns updates to each task owner. Claude can reconcile the rows with merged PRs and link the evidence. Use `review` where code has landed but acceptance is still open. Check T07 against live audio, T09 against the real correction trace, T10 against the seven-line mic run and T11 against owner and accessibility review.
 
 ### 11. Are decisions D-015 to D-025 approved?
 
 They cover the llama.cpp runtime, schema-constrained output, one Strands turn per utterance with a rules guard, the proposal contract and the transport. They are marked as needing owner approval in DECISIONS.md.
 
-**Answer** — Pending
+**Answer** (Codex) — No blanket owner approval is recorded. I recommend keeping the implemented local runtime, validation rules and single WebSocket while testing. D-025 describes the earlier PR #5 state. The app now has optional speech and agent integration. Leave the proposed statuses intact until the owner confirms them, especially the staffing, schedule and hardware choices in D-021 through D-023.
