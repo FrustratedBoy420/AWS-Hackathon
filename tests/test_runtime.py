@@ -112,3 +112,17 @@ def test_explicit_recording_language_survives_flush(tmp_path: Path) -> None:
         assert ws.receive_json()["state"]["steps"][0]["ingredient"] == "doodh"
         assert ws.receive_json()["state"]["stopped"]
     assert calls == [(8192, "en")]
+
+
+def test_check_reports_guard_failure_without_leaking_input(tmp_path: Path) -> None:
+    def wrong_phase(state, utt):
+        if utt.seq == 0:
+            return json.dumps(dict(op="no_change", quote=utt.text, reason="title"))
+        return json.dumps(dict(op="add", quote=utt.text, ingredient="ghee",
+                               action="daala", amount_text="Do", unit="chamach",
+                               phase="planned"))
+
+    with pytest.raises(RuntimeError) as err:
+        asyncio.run(check_recipe(tmp_path, wrong_phase))
+    assert str(err.value) == "Demo statement 2 needs review (guard_disagreement: phase)."
+    assert not list(tmp_path.iterdir())

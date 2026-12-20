@@ -41,8 +41,13 @@ async def check_recipe(data: Path, agent: AgentFn | None) -> dict[str, int | str
                                 start_ms=ms, end_ms=ms + 500, segment_key=line["id"],
                                 origin="replay")
                 deltas = await pipeline.handle_final(utt)
-                require(not any(d.type in {"pending", "rejected"} for d in deltas),
-                        f"Demo statement {seq + 1} needs review.")
+                for delta in deltas:
+                    if delta.type in {"pending", "rejected"}:
+                        reason = delta.reason or delta.type
+                        field = (delta.trace or {}).get("conflict_field")
+                        if field:
+                            reason = f"{reason}: {field}"
+                        raise RuntimeError(f"Demo statement {seq + 1} needs review ({reason}).")
                 last = utt.end_ms
             state = await pipeline.stop(sid)
             require([(s.ingredient, s.qty) for s in state.steps] ==

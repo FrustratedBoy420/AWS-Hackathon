@@ -75,3 +75,48 @@ def test_dish_is_metadata_and_rules_get_credit() -> None:
     assert st.dish and not st.steps
     assert history[-1].decided_by == "rules"
     assert result[-1].trace["decided_by"] == "rules"
+
+
+def test_compound_action_keeps_the_cooking_verb_and_guard() -> None:
+    line = utt("Ab pyaaz daal ke bhuno.")
+
+    async def check(action: str) -> None:
+        raw = json.dumps(dict(op="add", quote=line.text, phase="instruction",
+                              action=action, ingredient="pyaaz"))
+        pipeline = RealPipeline(Store(":memory:"), lambda s, u: raw)
+        await pipeline.start("t", False)
+        result = await pipeline.handle_final(line)
+        steps = pipeline.load("t")[0].steps
+        if action == "daal ke bhuno":
+            assert result[-1].type == "state"
+            assert [(s.action, s.kind) for s in steps] == [("bhunna", "cook")]
+        else:
+            assert result[-1].type == "pending"
+            assert not steps
+
+    for action in ("daal ke bhuno", "daalo", "daal ke ubalo"):
+        asyncio.run(check(action))
+
+
+def test_model_amount_requires_a_whole_word_with_its_spoken_unit() -> None:
+    from server import adapter
+    from server.contracts import Proposal, Rejection, SessionState
+
+    def parse(phrase: str, amount: str, unit: str | None) -> Proposal | Rejection:
+        line = utt(phrase)
+        raw = json.dumps(dict(op="add", quote=line.text, phase="instruction",
+                              action="add", ingredient="sugar", amount_text=amount,
+                              **({"unit": unit} if unit else {})))
+        return adapter.from_model(raw, SessionState(session_id="t"), line)
+
+    for words, amount, unit, qty, maximum in [
+        ("Add a spoon of sugar.", "a", "spoon", 1, None),
+        ("Add a spoon of sugar.", "a spoon", None, 1, None),
+        ("Add two and a half cups of sugar.", "two and a half", "cups", 2.5, None),
+        ("Add 2 to 3 cups of sugar.", "2 to 3", "cups", 2, 3),
+    ]:
+        proposal = parse(words, amount, unit)
+        assert isinstance(proposal, Proposal)
+        assert (proposal.qty, proposal.qty_max, proposal.amount_text) == (qty, maximum, amount)
+    assert isinstance(parse("Add 12 cups of sugar.", "2", "cups"), Rejection)
+    assert isinstance(parse("Add sugar.", "a", "spoon"), Rejection)

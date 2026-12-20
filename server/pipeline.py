@@ -35,27 +35,30 @@ log = logging.getLogger("miraaz.pipeline")
 AgentFn = Callable[[SessionState, Utterance], str]
 
 
-def _agrees(agent: Proposal, guard: Proposal | None) -> bool:
-    """True when the rules guard does not contradict the agent's proposal."""
+def _conflict(agent: Proposal, guard: Proposal | None) -> str | None:
+    """Identify the first disagreement without logging either proposal or the cook's words."""
     if guard is None:
-        return agent.op in ("no_change", "clarify")
+        return None if agent.op in ("no_change", "clarify") else "missing_guard"
     if agent.op != guard.op:
-        # Either side saying "write nothing" wins: no silent write on disagreement.
-        return False
+        return "op"
     if agent.op in ("correct", "add"):
         if agent.qty is None and agent.amount_text != guard.amount_text:
-            return False
-        if (agent.qty, agent.qty_max, agent.unit) != (guard.qty, guard.qty_max, guard.unit):
-            return False
-    if agent.op == "correct":
-        return agent.target_step_id == guard.target_step_id and agent.qty == guard.qty
+            return "amount_text"
+        for field in ("qty", "qty_max", "unit"):
+            if getattr(agent, field) != getattr(guard, field):
+                return field
+    if agent.op == "correct" and agent.target_step_id != guard.target_step_id:
+        return "target_step_id"
     if agent.op == "add":
-        return (agent.ingredient == guard.ingredient and agent.phase == guard.phase
-                and agent.step_kind == guard.step_kind and agent.action == guard.action
-                and agent.cue_text == guard.cue_text)
+        for field in ("ingredient", "phase", "step_kind", "action", "cue_text"):
+            if getattr(agent, field) != getattr(guard, field):
+                return field
     if agent.op == "answer":
-        return agent.question_id == guard.question_id and guard.note != "skip"
-    return True
+        if guard.note == "skip":
+            return "skip"
+        if agent.question_id != guard.question_id:
+            return "question_id"
+    return None
 
 
 def _brief(p: Proposal | None) -> dict[str, object] | None:
@@ -218,7 +221,8 @@ class RealPipeline:
                 chosen = guard
             elif guard and guard.note == "skip" and parsed.op == "no_change":
                 chosen = guard
-            elif not _agrees(parsed, guard):
+            elif conflict := _conflict(parsed, guard):
+                trace["conflict_field"] = conflict
                 trace["validation"] = "guard_disagreement"
                 return self._pending(s, utt, "guard_disagreement", trace)
             else:

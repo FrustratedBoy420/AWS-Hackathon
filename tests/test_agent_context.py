@@ -71,3 +71,45 @@ def test_schema_accepts_and_rejects() -> None:
                 {"op": "answer", "quote": "x", "question_id": "q7", "cue_text": "x"}):
         with pytest.raises(jsonschema.ValidationError):
             jsonschema.validate(bad, sch)
+
+
+def test_readiness_guidance_tracks_live_cues_only() -> None:
+    recipe = state()
+    line = utt("When it smells toasted, stir in the spices.")
+    context = json.loads(ac.user_message(recipe, line))
+    assert "answer" in context["cue_guidance"]
+    assert line.text == context["sentence"]
+    for status in ["expired", "answered"]:
+        closed = recipe.questions[0].model_copy(update={"status": status})
+        recipe.questions = [closed]
+        assert "cue_guidance" not in json.loads(ac.user_message(recipe, line))
+    recipe.questions = [Question(id="q2", kind="clarify", status="open", text="Which one?")]
+    assert "cue_guidance" not in json.loads(ac.user_message(recipe, line))
+
+
+def test_context_explains_possible_ambiguity_without_selecting_an_entry() -> None:
+    recipe = state()
+    recipe.questions.clear()
+    recipe.steps.append(recipe.steps[0].model_copy(update={"id": "s3", "ord": 3}))
+    context = json.loads(ac.user_message(recipe, utt("Namak ek nahi, teen tha.")))
+    assert "clarify" in context["target_guidance"]
+    assert [e["entry_id"] for e in context["entries"]] == ["e1", "e2", "e3"]
+    assert "target_guidance" not in json.loads(ac.user_message(state(), utt("Add water.")))
+
+
+def test_new_step_context_can_distinguish_a_repair_from_a_negation() -> None:
+    recipe = SessionState(session_id="trial")
+    repair = json.loads(ac.user_message(recipe, utt("Ek katori dahi liya, nahi, do katori.")))
+    assert "negation" in repair["repair_guidance"]
+    cue = json.loads(ac.user_message(recipe, utt("Tel garam ho tab jeera daalo.")))
+    assert "cue_text" in cue["cue_guidance"]
+    plain = json.loads(ac.user_message(recipe, utt("Add water.")))
+    assert "repair_guidance" not in plain and "cue_guidance" not in plain
+
+
+def test_reported_speech_guidance_does_not_supply_the_decision() -> None:
+    line = utt("She asked if we should use more pepper.")
+    context = json.loads(ac.user_message(state(), line))
+    assert "reported question" in context["speaker_guidance"]
+    assert context["sentence"] == line.text
+    assert "op" not in context
