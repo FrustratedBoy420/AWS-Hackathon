@@ -1,18 +1,16 @@
-# Proposed fixes for teammate-owned files (waiting for authorization)
+# Fixes for teammate-owned files: approved and applied
 
-By Sachi (QA), 20 Dec 2026, final version 12:30 IST. Checked against `main` at `cbbfb3c`.
+By Sachi (QA), 20 Dec 2026. Written at 12:30 IST against `main` `cbbfb3c`; updated 14:00 IST.
 
-**Nothing here is applied to the repository.**
-- `server/rules.py` and `tests/` belong to Claude and the Codex integration.
-- `PLAN.md`, `TEAM.md` and `WORKFLOWS.md` are shared files that Mridul approves.
+**Status: Mridul approved P1, P2 and P3** (relayed by Sachi, 20 Dec). Sachi's session applied them on `sachi/my-tasks`, after the branch was merged level with `main` `062376f`. They are **uncommitted**, for Sachi to review, and reach `main` only through a PR that Mridul merges.
 
-There is also a practical reason not to apply P1 on `sachi/my-tasks`: the branch has the *older* `server/rules.py`, from before PR #7. A change there would not match `main` and would conflict when merged. P1 is written against `main`.
+| # | Finding | Files changed | Status |
+|---|---|---|---|
+| P1 | F12: questions without "?" or "kya" were recorded as steps | `server/rules.py` (+25, −1), new `tests/test_questions_and_english.py` (44 tests) | **Applied.** Full suite 280 passed; ruff and mypy clean |
+| P2 | F1: `test_dedupe.py` named in docs but does not exist | `PLAN.md` (2), `TEAM.md` (1), `WORKFLOWS.md` (1) | **Applied** |
+| P3 | `WORKFLOWS.md` § 3 said the 12 clips include English and mixed speech | `WORKFLOWS.md` (1 line) | **Applied** |
 
-| # | Finding | Files | Approve | Status |
-|---|---|---|---|---|
-| P1 | F12: questions without "?" or "kya" are recorded as steps | `server/rules.py` (+21 lines, 1 removed), new `tests/test_questions_and_english.py` (44 tests) | Mridul, then Claude or Codex applies | Patch ready and verified |
-| P2 | F1: `test_dedupe.py` named in docs but does not exist | `PLAN.md` (2), `TEAM.md` (1), `WORKFLOWS.md` (1) | Mridul | Wording ready |
-| P3 | `WORKFLOWS.md` § 3 says the 12 clips include English and mixed speech; T12 and `scripts/evaluate.py` use the 12 Hinglish `cases.json` lines | `WORKFLOWS.md` (1 line) | Mridul | Wording ready |
+The original patch is kept at `docs/qa/proposals/english-questions.patch`; it is the exact change applied for P1.
 
 ## P1. Questions never record a step
 
@@ -103,10 +101,8 @@ Deduplication is tested in `tests/test_store.py` (`test_add_utterance_dedupes_se
 - `scripts/evaluate.py` maps `01.wav`–`12.wav` to those 12 lines;
 - all 12 are Hinglish.
 
-## How these would land
+## How these land
 
-Once Mridul authorizes:
-1. Claude or Codex applies P1, with P2 and P3, on a `w/...` branch from `main` and opens a PR.
-2. Mridul merges after the gates pass (`TEAM.md` § How we sync).
-
-Sachi does not push to these files.
+1. Done: approved by Mridul; applied on `sachi/my-tasks` (uncommitted); gates pass (280 tests, ruff, mypy).
+2. Next, with Sachi's approval: commit, push `sachi/my-tasks`, and open a PR to `main`.
+3. Mridul merges after the gates pass (`TEAM.md` § How we sync). Until then, the demo laptop's `main` does not have P1.

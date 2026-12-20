@@ -1,184 +1,204 @@
 # Phase 2 report: QA, usability and release preparation (Sachi)
 
-Sachi Jha · 20 Dec 2026, final version 12:45 IST · branch `sachi/my-tasks` (`224dd37`, same as GitHub) · **all work uncommitted**
+Sachi Jha · 20 Dec 2026, updated 14:00 IST after Mridul's approvals · branch `sachi/my-tasks`
 
-**Status:** every task within Sachi's ownership is finished. **Phase 2 is not closed**, because it still needs:
-- Mridul's decisions and approvals (§ 6);
-- a native Hindi reader;
-- the external dependencies for Phase 3 (§ 7).
+**Status.** Mridul's approvals were relayed by Sachi.
+- **Done:** the approved fixes are applied and tested; D3 and the T11 corrections are done; the branch is merged level with `main` locally.
+- **Not done:** Phase 3 testing on the demo laptop. T14, T15, T10, T27 and T28 have **not** been performed; the T12 clips do not exist; no native reader has been asked yet.
+- **Git:** nothing has been pushed. T17 is on hold and untouched.
 
-Nothing has been committed, pushed, staged, rebased or switched. T17 is on hold and untouched, and no Phase 3 testing was done.
+## 1. Approvals received (relayed by Sachi, 20 Dec)
 
-## 1. Scope and rules followed
-
-Sachi's instructions for Phase 2:
-- prepare T14, T15 and the T18 check;
-- resolve the findings;
-- implement what is in Sachi's ownership and propose the rest;
-- never invent Mridul's approval;
-- preserve the Phase 1 Devanagari work.
-
-**Ownership:**
-
-| Area | Who owns it |
-|---|---|
-| `docs/qa/`, `docs/sachi/`, `web/mock/`, `docs/design/` | Sachi |
-| `server/`, `tests/`, `fixtures/` | Claude and Codex |
-| `PLAN.md`, `TEAM.md`, `WORKFLOWS.md`, `AGENTS.md` | Shared; Mridul approves |
-
-**Base.** `main` is now `cbbfb3c`, 30 commits ahead of this branch's base (`fd45eb1`). All checks of team code ran on a **read-only export of `main`** in a temporary folder.
-
-## 2. Completed work
-
-| # | Work | Result | Where |
-|---|---|---|---|
-| 1 | QA environment | Python 3.13.0 venv; size checked before each install (156 MB, then 41 MB of wheels). `.venv` 619 MB, git-ignored; 5.3 GB free | local only |
-| 2 | **T14 smoke plan, final** | Every expected result tied to the owner's words; two-ghee setup and core cases finalized with reasons; clip language resolved from T12; practical audio runbook on `scripts/evaluate.py`; report and bug templates. Only 2 non-blocking product choices left (D1, D2) | `docs/qa/smoke-test-plan.md` |
-| 3 | **Clip helper** | `prepare_clips.py` makes 16 kHz mono copies of `01`–`12` in any audio format; never changes the originals; prints no audio or text. Tested on synthetic tones (WAV 8–48 kHz, mono and stereo, FLAC): 12 of 12 accepted by `main`'s `read_clip`; refuses missing clips and same-folder output; ruff and mypy clean | `docs/qa/prepare_clips.py` |
-| 4 | **Question fix (A2/F12), built and verified, not applied** | Questions without "?" or "kya" no longer record steps, in English, Hinglish and Hindi. 44 regression tests; full suite 278 passed with the fix. Patch applies cleanly to `main` | `docs/qa/proposed-fixes.md` P1; `docs/qa/proposals/english-questions.patch` |
-| 5 | Test-command corrections | Sachi's docs use only commands that run on `main`. Wording for the stale `test_dedupe.py` (P2) and the clip-language line (P3) is ready for the shared files | `proposed-fixes.md` P2, P3 |
-| 6 | **Fixture review** | All 22 owner cases have passing fixtures; every finding rechecked on `main`; English, Hindi and Hinglish probe tables | `docs/qa/fixture-review.md` § 7 |
-| 7 | **T11 review checklist** | All mock checks rerun (§ 4); no objective defects found, so no design file changed; mock compared with the real app | `docs/sachi/t11-review-checklist.md` |
-| 8 | **T15 script, final** | 8 tasks plus 1 optional, matched to the app on `main` (finish then save; Urdu option noted); observer prompts; questions afterwards. Every spoken line in gender-neutral Hindi | `docs/qa/usability-script.md`, `usability-notes.md` |
-| 9 | Hindi review sheet | 33 lines (intro 9, tasks 9, prompts 3, questions 6, script card 6), each with an English meaning and a reviewer column | `docs/qa/hindi-review-sheet.md` |
-| 10 | Phase 3 readiness | Dependency tracker (T12, speech model, LLM, T10, T27, T28, approvals, branch) and run-day checklists | `docs/qa/phase-3-readiness.md` |
-| 11 | Decisions and approvals list | 3 decisions with recommendations, 6 approvals, 8 items finalized from evidence | `docs/qa/questions-for-mridul.md` |
-| 12 | T18 release-check template | Claims table, required sections, honesty and privacy checks | `docs/qa/release-check.md` |
-
-## 3. Findings and their status
-
-| Finding | Status | Action |
+| # | Item | Result |
 |---|---|---|
-| F11: Hinglish and Hindi "kya" questions add steps | **Fixed on `main`** (PR #7) | Verified |
-| **F12: questions without "?" or "kya" add steps.** English ("Did I add the ghee" → completed), Hinglish ("Doodh kab daalna hai", "Ghee daal doon"), Hindi ("दूध डाल दूँ") | **Open; fix ready** | P1 waiting for authorization (A1). Until it lands, avoid these phrasings in rehearsals |
-| F6: English lines bypass the rules guard | **Fixed by design on `main`** (`missing_guard` holds the write) | Verified with a stub agent; P1 adds the first test for it |
-| F1: test commands name missing files | **Mostly fixed on `main`** (`tests/test_halwa.py` exists). `test_dedupe.py` still named in 3 shared files | P2 (A2) |
-| F5: Devanagari future intent | **Fixed on `main`** | Verified |
-| Audio pass blocked for 9 clips | **Resolved, no code change.** `scripts/evaluate.py` sets starting states in a throwaway database | Runbook plus clip helper |
-| Clip language contradiction | **Resolved from evidence:** the clips are the 12 Hinglish `cases.json` lines | P3 (A3) for `WORKFLOWS.md` |
-| F2 (smoke 04), F9 (smoke 11) | **Product choices, not blocking** | D1, D2, each with a recommendation |
-| F7 noise, F8 pause timing | **Need a live or audio run** | Phase 3 |
+| A1 | P1: questions never record a step | **Applied** (§ 3) |
+| A2 | P2: `test_dedupe.py` wording | **Applied** in `PLAN.md` (2), `TEAM.md` (1), `WORKFLOWS.md` (1) |
+| A3 | P3: clip-language wording | **Applied** in `WORKFLOWS.md` § 3 |
+| D3 | One Hindi vocabulary, using the app's terms | **Applied:** 40 strings in `web/mock/` and the copy doc (§ 4) |
+| A6 | T11 review | **Approved.** No per-row comments, so D3 was the only correction |
+| A4 | Run T14 on the demo laptop | Approved; **not run**: no access to the demo laptop from this session (§ 5) |
+| A5 | T15 go-ahead | Approved; **not run**: waits for T10, a participant and the sample recipe (§ 6) |
+| D1, D2 | Smoke 04 and 11 product choices | Read as approved as recommended; no change needed. **Sachi to confirm with Mridul** |
 
-## 4. Test results
+## 2. Branch synchronization
 
-All on Sachi's laptop. **None of these is a T14 result.** T14 runs on the demo laptop.
+**Before.** `sachi/my-tasks` was 1 commit ahead of `main` and 56 behind (`main` `062376f`, merge base `fd45eb1`). No file was changed on both sides.
 
-**This branch**
+**Plan.**
+1. Rehearsed in a throwaway clone first: 0 conflicts, 236 tests passed, and 280 with P1.
+2. Sachi chose **commit, then merge** (no rebase, no force-push).
 
-| Run | Result |
+**Done (local only, not pushed).** Staged only by exact path, after a secrets scan:
+
+| Commit | What |
 |---|---|
-| `pytest` / `ruff check .` / `mypy server` | 99 passed / clean / clean |
+| `98c59a5` | Phase 1: Hindi in Devanagari in the T11 mock (11 files) |
+| `961d714` | Phase 2: QA, usability and release-check docs (14 files) |
+| `c36ba10` | `git merge --no-ff origin/main`: no conflicts |
 
-**`main` `cbbfb3c` (read-only export)**
+The author is Sachi's GitHub noreply address. After the merge the branch is 4 ahead of `main` and 0 behind; the gates gave 236 passed, ruff and mypy clean. The Phase 1 and Phase 2 work is preserved: the commits contain the exact files from before.
 
-| Run | Result |
+**Uncommitted on top, for Sachi to review:**
+- P1: `server/rules.py`, `tests/test_questions_and_english.py`;
+- P2 and P3: `PLAN.md`, `TEAM.md`, `WORKFLOWS.md`;
+- D3: `web/mock/*`, `docs/design/copy-hi-devanagari.md`;
+- this round's doc updates.
+
+**Next, with Sachi's approval:**
+1. commit these changes;
+2. push `sachi/my-tasks`;
+3. open a PR to `main`, which Mridul merges.
+
+## 3. P1: the question fix
+
+**Change.**
+- `server/rules.py` +25 / −1 adds `_is_question`.
+- A line is a question if it:
+  - ends with "?";
+  - starts or ends with "kya";
+  - starts like an English question (should, did, do I/we, can I, is it, how much…);
+  - ends like a Hindi or Hinglish request for permission (doon, daalun, दूँ, डालूँ…);
+  - has a question word (kab, kitna, कब, कितना…) and ends with hai, chahiye or है.
+- A question records nothing.
+
+**New tests.** `tests/test_questions_and_english.py` has 44 tests:
+- 26 questions in English, Hinglish and Hindi, with and without "?";
+- 11 statements that must still record, including milk, "Do chamach ghee daala" and "Is mein doodh daalo";
+- 5 English no-change lines, including the onion check;
+- 2 tests with a stub agent.
+
+| Evidence | Result |
 |---|---|
-| `pytest` / `ruff` / `mypy server` | **234 passed** / clean / clean |
-| `pytest tests/test_halwa.py` | 1 passed |
-| `pytest tests/test_halwa.py tests/test_delivery.py` | 18 passed |
-| `pytest tests/test_store.py tests/test_pipeline.py -k "dedupe or duplicate"` | 2 passed |
-| `scripts/evaluate.py`, text, rules | 23 cases: 21 correct, 2 clarified, 0 wrong writes |
+| New tests on `main` without the fix (`cbbfb3c`) | 16 failed, 28 passed: the bug is real |
+| New tests with the fix | **44 / 44** |
+| Full suite, merged branch with the fix | **280 passed**; ruff clean; mypy clean (23 files) |
+| `python -m scripts.evaluate` (23 cases, text, rules) | 21 correct, 2 clarified, 0 wrong writes, unchanged by the fix |
+| Documented commands | `test_halwa.py` 1 passed; `test_halwa.py` + `test_delivery.py` 18 passed; `test_store.py` + `test_pipeline.py -k "dedupe or duplicate"` 2 passed |
 
-**Language probes on `main`, rules only**
+Fixtures and expected outputs were not changed.
 
-| Language | Correct | Notes |
+## 4. D3 and the T11 review
+
+**D3.** 40 Hindi strings in `web/mock/` now use the app's words:
+
+| Concept | Before | Now |
 |---|---|---|
-| Hindi | 4 / 4 | — |
-| Hinglish | 5 / 5 | — |
-| English | 9 / 12 | Failures: question without "?" (F12); 2 corrections ignored (safe, missed) |
+| Save | सेव | सहेजें / सहेजी गई |
+| Delete a recipe | डिलीट | मिटाएँ (as in the app) |
+| Voice clips | क्लिप | आवाज़ |
+| Text only | टेक्स्ट | लिखे शब्द |
+| Not specified | बताया नहीं | नहीं बताया |
+| Cue | निशानी | संकेत |
+| Needs confirmation | पक्का नहीं | पुष्टि करें |
+| Method | विधि | बनाने की विधि |
+| Original words | असली शब्द | मूल शब्द |
+| Cancel, Skip, skip link, back | — | the app's forms |
 
-**P1 fix, on a temporary copy of `main`**
+- **Unchanged:** English mode, the cook's words, layout and behaviour.
+- **Mapping:** `docs/design/copy-hi-devanagari.md` § 10.
+- **Correction to my earlier note:** the app uses मिटाएँ to delete a recipe; हटाएँ is only for removing a step or photo.
 
-| Run | Result |
+**Checks after D3** (Edge headless, reduced motion):
+
+| Check | Result |
 |---|---|
-| New tests on unpatched `main` | **16 failed**, 28 passed |
-| New tests with the fix | **44 passed** |
-| Full suite with the fix | **278 passed**; ruff and mypy clean |
-| `scripts/evaluate.py` with the fix | Unchanged (21 correct, 2 clarified, 0 wrong writes) |
-| 64 earlier probe lines | Only the intended change |
-| `git apply` on a fresh export | Clean; identical to the tested copy |
-
-**T11 mock (Edge headless)**
-
-| Run | Result |
-|---|---|
-| Language test, both languages | 9 / 9 |
+| Language test | 9 / 9; 0 Latin interface strings in Hindi; 32 / 32 announcements in Devanagari; English identical to before |
 | Behaviour | 26 / 26 |
-| UI, reduced motion | 41 / 41 |
-| Contrast and target audit, reduced motion, 8 runs | Lowest 5.27 light, 6.95 dark; 0 targets under 44 px; no overflow |
+| UI | 41 / 41 |
+| Contrast and targets, 8 runs | lowest 5.27 light, 6.95 dark; 0 targets under 44 px; no overflow |
 | `html-validate`, `node --check` | OK |
-| Devanagari spelling variants | 0 |
+| Spelling | 0 Devanagari spelling variants |
+| External URLs | none |
 
-**About motion.** With animation on, the headless audit samples mid-transition and reports false fails. With reduced motion the audit is clean, and the animation CSS is unchanged from Phase 1.
+**T11 review.** Mridul approved it. No row comments arrived, and no other objective defect was found. **T11 still needs:**
+- the native-reader check;
+- Sachi's manual keyboard walk-through.
 
-**Clip helper:** 12 of 12 synthetic clips prepared and accepted; both error paths refuse; ruff and mypy clean.
+After those, Sachi marks T11 done in `TEAM.md`. Checklist: `docs/sachi/t11-review-checklist.md`.
 
-## 5. Files
+## 5. T14 (text testing on the demo laptop)
 
-All are in Sachi's area and uncommitted.
+- **Not run.** This session's machine is an **HP ProBook 440 G6** (i5-8265U, Intel UHD 620, no model files). It is not the official HP Victus (i5-12450H, RTX 2050), and no session on the demo laptop was available.
+- **Preview on the ProBook, not a T14 result:** 280 tests; `scripts.evaluate` text/rules 21 correct, 2 clarified, 0 wrong writes. The agent mode wasn't run: there is no model on this laptop.
+- **Speech-model startup evidence:** the only record is Claude's run on the demo laptop on `cbbfb3c` (`questions.md` Q7):
+  - launcher `"correction": "agent"`, speech `pinned`;
+  - warm-up Whisper 5.8 s, Qwen 8.1 s;
+  - `install.py --check-assets` 8/8.
 
-**Phase 1 files (Devanagari decision), unchanged by Phase 2:**
-- `web/mock/index.html`, `mock.css`, `mock.js`, `ui.js`, `README.md`;
-- `docs/design/copy.md`, `copy-hi-devanagari.md`, `screens.md`;
-- `docs/sachi/phase-1-decisions.md`, `phase-1-final-report.md`, `phase-1-t11-report.md`.
+  Sachi has not rechecked it. The T14 checklist starts by rerunning the launcher on the commit that includes P1 and pasting the output.
+- **Pass B (audio):** pending until Mridul records the T12 clips. No clips were made up or synthesized.
+- **Run card:** `docs/qa/phase-3-readiness.md` § 4; full plan in `docs/qa/smoke-test-plan.md`.
 
-**Phase 2 files:**
+## 6. T15 (usability)
 
-| File | State |
+**Ready:**
+- script with gender-neutral Hindi;
+- notes template;
+- Mridul's go-ahead recorded.
+
+**Not run, and nobody recruited.** Before a session:
+- the T10 mic run on the demo laptop;
+- Mridul's sample recipe;
+- a participant who agrees, with verbal consent and no name kept;
+- for a Hindi session, the native-reader check.
+
+The consent and privacy rules are in `docs/qa/usability-script.md` § 2: the participant reads scripted lines, uses text-only mode, and their recipe is deleted afterwards.
+
+## 7. Native Hindi reader
+
+**Not arranged yet.** Sachi must choose and ask the reviewer. `docs/qa/native-review-request.md` has:
+- a ready message in English and Hindi;
+- the two parts to check: the T15 script (33 lines, first) and the mock copy (about 115 lines);
+- a log table (initials only).
+
+## 8. Test summary
+
+| Where | Run | Result |
+|---|---|---|
+| Merged branch with P1 (ProBook) | `pytest` / `ruff` / `mypy server` | 280 / clean / clean |
+| Merged branch, before P1 | `pytest` | 236 passed |
+| `main` `cbbfb3c` (earlier) | new tests without the fix | 16 failed, 28 passed |
+| Merged branch with P1 | `scripts.evaluate` text/rules | 21 correct, 2 clarified, 0 wrong writes |
+| Mock after D3 | language, behaviour, UI, audits | 9/9, 26/26, 41/41, 8/8 clean |
+| Clip helper | synthetic tones only | 12 of 12 accepted; error paths refuse |
+| Demo laptop | T14, launcher recheck, T10, T27, T28 | **Not performed** |
+
+## 9. Files changed this round (uncommitted)
+
+| File | Change |
 |---|---|
-| `docs/qa/smoke-test-plan.md` | New; final |
-| `docs/qa/prepare_clips.py` | New |
-| `docs/qa/proposed-fixes.md` | New |
-| `docs/qa/proposals/english-questions.patch` | New |
-| `docs/qa/questions-for-mridul.md` | New |
-| `docs/qa/fixture-review.md` | New |
-| `docs/qa/usability-script.md` | New |
-| `docs/qa/usability-notes.md` | New |
-| `docs/qa/hindi-review-sheet.md` | New |
-| `docs/qa/phase-3-readiness.md` | New |
-| `docs/qa/release-check.md` | New |
-| `docs/sachi/t11-review-checklist.md` | New |
-| `docs/sachi/phase-2-report.md` | New (this file) |
-| `docs/SACHI-IMPLEMENTATION-PLAN.md` | Status lines |
+| `server/rules.py` | P1 (+25, −1) |
+| `tests/test_questions_and_english.py` | New, 44 tests |
+| `PLAN.md`, `TEAM.md`, `WORKFLOWS.md` | P2, P3 (wording only) |
+| `web/mock/index.html`, `mock.js`, `ui.js` | D3 (40 strings, Hindi mode only) |
+| `docs/design/copy-hi-devanagari.md` | D3 and § 10 |
+| `docs/sachi/t11-review-checklist.md` | Approval, D3, remaining items |
+| `docs/qa/proposed-fixes.md`, `questions-for-mridul.md`, `smoke-test-plan.md`, `usability-script.md`, `fixture-review.md`, `phase-3-readiness.md` | Status updates |
+| `docs/qa/native-review-request.md` | New |
+| `docs/sachi/phase-2-report.md`, `docs/SACHI-IMPLEMENTATION-PLAN.md` | This report; status line |
 
-**Not touched:** `server/`, `tests/`, `fixtures/`, `web/` outside `web/mock/`, `TEAM.md`, `MEMORY.md`, `PLAN.md`, `AGENTS.md`, `WORKFLOWS.md`, `DECISIONS.md`.
+**Not touched:** `fixtures/`, `server/` other than `rules.py`, `tests/` other than the new file, `web/` outside `web/mock/`, `MEMORY.md`, `AGENTS.md`, `DECISIONS.md`, T17.
 
-## 6. Approval checklist
+## 10. Remaining
 
-### Mridul
+### Sachi
 
-| # | Item | Recommendation | Status |
-|---|---|---|---|
-| D1 | Smoke 04: is the full sentence as evidence enough? | Keep as is | ☐ pending |
-| D2 | Smoke 11: planned step or nothing? | Keep planned | ☐ pending |
-| D3 | One Hindi vocabulary for mock and app | Use the app's terms | ☐ pending |
-| A1 | Apply P1 (question fix and 44 tests) | Approve | ☐ pending |
-| A2 | Apply P2 (`test_dedupe.py` wording) | Approve | ☐ pending |
-| A3 | Apply P3 (clip language in `WORKFLOWS.md`) | Approve | ☐ pending |
-| A4 | Run T14 on the demo laptop (pass A now, pass B after T12) | Approve | ☐ pending |
-| A5 | T15 go-ahead: script, data plan, participant (Q-3), sample recipe | Approve | ☐ pending |
-| A6 | T11 review | — | ☐ pending |
-| — | Override any item finalized from evidence (`questions-for-mridul.md` § 3) | — | ☐ optional |
+| Item | Status |
+|---|---|
+| Review the uncommitted changes; approve commit, push and the PR | ☐ |
+| Confirm D1 and D2 with Mridul | ☐ |
+| Ask a native Hindi reader (`native-review-request.md`) | ☐ |
+| Keyboard walk-through of the mock | ☐ |
+| Recruit a T15 participant, with consent | ☐ |
 
-### Others
+### Mridul and the team
 
-| Item | Who | Status |
+| Item | Owner | Status |
 |---|---|---|
-| Native-reader check of the T15 Hindi (`hindi-review-sheet.md`) and the Phase 1 copy | A native Hindi reader | ☐ pending |
-| Commit and push of Phase 1 and Phase 2 | Sachi | ☐ pending |
-| Branch behind `main`: update it, or open a fresh PR from `main` | Sachi | ☐ pending |
-| Manual keyboard walk-through of the mock | Sachi | ☐ pending |
-
-## 7. External dependencies for Phase 3
-
-Full tracker: `docs/qa/phase-3-readiness.md`.
-
-| Dependency | Owner | Status on `main` |
-|---|---|---|
-| T12: 12 consented clips | Mridul | todo |
-| Speech model on the demo laptop | Claude / Mridul | Files present and verified; launcher check on current `main` not yet recorded |
-| T10: seven-line mic run | Claude + Varun | review; mic run not done |
-| T28: 3 rehearsals | Mridul + Claude | todo |
-| T27: warm-up and timings | Claude | todo |
-
-T14 pass A can run as soon as Mridul approves (A4). Pass B waits for T12. T15 waits for T10, A5 and the sample recipe.
+| Merge the PR (P1, P2, P3, D3, docs) | Mridul | ☐ after the PR |
+| Record the T12 clips | Mridul | ☐ todo |
+| Sample recipe for T15 | Mridul | ☐ |
+| Demo-laptop session for T14; launcher recheck with P1 | Mridul / Claude | ☐ |
+| T10 seven-line mic run | Claude + Varun, Mridul speaks | ☐ not done |
+| T27 warm-up and timings | Claude | ☐ not done |
+| T28 three rehearsals | Mridul + Claude | ☐ not done |

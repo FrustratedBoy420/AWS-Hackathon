@@ -1,12 +1,12 @@
 # T14 smoke-test plan: gates, 12 smoke cases, 5 controls, 6 pitfalls
 
-Owner: Sachi (T14). Final version, 20 Dec 2026, 12:30 IST, written against `main` at `cbbfb3c`. **This is a plan, not a result.** Nothing here has been run on the demo laptop or with the clips yet.
+Owner: Sachi (T14). Final version, 20 Dec 2026, 12:30 IST, written against `main` at `cbbfb3c`; updated 14:00 IST for `main` `062376f` and the approved P1 fix. **This is a plan, not a result.** Nothing here has been run on the demo laptop or with the clips yet. Mridul approved running T14 (pass A now, pass B after T12).
 
 | | |
 |---|---|
 | Task | T14 in `TEAM.md`: run the gates and the 12-clip smoke test; report with denominators |
 | Runs after | T10 seven-line mic run, T12 clips, T28 rehearsals. Status of each: `docs/qa/phase-3-readiness.md` |
-| Where | Mridul's HP Victus (D-023), on an up-to-date checkout of `main`. **Not on `sachi/my-tasks`**, which predates `scripts/evaluate.py` and `tests/test_halwa.py` |
+| Where | Mridul's HP Victus (D-023), on an up-to-date checkout of `main`, **after the P1 PR is merged** so the demo build has the question fix. Sachi's own laptop is a different machine and does not count |
 | Tool | `python -m scripts.evaluate` (on `main`; also in `WORKFLOWS.md` "Integrated rehearsal and measurement") |
 | Source of cases | `references/contracts/cases.json` (owner's pack, byte-identical). Never edited |
 | Result goes to | Filled tables in § 7, then the smoke table in `MEMORY.md` (Mridul or Claude writes it) |
@@ -210,7 +210,7 @@ Sachi reports bugs and does not fix product code. Never change an expected resul
 
 These are rechecked on `main` `cbbfb3c`. They are not scored owner cases; record what you see.
 
-- **Questions without "?" or "kya" (F12, open until P1 lands).** In a rules-only run, "Should I add more ghee", "Did I add the ghee", "Doodh kab daalna hai", "Kitna doodh daalna hai", "Ghee daal doon" and "दूध डाल दूँ" each add a step. The fix and 44 regression tests are ready (`docs/qa/proposed-fixes.md` P1). Until it is merged, avoid these phrasings in rehearsals and the demo, and report any that occur.
+- **Questions without "?" or "kya" (F12; fixed by P1, which reaches `main` with the PR).** Without the fix, in a rules-only run, "Should I add more ghee", "Did I add the ghee", "Doodh kab daalna hai", "Kitna doodh daalna hai", "Ghee daal doon" and "दूध डाल दूँ" each add a step. If T14 runs before the PR is merged, record these as a known issue. Until it is merged, avoid these phrasings in rehearsals and the demo, and report any that occur.
 - **Lines the rules cannot read are held (F6, fixed).** The agent can only say "no change" or ask; any write waits as pending (`missing_guard`). These count as **missed**, not wrong writes.
 - **Hinglish and Hindi "kya" questions (F11, fixed).** "Doodh daalna zaroori hai kya?" and the onion pitfall record nothing.
 - **English corrections** ("No, it was two and a half spoons.") record nothing. Safe, but missed; the demo is Hinglish.

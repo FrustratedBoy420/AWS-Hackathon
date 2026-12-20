@@ -1,6 +1,6 @@
 # T15 usability script: outsider check
 
-Owner: Sachi (T15). Final version 20 Dec 2026, 12:30 IST, matched to the app on `main` `cbbfb3c`. **Not run. Nobody has been recruited.** A session needs Mridul's go-ahead and the participant's consent (§ 2).
+Owner: Sachi (T15). Final version 20 Dec 2026, 12:30 IST, matched to the app on `main` `cbbfb3c`. **Not run. Nobody has been recruited.** Mridul gave the go-ahead (relayed 20 Dec). A session still needs the participant's consent (§ 2), the live mic run (T10), and a native-reader check if it is run in Hindi.
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@ Owner: Sachi (T15). Final version 20 Dec 2026, 12:30 IST, matched to the app on 
 | Where | The demo laptop (HP Victus), app running and warm |
 | Time | About 15 minutes: 2 intro, 9 tasks (8 + 1 optional), 4 for 6 questions |
 | Output | A filled copy of `docs/qa/usability-notes.md`; its top 3 issues go to T16 |
-| Before running | Mridul's go-ahead: it is his laptop, his sample recipe, and the Q-3 consent question is his. Hindi lines checked by a native reader (`docs/qa/hindi-review-sheet.md`) |
+| Before running | Mridul's go-ahead: **given**. His sample recipe saved on the demo laptop. Hindi lines checked by a native reader (`docs/qa/hindi-review-sheet.md`; request in `docs/qa/native-review-request.md`) if the session is in Hindi; an English session needs no review |
 
 ## 1. Goal
 
@@ -36,7 +36,8 @@ This is not a test of the person, and not a speech-recognition test (that is T14
 
 ## 3. Before they arrive
 
-- [ ] Mridul's go-ahead for this session, and the Hindi lines reviewed.
+- [x] Mridul's go-ahead (relayed 20 Dec).
+- [ ] Hindi lines reviewed, if the session is in Hindi.
 - [ ] App running and warm (T27 warm-up). Live mic tested with one line.
 - [ ] Mridul's sample recipe ("Gajar ka halwa", with his own voice clips) saved and visible in the recipe list.
 - [ ] Browser at the app's start screen, zoom 100 %, no other recipe open.
