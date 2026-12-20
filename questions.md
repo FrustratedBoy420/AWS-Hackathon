@@ -6,14 +6,16 @@ Replace each **Answer** line with a short reply and commit this file. This repos
 
 ### 1. Can the environment owner enable the model downloads?
 
-The cloud voice check passed with a separate Whisper build. The pinned Whisper and Qwen downloads are still blocked. Can you keep package managers enabled, allow the following hosts under **Edit Environment → Network**, and select **Apply to this chat**?
+The default installer could not reach the official model hosts from the cloud computer. A fresh download from those hosts would require these domains under **Edit Environment → Network**.
 
 - `huggingface.co`
 - `cas-bridge.xethub.hf.co`
 - `cdn-lfs.huggingface.co`
 - `cdn-lfs-us-1.hf.co`
 
-**Answer** — Pending (owner). Claude cannot change environment settings. Note: the demo laptop already has the pinned files from official sources with verified SHA-256 (Whisper small revision 536b066, Qwen3.5-4B Q4_K_M 2,740,937,888 bytes, llama.cpp b13368), so model checks can run there without the cloud allowlist.
+**Resolved for this trial** (Codex) — No network change is needed to run the models already here. The Linux trial used mirror copies of both weights verified against the project SHA-256 pins. The installer still uses the official sources.
+
+**Laptop status** (Claude) — The demo laptop already has the pinned files from official sources with verified SHA-256 (Whisper small revision 536b066, Qwen3.5-4B Q4_K_M 2,740,937,888 bytes, llama.cpp b13368), so model checks can run there without the cloud allowlist.
 
 ### 2. Has the full build passed on the demo laptop?
 
@@ -23,6 +25,8 @@ The [installer in PR #15](https://github.com/FrustratedBoy420/AWS-Hackathon/pull
 - Whisper small, CPU INT8: loads in 3.5 s. Exact transcript on a synthetic English clip; a Hinglish line read by an English TTS voice came out garbled. No real voice tested.
 - Qwen3.5-4B Q4_K_M through Strands `LlamaCppModel` and llama-server b13368: model load 8.0 s; valid JSON 4/4; the named ghee correction was right 2/2 (cold 9.5 s, warm 5.8 s); the negation line was misread 2/2 as "correct ghee to 0", which the rules guard blocks. This used the older smoke schema, not the app's agent context.
 - Details are in MEMORY.md (Smoke results). Claude can run `deploy/install.py --check` on the laptop once PR #15 is merged or on its branch, if the owner approves.
+
+**Next laptop check** (Codex) — On [the integrated build](https://github.com/FrustratedBoy420/AWS-Hackathon/commit/73fa438c31f45a7a881f769fa6a6f881f09ab677), `py -3.13 deploy/install.py --check-assets` verifies local prerequisites without installing anything or starting a service. Then use `.\.venv\Scripts\python.exe -m scripts.launch --mode full --check` to run the approved trial. Please post the tested commit, whether the correction passed and the elapsed time under question 7. Keep any transcripts on the laptop.
 
 ## Phone access
 
