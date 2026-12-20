@@ -1,3 +1,4 @@
+import { initWriter, writeRecipe } from "./writer.js";
 import { el, button, clock, renderGuide, renderRecipe, renderTrace, silence, status } from "./recipe.js";
 
 import { dish, initLanguage, kitchenCover, lang, question, reasonKey, setLanguage, t } from "./locale.js";
@@ -46,6 +47,8 @@ function modeChanged() {
   const mode = document.querySelector('[name=mode]:checked').value;
   $("wav-choice").hidden = mode !== "wav";
   $("file-choice").hidden = mode !== "import";
+  $("name-choice").hidden = mode === "replay";
+  $("spoken-choice").hidden = !["live", "wav", "import"].includes(mode);
   $("clip-choice").hidden = !["live", "wav", "import"].includes(mode);
   $("btn-start").textContent = t(mode === "live" ? "allow" : mode === "import" ? "import" : "start");
 }
@@ -56,8 +59,11 @@ function newRecipe(sample = false) {
   document.querySelector('[value="' + mode + '"]').checked = true;
   document.querySelector('[name=clips][value=no]').checked = true;
   $("wav-file").value = $("recording").value = $("dish-name").value = "";
+  $("spoken").value = "auto";
+  $("dish-name").placeholder = t("dish");
   message("consent-error", "");
   modeChanged();
+  resetFind();
   show("consent");
 }
 async function health() {
@@ -72,7 +78,7 @@ async function health() {
       if (S.page === "list") document.querySelector("[value=live]").checked = true;
       modeChanged();
     }
-    if (info.import_id && S.page === "list" && !$("import-progress").open) {
+    if (info.import_id && S.page === "list" && !document.querySelector("dialog[open]")) {
       chooseImport();
       runImport(null, info.import_id);
     }
@@ -82,12 +88,30 @@ async function health() {
       " · " + t("backlog") + " " + info.backlog + " / " + info.buffered_frames : "");
   } catch { $("runtime").textContent = t("offline"); }
 }
+function resetFind() {
+  $("search").value = "";
+  $("filter").value = "all";
+}
+$("search").oninput = renderList;
+$("filter").onchange = renderList;
+$("reset-find").onclick = () => { resetFind(); renderList(); $("search").focus(); };
 function renderList() {
   $("recipes").replaceChildren();
   $("empty").hidden = !!rows.length;
   $("empty-hint").hidden = !!rows.length;
   message("list-empty", rows.length ? "" : "empty");
-  for (const row of rows) {
+  $("find").hidden = !rows.length;
+  const query = $("search").value.trim().normalize().toLowerCase();
+  const filter = $("filter").value;
+  const matches = rows.filter(row => {
+    if (filter === "saved" && !row.saved_at) return false;
+    if (filter === "review" && (row.saved_at || row.status === "recording")) return false;
+    if (filter === "incomplete" && row.status !== "incomplete") return false;
+    return [row.dish || "", dish(row.dish, row.mode)].some(name => name.normalize().toLowerCase().includes(query));
+  });
+  setText("matches", !rows.length || (!query && filter === "all") ? "" :
+    matches.length ? matches.length + " / " + rows.length : t("noMatches"));
+  for (const row of matches) {
     const li = el("li");
     const b = button("", () => openRecipe(row.session_id));
     const thumb = el("img");
@@ -97,14 +121,14 @@ function renderList() {
     thumb.alt = "";
     thumb.loading = "lazy";
     if (!row.has_cover && !preset) thumb.className = "placeholder";
-    const title = el("span", dish(row.dish));
+    const title = el("span", dish(row.dish, row.mode));
     title.append(el("small", [date(row.started_at), t(row.mode), status(row),
       t("steps") + " · " + row.steps].filter(Boolean).join(" · ")));
     b.append(thumb, title);
     li.append(b);
     if (row.status !== "recording") {
-      const remove = button(t("delete"), () => askDelete(row.session_id, row.dish), "danger");
-      remove.setAttribute("aria-label", t("delete") + " " + dish(row.dish) + " " + date(row.started_at));
+      const remove = button(t("delete"), () => askDelete(row.session_id, row.dish, row.mode), "danger");
+      remove.setAttribute("aria-label", t("delete") + " " + dish(row.dish, row.mode) + " " + date(row.started_at));
       li.append(remove);
     }
     $("recipes").append(li);
@@ -114,6 +138,7 @@ async function openList() {
   show("list");
   const version = S.version;
   rows = [];
+  $("matches").hidden = $("find").hidden = true;
   $("recipes").replaceChildren();
   $("empty").hidden = false;
   $("empty-hint").hidden = true;
@@ -134,7 +159,7 @@ async function openRecipe(id) {
   $("view-info").textContent = "";
   $("pdf").hidden = $("backdrop").hidden = $("edit-photo").hidden = $("cook").hidden = true;
   $("view-mode").textContent = "";
-  $("copy-edit").hidden = true;
+  $("write-copy").hidden = $("copy-edit").hidden = true;
   $("save").hidden = $("delete").hidden = $("saved-trace").hidden = true;
   message("view-error", "");
   try {
@@ -150,7 +175,8 @@ function renderSaved() {
   const data = currentRecipe;
   const version = S.version;
   const id = data.state.session_id;
-  $("h-view").textContent = dish(data.state.dish);
+  $("h-view").textContent = dish(data.state.dish, data.mode);
+  $("write-copy").hidden = !data.status || !data.state.stopped || data.state.steps.length > 100;
   $("copy-edit").hidden = !data.state.stopped || !["import", "edited"].includes(data.mode);
   $("view-mode").textContent = [t(data.mode === "import" ? "imported" : data.mode || data.origin), status(data)].filter(Boolean).join(" · ");
   $("view-info").textContent = [data.saved_at ? date(data.saved_at) : t("check"),
@@ -185,7 +211,7 @@ function renderSaved() {
 $("pdf").onclick = async () => {
   const data = currentRecipe;
   const label = $("pdf").querySelector("span");
-  const name = dish(data.state.dish).replace(/[^\p{L}\p{M}\p{N} -]/gu, "").trim().slice(0, 70);
+  const name = dish(data.state.dish, data.mode).replace(/[^\p{L}\p{M}\p{N} -]/gu, "").trim().slice(0, 70);
   $("pdf").disabled = true;
   label.dataset.i18n = "pdfWait";
   label.textContent = t("pdfWait");
@@ -225,14 +251,14 @@ $("save").onclick = async () => {
   } catch (err) { message("view-error", "retry"); }
   finally { $("save").disabled = false; }
 };
-function askDelete(id, name) {
+function askDelete(id, name, mode) {
   silence();
   deleting = id;
-  $("delete-name").textContent = dish(name);
+  $("delete-name").textContent = dish(name, mode);
   $("confirm-delete").returnValue = "cancel";
   $("confirm-delete").showModal();
 }
-$("delete").onclick = () => askDelete(currentRecipe.state.session_id, currentRecipe.state.dish);
+$("delete").onclick = () => askDelete(currentRecipe.state.session_id, currentRecipe.state.dish, currentRecipe.mode);
 $("confirm-delete").onclose = async () => {
   if ($("confirm-delete").returnValue !== "delete") return;
   try {
@@ -268,6 +294,8 @@ function refreshStatus() {
   $("btn-pause").textContent = t(S.paused ? "resume" : "pause");
   $("btn-pause").disabled = busy || (S.mode === "wav" && !S.playing);
   $("btn-stop").disabled = S.stopped || S.stopping;
+  $("btn-stop").hidden = $("btn-pause").hidden = S.stopped;
+  $("recover-list").hidden = !S.stopped;
   $("nav-new").disabled = $("nav-list").disabled = !S.stopped;
   for (const b of $("choices").children) b.disabled = busy || S.paused;
   for (const b of $("typed-form").elements) b.disabled = busy || S.paused;
@@ -358,6 +386,13 @@ async function stopSession() {
 }
 window.addEventListener("pagehide", stopSession);
 
+initWriter(async payload => {
+  const result = await api("written", {method: "POST",
+    body: JSON.stringify(payload), headers: {"Content-Type": "application/json"}});
+  resetFind();
+  await openRecipe(result.session_id);
+});
+$("write-copy").onclick = () => writeRecipe(currentRecipe);
 $("copy-edit").onclick = () => {
   silence();
   message("edit-error", "");
@@ -496,7 +531,9 @@ async function startSession() {
   const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   S.ws = ws;
   ws.onopen = () => {
-    send({ type: "start", consent: true, dish: "gajar ka halwa", clips_allowed: clips, mode });
+    const title = mode === "replay" ? "gajar ka halwa" : $("dish-name").value.trim() || null;
+    send({ type: "start", consent: true, dish: title, language: $("spoken").value,
+      clips_allowed: clips, mode });
     if (mode === "wav") startReplay(ws, file);
     if (mode === "live") connectMic(ws);
   };
@@ -506,7 +543,7 @@ async function startSession() {
   ws.onclose = () => {
     if (S.ws !== ws || S.stopped) return;
     finishUi();
-    if (!$("notice").textContent) message("notice", "lost");
+    if (S.state || !$("notice").textContent) message("notice", "lost");
   };
 }
 function transmit(ws, frame) {
@@ -652,6 +689,9 @@ for (const id of ["nav-new", "record-recipe"]) $(id).onclick = () => newRecipe()
 $("sample").onclick = () => newRecipe(true);
 for (const id of ["cancel", "view-back"]) $(id).onclick = openList;
 $("btn-stop").onclick = stopSession;
+// Reload the home page to renew the local cookie after a server restart.
+// Never reacquire a microphone automatically.
+$("recover-list").onclick = () => location.reload();
 $("btn-start").onclick = startSession;
 
 
@@ -749,7 +789,7 @@ function moveGuide(index) {
   $("guide").scrollTop = 0;
 }
 $("cook").onclick = () => {
-  $("guide-title").textContent = dish(currentRecipe.state.dish);
+  $("guide-title").textContent = dish(currentRecipe.state.dish, currentRecipe.mode);
   moveGuide(0);
   $("guide").showModal();
 };
@@ -769,7 +809,7 @@ $("language").onchange = event => {
   setLanguage(event.target.value);
   for (const el of document.querySelectorAll("[data-message]:not([hidden])")) message(el.id, el.dataset.message);
   if (S.page === "list" && rows.length) renderList();
-  if (S.page === "consent") modeChanged();
+  if (S.page === "consent") { $("dish-name").placeholder = t("dish"); modeChanged(); }
   if (S.page === "record") {
     $("h-rec").textContent = t(S.mode);
     if (S.state) renderRecipe($("live-card"), S.state, S.revisions);

@@ -34,6 +34,10 @@ The importer decodes the upload in memory, downmixes to 16 kHz PCM and uses Sile
 
 Unclear evidence, a missing method, recognition failures and interrupted work can require an incomplete save. The vocabulary and rules cover a subset of cooking language. The importer does not guarantee speaker identification, transcription accuracy, arbitrary dish support or ingredient accounting across branches. Verify the recipe before cooking from it.
 
+## During a capture
+
+Select the spoken language independently for a microphone, WAV replay or imported recording. A dish name is optional. The sample replay has its own title. A recording with no recognized steps requires review and an incomplete save. After an unexpected disconnect use **Recipe book** to reload and find the interrupted draft. The microphone stays off until the next explicit start.
+
 ## Isolated test
 
 With the development dependencies installed, run this from the repository root on a recording you can process.
@@ -44,4 +48,4 @@ python -m scripts.check_recording path/to/recording.m4a --language hi
 
 Use `--language en` or `--language auto` when appropriate. Add `--clips` only with permission to write temporary clips. Add `--agent-port 8787` to use an already running Qwen service with Strands. Use `--model DIRECTORY` for a separate compatible Whisper small model.
 
-The test uses a temporary database, uploads through the protected API, saves, closes and reopens the store, checks evidence and retained clips, then deletes the test recipe. It prints counts and timing without the speech. A nonzero exit indicates a failure, an incomplete draft, or no agent revision when an agent was requested. An exit of zero confirms the checks ran. Check the content separately against the original audio.
+The test uses a temporary database, uploads through the protected API, saves, closes and reopens the store, checks evidence and retained clips, exports all three PDF languages, then deletes the test recipe. It prints counts and timing without the speech. A nonzero exit indicates a failure, an incomplete draft, or no agent revision when an agent was requested. An exit of zero confirms the checks ran. Check the content separately against the original audio.

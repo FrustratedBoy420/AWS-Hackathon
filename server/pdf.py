@@ -47,9 +47,14 @@ def _number(n: float) -> str:
     return str(whole) if n == whole else str(n)
 
 
-def _step(step: Step, terms: dict[str, str], lang: Language) -> dict[str, str]:
+def _step(step: Step, terms: dict[str, str], lang: Language, written: bool) -> dict[str, str]:
     def term(key: str | None) -> str:
         return terms.get(key, key) if key else ""
+
+    if written:
+        return {"item": step.ingredient or "", "amount": step.amount_text or terms["unknown"],
+                "method": step.action, "phase": terms[step.phase],
+                "cue": step.cue_text or "", "num": f"{step.ord:02}"}
 
     item = term("spinach" if step.ingredient == "palak" else step.ingredient)
     verb = term(step.action)
@@ -74,9 +79,11 @@ def render(state: SessionState, info: dict[str, object], cover: bytes | None,
     terms = {k: v[index] for k, v in translations.items()}
     title = state.dish or terms["untitled"]
     photo = ""
+    written = info["mode"] == "written"
     for key in ("palak", "nihari", "dish"):
         if title.strip().casefold() in {s.casefold() for s in translations[key]}:
-            title = terms[key]
+            if not written:
+                title = terms[key]
             if key != "dish":
                 photo = key
             break
@@ -93,7 +100,7 @@ def render(state: SessionState, info: dict[str, object], cover: bytes | None,
             (root / photo).write_bytes((WEB / "kitchen" / photo).read_bytes())
         payload = {"title": title, "lang": lang, "terms": terms, "photo": photo,
                    "incomplete": info["status"] == "incomplete", "sample": info["mode"] == "replay",
-                   "steps": [_step(step, terms, lang) for step in state.steps]}
+                   "steps": [_step(step, terms, lang, written) for step in state.steps]}
         inputs = {"recipe": json.dumps(payload, ensure_ascii=False),
                   "flower": (WEB / "flower.svg").read_text("utf-8"),
                   "vine": (WEB / "vine.svg").read_text("utf-8")}

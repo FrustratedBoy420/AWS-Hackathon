@@ -55,11 +55,23 @@
   <div id="library" tabindex="-1">
     <div class="row library-heading">
       <h3 class="ruled" data-i18n="recent"></h3>
+      <button id="write-new" data-i18n="writeNew" aria-haspopup="dialog"></button>
       <button id="import-recipe" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
         <span data-i18n="import"></span>
       </button>
     </div>
+    <div id="find" class="row" hidden>
+      <label><span data-i18n="findRecipe"></span><input type="search" dir="auto" id="search" maxlength="120"></label>
+      <label><span data-i18n="filterStatus"></span><select id="filter">
+        <option value="all" data-i18n="allRecipes"></option>
+        <option value="saved" data-i18n="saved"></option>
+        <option value="review" data-i18n="needs"></option>
+        <option value="incomplete" data-i18n="incomplete"></option>
+      </select></label>
+      <button id="reset-find" data-i18n="clearFind"></button>
+    </div>
+    <p id="matches" role="status" class="muted" hidden></p>
     <ul id="recipes" class="plain"></ul>
     <div class="empty" id="empty"><img src="flower.svg" width="44" height="53" alt=""><div>
       <p id="list-empty" role="status" data-i18n="loading"></p><p id="empty-hint" class="muted" data-i18n="emptyHint" hidden></p>
@@ -83,8 +95,14 @@
       <label for="recording" data-i18n="chooseAudio"></label>
       <input type="file" id="recording" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.webm" aria-describedby="audio-hint">
       <p class="muted" id="audio-hint" data-i18n="audioHint"></p>
+    </div>
+    <div id="wav-choice" hidden><label for="wav-file" data-i18n="chooseWav"></label>
+      <input type="file" id="wav-file" accept=".wav,audio/wav"></div>
+    <div id="name-choice">
       <label for="dish-name" data-i18n="dishName"></label>
       <input type="text" id="dish-name" maxlength="100" dir="auto">
+    </div>
+    <div id="spoken-choice" hidden>
       <label for="spoken" data-i18n="spoken"></label>
       <select id="spoken">
         <option value="hi" data-i18n="hindiAudio"></option>
@@ -92,8 +110,6 @@
         <option value="auto" data-i18n="detect"></option>
       </select>
     </div>
-    <div id="wav-choice" hidden><label for="wav-file" data-i18n="chooseWav"></label>
-      <input type="file" id="wav-file" accept=".wav,audio/wav"></div>
     <p class="muted" id="speech-help" data-i18n="speechHelp"></p>
   </fieldset>
   <fieldset id="clip-choice" hidden>
@@ -125,7 +141,7 @@
   </form>
   <div id="live-card"></div>
   <details id="trace-box"><summary data-i18n="trace"></summary><ol id="trace-list"></ol></details>
-  <div class="row controls"><button id="btn-pause" data-i18n="pause"></button><button id="btn-stop" class="primary" data-i18n="stop"></button></div>
+  <div class="row controls"><button id="recover-list" data-i18n="recipes" hidden></button><button id="btn-pause" data-i18n="pause"></button><button id="btn-stop" class="primary" data-i18n="stop"></button></div>
 </section>
 <section id="screen-view" aria-labelledby="h-view" hidden>
   <header class="cover">
@@ -148,12 +164,30 @@
   </div>
   <p id="view-error" class="err" role="alert" hidden></p>
   <div id="view-card"></div>
+  <button id="write-copy" data-i18n="writeCopy" aria-haspopup="dialog" hidden></button>
   <button id="copy-edit" hidden data-i18n="editCopy"></button>
   <details id="saved-trace"><summary data-i18n="trace"></summary><ol id="saved-attempts"></ol></details>
   <button id="delete" class="danger" data-i18n="deleteRecipe" hidden></button>
 </section>
 <footer><span id="runtime" data-i18n="checking"></span><span data-i18n="local"></span></footer>
 </main>
+<dialog id="writer" aria-labelledby="writer-heading">
+  <form id="writer-form">
+    <h2 id="writer-heading"></h2>
+    <p class="muted" id="writer-help" data-i18n="writeHelp"></p>
+    <details id="writer-reference" hidden>
+      <summary data-i18n="transcript"></summary>
+      <ol></ol>
+    </details>
+    <label><span data-i18n="recipeTitle"></span><input type="text" id="writer-title" maxlength="100" required dir="auto"></label>
+    <div id="written-steps"></div>
+    <button id="add-step" type="button" data-i18n="addStep"></button>
+    <label class="opt"><input id="unfinished" type="checkbox"><span data-i18n="unfinished"></span></label>
+    <p class="err" role="alert" hidden id="writer-error"></p>
+    <div class="row"><button id="write-review" class="primary" data-i18n="reviewDraft"></button>
+      <button id="write-cancel" type="button" data-i18n="cancel"></button></div>
+  </form>
+</dialog>
 <dialog id="edit-dialog" aria-labelledby="edit-heading">
   <h2 id="edit-heading" data-i18n="editCopy"></h2>
   <p class="muted" data-i18n="copyHelp"></p>

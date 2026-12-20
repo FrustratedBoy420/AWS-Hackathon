@@ -83,7 +83,8 @@ class SpeechEngine:
 
         def warm_decoder() -> None:
             segments, _ = model.transcribe(np.zeros(16000, dtype=np.float32),
-                                           language="hi", vad_filter=False)
+                                           language="hi", vad_filter=False, beam_size=1,
+                                           max_new_tokens=2, temperature=0)
             list(segments)
 
         return cls(recognize, warm_decoder=warm_decoder, label="Whisper small · CPU INT8",
@@ -94,7 +95,8 @@ class LiveSpeech:
     """Never await inference on the socket reader. Stop drains both queues in order."""
 
     def __init__(self, engine: SpeechEngine, sid: str, pipeline: Pipeline, send: Send,
-                 clips: Path | None, replay: bool = False) -> None:
+                 clips: Path | None, replay: bool = False, language: str = "auto") -> None:
+        self.language = language
         self.replay = replay
         self.engine = engine
         self.sid = sid
@@ -202,7 +204,11 @@ class LiveSpeech:
             seq += 1
             try:
                 t0 = time.monotonic()
-                text, lang = await asyncio.to_thread(self.engine.recognize, pcm)
+                if self.language != "auto" and self.engine.transcribe_file:
+                    text, lang = await asyncio.to_thread(
+                        self.engine.transcribe_file, pcm, self.language)
+                else:
+                    text, lang = await asyncio.to_thread(self.engine.recognize, pcm)
                 ms = round((time.monotonic() - t0) * 1000)
                 if not text.strip():
                     await self._error("speech_unrecognized", start, end)

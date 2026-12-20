@@ -47,7 +47,8 @@ function voice(sid, item) {
 function ingredient(key) {
   return t(key === "palak" ? "spinach" : key);
 }
-function words(st) {
+function words(st, data) {
+  if (data?.mode === "written") return st.action;
   const pair = [t(st.action), ingredient(st.ingredient)].filter(Boolean);
   return (lang === "en" ? pair : pair.reverse()).join(" ");
 }
@@ -59,7 +60,7 @@ function quote(text) {
 function cueBox(step, data, lookup) {
   const cue = el("div", null, "cue");
   cue.append(el("b", t("cue")), quote(step.cue_text));
-  if (data) {
+  if (data && data.mode !== "written") {
     const u = lookup(step.cue_utterance_id);
     if (u?.clip) cue.append(voice(data.state.session_id, u));
     else cue.append(el("small", data.state.clips_allowed ? t("noClip") : t("text")));
@@ -72,7 +73,7 @@ export function renderGuide(box, data, index) {
   const lookup = id => data.evidence.find(u => u.id === id?.split(".")[0]);
   box.replaceChildren(el("p", t("step") + " " + step.ord + " / " + data.state.steps.length, "overline"));
   if (step.cue_text) box.append(cueBox(step, data, lookup));
-  box.append(el("h3", words(step)), el("p", amount(step) + " · " + t(step.phase)));
+  box.append(el("h3", words(step, data)), el("p", (step.ingredient ? amount(step) + " · " : "") + t(step.phase)));
   for (const id of step.evidence_ids) {
     const item = lookup(id);
     if (item?.clip && id !== step.cue_utterance_id) box.append(source(item, data));
@@ -92,11 +93,22 @@ function amount(step) {
   const quantity = lang === "ur" && step.qty != null ? "\u2066" + value + "\u2069" : value;
   return quantity + (step.unit ? " " + t(step.unit) : "");
 }
+export function forWriting(step, data) {
+  return {
+    ingredient: data.mode === "written" ? step.ingredient : ingredient(step.ingredient),
+    amount: step.qty == null && !step.amount_text ? "" : amount(step).replace(/[\u2066\u2069]/g, ""),
+    method: words(step, data), cue: step.cue_text, phase: step.phase
+  };
+}
 function source(item, data) {
+  const block = el("blockquote", null, "source");
   const sid = data.state.session_id;
+  if (data.mode === "written") {
+    block.append(el("small", t("written")), quote(item.text));
+    return block;
+  }
   const allow = data.state.clips_allowed;
   const kind = data.mode === "import" ? "imported" : data.mode === "wav" ? "wav" : item.origin;
-  const block = el("blockquote", null, "source");
   const stamp = clock(item.start_ms) + " – " + clock(item.end_ms);
   block.append(el("span", data.mode === "edited" ? t("edited") : stamp + " · " + t(kind)),
     quote(item.text));
@@ -116,7 +128,7 @@ export function renderRecipe(box, state, revisions, data = null) {
     const ingredients = el("ul", null, "ingredients");
     for (const step of state.steps.filter(st => st.ingredient)) {
       const li = el("li");
-      const name = el("span", ingredient(step.ingredient));
+      const name = el("span", data.mode === "written" ? step.ingredient : ingredient(step.ingredient));
       name.append(el("small", t("step") + " " + step.ord));
       li.append(name, el("strong", amount(step)));
       ingredients.append(li);
@@ -136,7 +148,7 @@ export function renderRecipe(box, state, revisions, data = null) {
   for (const st of state.steps) {
     const li = el("li");
     if (st.cue_text) li.append(cueBox(st, data, lookup));
-    li.append(el("strong", words(st)), document.createTextNode(" · " + amount(st)),
+    li.append(el("strong", words(st, data)), document.createTextNode(st.ingredient ? " · " + amount(st) : ""),
       el("span", t(st.phase), "tag"));
     const changes = revisions.filter(r => r.step_id === st.id && r.op === "correct");
     if (changes.length) li.append(el("span", t("corrected"), "tag"));
@@ -157,7 +169,7 @@ export function renderRecipe(box, state, revisions, data = null) {
         const item = lookup(id);
         if (item) {
           const r = revisions.find(rev => rev.step_id === st.id && rev.utterance_id === id);
-          if (r) details.append(el("b", t("revision") + " " + r.rev + " · " + t(r.decided_by)));
+          if (r && data.mode !== "written") details.append(el("b", t("revision") + " " + r.rev + " · " + t(r.decided_by)));
           details.append(source(item, data));
         }
       }
@@ -189,11 +201,12 @@ export function renderRecipe(box, state, revisions, data = null) {
     gaps.append(li);
   }
   if (gaps.children.length) box.append(el("h3", t("open")), gaps);
-  if (["import", "edited"].includes(data.mode)) {
+  if (data.mode && data.mode !== "written" && data.evidence?.length) {
     const transcript = el("details", null, "transcript");
     transcript.dataset.step = "transcript";
     transcript.open = !state.steps.length || expanded.has("transcript");
-    transcript.append(el("summary", t("transcript")), el("p", t(data.mode === "edited" ? "edited" : "verifyText"), "muted"));
+    transcript.append(el("summary", t("transcript")));
+    if (["import", "live", "wav"].includes(data.mode)) transcript.append(el("p", t("verifyText"), "muted"));
     for (const item of data.evidence) {
       if (!item.id.includes(".")) transcript.append(source(item, data));
     }

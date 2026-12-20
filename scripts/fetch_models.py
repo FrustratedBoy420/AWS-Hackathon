@@ -1,7 +1,7 @@
 """Download the pinned local runtime and models, and check every SHA-256 digest.
 
 Only official sources (DECISIONS.md D-015, D-019):
-- llama.cpp b13368 (= release v1.2.0), Windows CPU x64 build, from github.com/ggml-org/llama.cpp
+- llama.cpp b13368 (= release v1.2.0), Windows or Linux CPU x64 build, from github.com/ggml-org/llama.cpp
 - Qwen3.5-4B Q4_K_M GGUF (Apache-2.0), the exact file the baseline measured, from huggingface.co/unsloth
 - faster-whisper small (MIT), from huggingface.co/Systran, pinned revision
 
@@ -16,7 +16,9 @@ Run from the repo root:
 from __future__ import annotations
 
 import hashlib
+import platform
 import sys
+import tarfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -48,6 +50,15 @@ ITEMS: dict[str, list[tuple[str, Path, int, str | None]]] = {
     ],
 }
 LLAMA_DIR = ROOT / "tools" / "llama.cpp-b13368"
+LINUX = sys.platform == "linux"
+LLAMA_SERVER = LLAMA_DIR / ("llama-b13368/llama-server" if LINUX else "llama-server.exe")
+if LINUX:
+    ITEMS["llama"] = [(
+        "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz",
+        ROOT / "tools/downloads/llama-b13368-bin-ubuntu-x64.tar.gz",
+        24501903,
+        "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83",
+    )]
 
 
 def ok(path: Path, size: int, sha: str | None) -> bool:
@@ -80,11 +91,19 @@ def fetch(url: str, dest: Path, size: int, sha: str | None) -> None:
 
 def main(names: list[str]) -> None:
     for name in names or list(ITEMS):
+        if name == "llama" and (sys.platform not in {"linux", "win32"} or
+                                platform.machine().lower() not in {"amd64", "x86_64"}):
+            raise SystemExit("Automatic llama-server installation supports Linux and Windows x64.")
         for item in ITEMS[name]:
             fetch(*item)
-        if name == "llama" and not (LLAMA_DIR / "llama-server.exe").exists():
-            with zipfile.ZipFile(ITEMS["llama"][0][1]) as z:
-                z.extractall(LLAMA_DIR)
+        if name == "llama" and not LLAMA_SERVER.is_file():
+            archive = ITEMS["llama"][0][1]
+            if LINUX:
+                with tarfile.open(archive, "r:gz") as tar:
+                    tar.extractall(LLAMA_DIR, filter="data")
+            else:
+                with zipfile.ZipFile(archive) as z:
+                    z.extractall(LLAMA_DIR)  # noqa: S202 - verified, pinned Windows ZIP
             print(f"extracted {LLAMA_DIR.relative_to(ROOT)}")
 
 

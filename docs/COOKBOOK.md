@@ -9,6 +9,14 @@ The previous screen gave the recording setup, saved recipes and technical inform
 - **Read at the stove.** Choose **Cook step by step** to see one instruction at a time. Previous and Next work with a keyboard. The cook's cue stays with its step. The full recipe keeps correction history and the original words available for comparison.
 - **Switch scripts without losing your place.** English, Hindi and Urdu share the same controls. Urdu changes the reading direction. Fractions keep their digit order. Transcript quotes and technical evidence stay in their original form. The language selection lives in the browser.
 
+## Write or repair a recipe
+
+Choose **Write a recipe** to enter a dish name and up to 100 ordered instructions. An ingredient, measure and readiness cue are optional on each step. Leave an unknown measure blank. The app keeps phrases such as “one small brass bowl” literally.
+
+Choose **Edit steps in a copy** after capture to start from the visible recipe and consult the original transcript. The editor is available for up to 100 steps. Review planned actions before turning them into written instructions. The copy starts with the incomplete flag set if the original was incomplete. The words in the editor stay in the language in which they were entered. The original remains unchanged. A written copy has its own history and no recorded clips. Add a new cover after saving. Deleting either recipe leaves the other in the book.
+
+For imported speech, **Correct a copy** offers another option. Change the transcript and let the normal recipe pipeline interpret it again. Check the result before saving.
+
 ## Take a recipe with you
 
 **Download PDF** appears after saving. Choose the reading language first. Open the file offline or print it on A4. Ingredients link to step numbers so separate additions stay distinct. Missing quantities remain unspecified. The cook’s cue appears just before the matching instruction. The document includes the cover if available, with the same photo priority as the recipe book.

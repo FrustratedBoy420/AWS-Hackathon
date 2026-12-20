@@ -72,7 +72,13 @@ def check(file: Path, speech: SpeechEngine, directory: Path, language: str, clip
                     wav = client.get(audio_url).raise_for_status().content
                     if not wav.startswith(b"RIFF"):
                         raise SystemExit("Could not reopen voice clip")
+            for language_code in ("en", "hi", "ur"):
+                pdf = client.get(route + "/recipe.pdf?lang=" + language_code).raise_for_status()
+                if not pdf.content.startswith(b"%PDF-"):
+                    raise SystemExit("Recipe export failed")
             client.delete(route + "?confirmed=true").raise_for_status()
+            if client.get(route + "/recipe.pdf").status_code != 404:
+                raise SystemExit("Deleted recipe still available for export")
             if client.get(route).status_code != 404 or any(root.rglob("*.wav")):
                 raise SystemExit("Deletion check failed")
     finally:
@@ -83,7 +89,7 @@ def check(file: Path, speech: SpeechEngine, directory: Path, language: str, clip
         "steps": len(data["state"]["steps"]), "gaps": len(data["gaps"]),
         "pending": len(data["state"]["pending_utterance_ids"]),
         "agent_writes": sum(r["decided_by"] == "agent" for r in data["history"]),
-        "saved_status": after["status"], "restart": True, "deletion": True,
+        "saved_status": after["status"], "restart": True, "pdfs": 3, "deletion": True,
     }
 
 

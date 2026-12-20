@@ -2,6 +2,15 @@
 
 **Recording import works with local Whisper. Live acceptance remains open.**
 
+## Household release candidate
+
+The release follows merged PR #14. The [installer and service instructions](deploy/README.md) cover Python 3.13 on a single machine. The package excludes the private planning materials, local databases, audio and model binaries.
+
+- 203 tests passed on Linux with Python 3.13.5. Ruff and mypy passed. All 23 rules scenarios produced the expected results, including two clarifications. Chromium checked written drafts and copies, reordering, filters, interrupted capture recovery and the existing microphone, audio, review, playback, cover and export flows.
+- A clean application extraction installed 73 runtime packages from the local cache. Text mode and voice mode with the separate Whisper small INT8 conversion passed the disposable startup checks. The verified Linux llama.cpp binary reported build 13368. The user service definition passed static verification with its install path adjusted to the temporary extraction. No service was enabled.
+- Chromium fed a synthetic English recording into the microphone interface. On the first run the recognizer joined two ingredients under one command and both were held for review. After adding bounded support for independently measured list items, the same input yielded milk, sugar and butter with all three expected quantities. The written copy added a fourth instruction, saved and exported. Automated accessibility scans on the sampled book and editor screens found no violations at the tested sizes in English, Hindi and Urdu.
+- The real Strands SDK processed all six cook lines with simulated local model responses. The pinned Qwen download still returned HTTP 403. Actual Qwen acceptance, Windows startup, a physical microphone, human speech accuracy, assistive technology and user testing remain unverified. The startup check rejects an unavailable or disagreeing agent in full mode.
+
 ## Saved recipe PDF
 
 A clean Linux extraction on Python 3.13.5 installed 84 cached packages. All 178 tests passed, along with Ruff, mypy on 20 server modules and JavaScript syntax checks. The text scenarios still gave 21 direct results and two expected clarifications.

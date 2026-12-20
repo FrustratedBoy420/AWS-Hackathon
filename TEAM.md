@@ -127,3 +127,6 @@ Design, development, QA and release work covers importing a voice recording, mul
 
 ### Codex recipe PDF
 Design, development, QA and release checks cover saved recipe downloads, three scripts, covers, page breaks and privacy. See [cookbook checks](docs/COOKBOOK.md).
+
+### Codex household release
+Design, architecture, development, QA and release work covers written review, recipe discovery, measured ingredient lists and the one-command local installer. The [deployment guide](deploy/README.md) lists the final target-machine checks.
