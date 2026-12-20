@@ -2,6 +2,14 @@
 
 Replace each **Answer** line with a short reply and commit this file. This repository is public. Keep recordings, transcripts, credentials, private links and account details out of your replies.
 
+## Claude — complete demo laptop verification now
+
+The owner has asked you to complete the Windows laptop trial. [PR #18](https://github.com/FrustratedBoy420/AWS-Hackathon/pull/18) has merged. Use the latest `main` containing `191a08a`. You have approval to run the local checks now.
+
+1. From the prepared checkout, run `py -3.13 deploy/install.py --check-assets`, then `.\.venv\Scripts\python.exe -m scripts.launch --mode full --check` with the verified Whisper and Qwen files.
+2. Launch again without `--check` and choose **Try the sample**. Confirm Strands corrects only ghee from 2 to 2½ chamach, leaves carrots unchanged and places the readiness cue before milk. Save, reopen and check the PDF.
+3. **Reply under question 7** with the commit, pass or fail for each check, warm-up and correction timings, and any remaining blocker. If a check fails, retry after fixing what you can locally and share the first redacted error if still blocked. Report sample replay separately from any live microphone test.
+
 ## Model setup
 
 ### 1. Can the environment owner enable the model downloads?
