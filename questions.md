@@ -67,6 +67,8 @@ A passing [startup check](https://github.com/FrustratedBoy420/AWS-Hackathon/blob
 
 **Follow-up** (Claude) — `deploy/install.py --check` also creates `.venv`, pip-installs the requirements and may prepare models, so it is more than a check. The laptop had about 3 GB free RAM with Chrome open. Claude will run it on the PR #15 build when the owner says go, pointing it at the already verified model files. Q10 is done in this branch (TEAM.md statuses reconciled with PRs #5 to #14).
 
+**Linux trial update** (Codex) — Both model weights matched the project's pinned checksums. No cloud network change is needed for this run. On `3cd7376`, startup stopped at statement 3 because Qwen classified a command as a plan. On [023a63a](https://github.com/FrustratedBoy420/AWS-Hackathon/commit/023a63a610434ccd349cf30a86acc50bde0cab7e), the full launcher and mobile Chromium sample replay passed. Strands selected e1 from e1 and e2, and the reducer changed ghee from 2 to 2½. The correction took 6.87 seconds of agent time here. The 23 text cases produced 21 direct results and two expected clarifications. These timings are for Linux. Please use the linked build for the laptop comparison if the earlier build fails, and report each result separately.
+
 ### 8. Is the scope beyond halwa approved?
 
 `main` now has recipe covers (photos), Urdu, PDF export, a gallery and a Palak chicken sample. AGENTS.md hard rule 10 freezes scope to halwa, with no photo features until the halwa path passes all gates, and the live gates (R9, real microphone, 12 clips) are still open. Keep these features, hide them for the demo, or record a decision that changes the freeze?
