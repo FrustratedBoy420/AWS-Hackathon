@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Miraaz private single-household pilot. Host and storage only. See deploy/aws/README.md.
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Private IPv4 subnet in VpcId with approved HTTPS egress
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: Approved x86_64 Linux AMI with Python 3.13, systemd and SSM Agent
+  RootDevice:
+    Type: String
+    Description: AMI RootDeviceName from describe-images
+    AllowedPattern: '/dev/[a-z0-9]+'
+  ProfileName:
+    Type: String
+    Description: Existing EC2 instance profile for SSM and read access to release artifacts
+    AllowedPattern: '[A-Za-z0-9+=,.@_-]+'
+  InstanceType:
+    Type: String
+    Default: m7i.xlarge
+    AllowedValues: [m7i.xlarge, m7i.2xlarge, m6i.xlarge, m6i.2xlarge]
+  RestoreSnapshot:
+    Type: String
+    Default: ''
+    AllowedPattern: '(^$|^snap-[a-f0-9]+$)'
+    Description: Optional encrypted snapshot of a stopped Miraaz data volume in this Region
+Conditions:
+  Restore: !Not [!Equals [!Ref RestoreSnapshot, '']]
+Resources:
+  HostGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: No inbound traffic. HTTPS for SSM and artifact retrieval.
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+  Host:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref ProfileName
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: false
+          DeleteOnTermination: true
+          SubnetId: !Ref SubnetId
+          GroupSet: [!GetAtt HostGroup.GroupId]
+      BlockDeviceMappings:
+        - DeviceName: !Ref RootDevice
+          Ebs:
+            Encrypted: true
+            DeleteOnTermination: true
+            VolumeSize: 40
+            VolumeType: gp3
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-cookbook'
+  Cookbook:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AvailabilityZone: !GetAtt Host.AvailabilityZone
+      Encrypted: true
+      VolumeType: gp3
+      Size: 20
+      SnapshotId: !If [Restore, !Ref RestoreSnapshot, !Ref 'AWS::NoValue']
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-data'
+  DataAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      Device: /dev/sdf
+      InstanceId: !Ref Host
+      VolumeId: !Ref Cookbook
+Outputs:
+  InstanceId:
+    Value: !Ref Host
+  DataVolumeId:
+    Value: !Ref Cookbook
