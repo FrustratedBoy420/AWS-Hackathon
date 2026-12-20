@@ -10,6 +10,8 @@ import re
 import unicodedata
 
 _SPACE_RE = re.compile(r"\s+")
+_MEASURE_RE = re.compile(r"(?<!\S)(\d{1,8}(?:\.\d{1,6})?)([^\d\s]\S*)")
+_JOINERS = str.maketrans("", "", "\u200c\u200d\ufeff")
 
 # Quantities (canonical keys) and multiplier modifiers.
 QTY_WORDS: dict[str, float] = {
@@ -235,6 +237,7 @@ COOK_VERBS: dict[str, str] = {
     "ubalne": "ubalna",
     "ubalna": "ubalna",
     "उबालो": "ubalna",
+    "उबालें": "ubalna", "उबालिए": "ubalna", "उबालिये": "ubalna",
     "उबालना": "ubalna",
     "galao": "galana",
     "galaao": "galana",
@@ -254,7 +257,7 @@ COOK_VERBS: dict[str, str] = {
     "चलाना": "chalana",
 }
 PREP_VERBS: dict[str, str] = {
-    "लेना": "lena", "ले": "lena", "लिया": "lena", "लिये": "lena", "लीजिए": "lena",
+    "लेना": "lena", "ले": "lena", "लिया": "lena", "लीजिए": "lena",
     "take": "lena", "took": "lena", "lena": "lena",
     "पीसेंगे": "peesna", "काटे": "kaatna", "काटें": "kaatna",
     "chop": "kaatna", "chopped": "kaatna", "cut": "kaatna",
@@ -267,6 +270,7 @@ PREP_VERBS: dict[str, str] = {
     "kaatna": "kaatna",
     "kaatiye": "kaatna",
     "काटो": "kaatna",
+    "काटिए": "kaatna", "काटिये": "kaatna",
     "काट": "kaatna",
     "काटना": "kaatna",
     "peeso": "peesna",
@@ -274,6 +278,7 @@ PREP_VERBS: dict[str, str] = {
     "peesna": "peesna",
     "peesi": "peesna",
     "पीसो": "peesna",
+    "पीसें": "peesna", "पीसिए": "peesna", "पीसिये": "peesna",
     "पीस": "peesna",
     "पीसना": "peesna",
     "bhigo": "bhigona",
@@ -393,6 +398,7 @@ _MISC_VARIANTS: dict[str, str] = {
     "वापस": "wapas",
     "waapas": "wapas",
     "न": "na",
+    "ना": "na",
     "आए": "aaye",
     "आये": "aaye",
     "बनाओ": "banao",
@@ -429,7 +435,7 @@ CANON: dict[str, str] = _merge(
     PREP_VERBS,
 )
 
-NEGATION: set[str] = {"nahi", "mat"}
+NEGATION: set[str] = {"nahi", "mat", "na"}
 HYPOTHETICAL: set[str] = {"agar", "yadi"}
 TRANSITION: set[str] = {"ab", "bas", "phir"}
 CUE_CONNECTORS: set[str] = {"jab", "tab", "tak"}
@@ -439,20 +445,32 @@ _FUTURE_ENDINGS: tuple[str, ...] = ("enge", "engi", "enga", "unga", "ungi", "oge
 
 
 def normalize(text: str) -> str:
-    """NFC, lowercase, punctuation (incl. Devanagari danda) to spaces, collapse spaces."""
-    nfc = unicodedata.normalize("NFC", text).lower()
+    """Normalize for matching only. Keep the literal transcript for evidence."""
+    nfc = unicodedata.normalize("NFC", text.translate(_JOINERS)).lower()
     # A decimal point inside an amount must not turn 2.5 into a range of 2–5.
     kept = "".join(
         ch if ch == "." and i and nfc[i-1].isdigit() and nfc[i+1:i+2].isdigit()
         else " " if unicodedata.category(ch).startswith("P") else ch
         for i, ch in enumerate(nfc)
     )
-    return _SPACE_RE.sub(" ", kept).strip()
+    # Split only known measures, keeping the raw and canonical token indices aligned.
+    spaced = _MEASURE_RE.sub(
+        lambda m: f"{m[1]} {m[2]}" if m[2] in UNITS else m[0], kept
+    )
+    return _SPACE_RE.sub(" ", spaced).strip()
 
 
 def tokens(text: str) -> list[str]:
     """Normalize, split on spaces, and map each word to its canonical token."""
-    return [CANON.get(word, word) for word in normalize(text).split()]
+    words = [CANON.get(word, word) for word in normalize(text).split()]
+    # An isolated model action or a verb after an ingredient can mean "took".
+    # In purpose clauses ("के लिये", "उसके लिए") it is not a prep action.
+    for i, word in enumerate(words):
+        if word in {"लिए", "लिये", "liye", "liya"} and (
+            i == 0 or words[i-1] in INGREDIENTS.values()
+        ):
+            words[i] = "lena"
+    return words
 
 
 def is_future_verb(token: str) -> bool:

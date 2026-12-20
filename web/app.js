@@ -184,7 +184,7 @@ function renderSaved() {
   $("pdf").hidden = $("edit-photo").hidden = !data.saved_at;
   $("edit-photo").querySelector("span").textContent = t($("backdrop").hidden ? "photo" : "changePhoto");
   $("cook").hidden = !data.saved_at || !data.state.steps.length;
-  renderRecipe($("view-card"), data.state, data.history, data);
+  renderRecipe($("view-card"), data.state, data.history, data, $("copy-edit").hidden ? null : editCopy);
   if (data.state.stopped && !data.saved_at) {
     for (const q of data.state.questions) {
       if (q.status !== "expired" || !q.pending_proposal_json) continue;
@@ -393,13 +393,25 @@ initWriter(async payload => {
   await openRecipe(result.session_id);
 });
 $("write-copy").onclick = () => writeRecipe(currentRecipe);
-$("copy-edit").onclick = () => {
+$("copy-edit").onclick = () => editCopy();
+function editCopy(lineId, phrase) {
   silence();
   message("edit-error", "");
   $("edit-title").value = currentRecipe.state.dish || "";
-  $("edit-text").value = currentRecipe.evidence.filter(u => !u.id.includes(".")).map(u => u.text).join("\n");
+  const lines = currentRecipe.evidence.filter(u => !u.id.includes("."));
+  const editor = $("edit-text");
+  editor.value = lines.map(u => u.text).join("\n");
   $("edit-dialog").showModal();
-};
+  const index = lines.findIndex(u => u.id === lineId);
+  if (index < 0) return;
+  const text = lines[index].text;
+  const offset = text.indexOf(phrase);
+  // If the phrase repeats, select the complete line instead of guessing which one.
+  const exact = offset >= 0 && offset === text.lastIndexOf(phrase);
+  const start = lines.slice(0, index).reduce((n, u) => n + u.text.length + 1, 0) + (exact ? offset : 0);
+  editor.focus();
+  editor.setSelectionRange(start, start + (exact ? phrase.length : text.length));
+}
 $("edit-cancel").onclick = () => $("edit-dialog").close();
 $("edit-form").onsubmit = event => {
   event.preventDefault();

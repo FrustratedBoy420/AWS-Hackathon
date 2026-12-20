@@ -37,7 +37,7 @@ def _norm(text: str) -> str:
 
 def _in(part: str, whole: str) -> bool:
     p = _norm(part)
-    return bool(p) and p in _norm(whole)
+    return bool(p) and f" {p} " in f" {_norm(whole)} "
 
 
 def _canon_ingredient(name: str | None) -> str | None:
@@ -55,14 +55,12 @@ def _canon_unit(unit: str | None) -> str | None:
 
 
 def _kind(action: str) -> tuple[str, StepKind]:
+    if rules.is_reserve_phrase(action):
+        return "reserve", "prep"
     toks = lx.tokens(action)
-    for t in toks:
-        if t in set(lx.COOK_VERBS.values()):
-            return t, "cook"
-        if t in set(lx.PREP_VERBS.values()):
-            return t, "prep"
-        if t in set(lx.ADD_VERBS.values()):
-            return t, "add"
+    verb, kind = rules.primary_verb(toks)
+    if verb:
+        return verb, kind
     return (toks[0] if toks else _norm(action)), "add"
 
 
@@ -84,10 +82,20 @@ def from_model(raw: str, state: SessionState, utt: Utterance) -> Proposal | Reje
 
     if isinstance(m, ModelAdd):
         amt = None
+        unit = _canon_unit(m.unit)
         if m.amount_text is not None:
             if not _in(m.amount_text, utt.text):
                 return rej("evidence_not_in_utterance", "amount_text")
-            amt = rules.parse_amount(m.amount_text)
+            literal = _norm(m.amount_text)
+            if literal in {"a", "an"}:
+                # An article denotes one only when the cook also said the measure.
+                words = lx.tokens(utt.text)
+                if not unit or not any(
+                    word == literal and following == unit
+                    for word, following in zip(words, words[1:], strict=False)
+                ):
+                    return rej("evidence_not_in_utterance", "article and unit")
+            amt = rules.parse_amount(m.amount_text, unit)
         if m.cue_text is not None and not _in(m.cue_text, utt.text):
             return rej("evidence_not_in_utterance", "cue_text")
         action, kind = _kind(m.action)
@@ -95,7 +103,7 @@ def from_model(raw: str, state: SessionState, utt: Utterance) -> Proposal | Reje
             **base, "op": "add", "ingredient": _canon_ingredient(m.ingredient), "action": action,
             "step_kind": kind, "phase": m.phase, "amount_text": m.amount_text,
             "qty": amt.qty if amt else None, "qty_max": amt.qty_max if amt else None,
-            "unit": _canon_unit(m.unit) or (amt.unit if amt else None), "cue_text": m.cue_text})
+            "unit": unit or (amt.unit if amt else None), "cue_text": m.cue_text})
 
     if isinstance(m, ModelCorrect):
         cid = step_id_for(m.entry_id)

@@ -86,19 +86,19 @@ def _amount_after(toks: list[str], raw: list[str], i: int) -> Amount | None:
     return Amount(qty, qmax, text, unit, i, k)
 
 
-def parse_amount(text: str) -> Amount | None:
+def parse_amount(text: str, unit: str | None = None) -> Amount | None:
     """Parse a spoken amount on its own: "dhai" -> 2.5, "teen chaar" -> 3..4, "thodi" -> None."""
     toks = lx.tokens(text)
     raw = lx.normalize(text).split()
     if not toks or len(toks) != len(raw):
         return None
-    amt = _amount_after(toks, raw, 0)
-    if amt is not None:
-        return amt
-    if toks[0] in _QUAL:
-        unit = toks[1] if len(toks) > 1 and toks[1] in _UNITS else None
-        return Amount(None, None, toks[0], unit, 0, len(toks))
-    return None
+    # The model may separate the unit from a literal article, mixed number or range.
+    # Require a full match so a longer amount cannot be reduced to its first number.
+    if unit is not None and unit in _UNITS and toks[-1] not in _UNITS:
+        toks.append(unit)
+        raw.append(unit)
+    full = _amount_before(toks, raw, len(toks))
+    return full if full and full.start == 0 and full.end == len(toks) else None
 
 
 def _amount_before(toks: list[str], raw: list[str], end: int, start: int = 0) -> Amount | None:
@@ -159,8 +159,9 @@ def _future_canon(tok: str) -> str:
     return tok
 
 
-def _verbs(toks: list[str], lo: int, hi: int) -> tuple[str | None, StepKind]:
-    rng = [_future_canon(t) for t in toks[lo:hi]]
+def primary_verb(toks: list[str]) -> tuple[str | None, StepKind]:
+    """Normalize compound actions consistently in model proposals and spoken evidence."""
+    rng = [_future_canon(t) for t in toks]
     if c := next((t for t in rng if t in _COOK), None):
         return c, "cook"
     if p := next((t for t in rng if t in _PREP), None):
@@ -168,6 +169,11 @@ def _verbs(toks: list[str], lo: int, hi: int) -> tuple[str | None, StepKind]:
     if a := next((t for t in rng if t in _ADD), None):
         return a, "add"
     return None, "add"
+
+
+def is_reserve_phrase(text: str) -> bool:
+    return bool(re.search(r"(?<!\w)(?:अलग रख|alag rakh|set aside|reserve)(?:\s|$)",
+                          lx.normalize(text)))
 
 
 def _is_future(raw: list[str]) -> bool:
@@ -182,7 +188,11 @@ def _phase(toks: list[str], raw: list[str], future: bool) -> Phase:
         return "instruction"
     verbs = _ADD | _COOK | _PREP
     for i, (t, w) in enumerate(zip(toks, raw, strict=True)):
-        if t in verbs and (w.endswith(("o", "ो", "िए", "ें")) or
+        if w in {"लिए", "लिये"}:  # Past tense shares the polite imperative suffix.
+            continue
+        if t in verbs and i == len(raw) - 1 and w.endswith("ना"):
+            return "instruction"
+        if t in verbs and (w.endswith(("o", "ो", "िए", "ें", "िये", "एँ", "इए", "इये")) or
                            (i + 1 < len(raw) and raw[i + 1] in {"do", "dijiye", "dena"})):
             return "instruction"
     return "completed"
@@ -381,7 +391,7 @@ def propose(
     # 7. Additions, instructions and plans.
     cue, lo, hi = _cue_split(text, toks)
     ing_i = next((i for i in range(lo, hi) if toks[i] in _INGREDIENTS), None)
-    verb, kind = _verbs(toks, lo, hi)
+    verb, kind = primary_verb(toks[lo:hi])
     if ing_i is None:
         return None
     # A compound list without separate instructions cannot be attached safely.
@@ -390,14 +400,11 @@ def propose(
     if re.search(r"\d\s*[/⁄]\s*\d|[¼½¾]|\d,\d", text):
         return None
     amt = _amount_before(toks, raw, ing_i, lo)
-    reserve = re.search(r"(?<!\w)(?:अलग रख|alag rakh|set aside|reserve)(?:\s|$)", norm)
+    reserve = is_reserve_phrase(text)
     if reserve:
         verb, kind = "reserve", "prep"
     elif words & {"रख", "रखा", "रखी", "rakh", "rakha", "rakhi"}:
         return None
-    if verb is None and amt and ing_i+1 < hi and raw[ing_i+1] in {"लिए", "liye", "liya"}:
-        # Hindi "के लिए" is a purpose clause, never evidence that anything was taken.
-        verb, kind = "lena", "prep"
     if verb is None:
         if not amt or amt.start != lo or ing_i != hi - 1:
             return None

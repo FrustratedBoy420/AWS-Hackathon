@@ -2,6 +2,21 @@
 
 Run on a single computer for one household. Open <http://127.0.0.1:8765/> on that computer. Keep the cookbook and model server on loopback. There is no multi-user login or public sharing service.
 
+## Check a prepared laptop offline
+
+In the project root, run the command for your system. Add `--mode voice` to check Whisper without Qwen, or `--mode text` to skip all model checks.
+
+| System | Read-only check |
+|---|---|
+| Windows PowerShell | `py -3.13 deploy/install.py --check-assets` |
+| Linux | `python3.13 deploy/install.py --check-assets` |
+
+This check uses the Python standard library. It reads the project Python executable, installed package metadata for direct pins, and files required by the selected mode. It does not create a virtual environment, install packages, download files, start services or open a cookbook. A fresh ZIP will report missing prerequisites until setup is complete.
+
+- **OK** means the stated check passed. The default weights must match their SHA-256 pins. Whisper metadata uses file sizes. The check only inspects executable presence and permissions for Python and llama-server. If you use `--whisper-dir`, the report marks those custom files as unverified.
+- **MISSING** or **INVALID** means the corresponding file or package needs attention. Restore it from a trusted copy or complete setup below. The check returns exit code 1 for these failures, 0 on success and 2 for invalid arguments.
+- To test actual inference on an installed machine, run `.\.venv\Scripts\python.exe -m scripts.launch --check` on Windows or `.venv/bin/python -m scripts.launch --check` on Linux. Use the same mode and overrides. This starts the selected models and uses temporary recipe data.
+
 ## Install and start
 
 Use Python 3.13 on x64 Linux or Windows. On Linux install the distribution’s Python venv support or have uv on PATH. Extract the ZIP into a writable folder, enter the Miraaz directory and run one command.
@@ -18,7 +33,7 @@ On Windows use `py -3.13 deploy/install.py`. The installer uses uv if available,
 | Voice | `python3.13 deploy/install.py --mode voice` | Whisper and rules, including recording imports |
 | Text | `python3.13 deploy/install.py --mode text` | Typed capture, replay and rules without model downloads |
 
-All modes support written recipes, review, local covers, cooking mode and multilingual PDF downloads. To verify without launching the app, append `--check`. Startup checks use temporary recipe data and leave an empty ownership file in the data directory. Use Ctrl+C to stop. After installation, use `.venv/bin/python -m scripts.launch` or on Windows `.venv\Scripts\python.exe -m scripts.launch` with the same mode and paths to run offline.
+All modes support written recipes, review, local covers, cooking mode and multilingual PDF downloads. Appending `--check` to the installer still installs dependencies and prepares models. It exits after the startup trial without serving the app. Startup checks use temporary recipe data and leave an empty ownership file in the data directory. Use Ctrl+C to stop. After installation, use `.venv/bin/python -m scripts.launch` or on Windows `.venv\Scripts\python.exe -m scripts.launch` with the same mode and paths to run offline.
 
 - Use `--data DIRECTORY` for a persistent private directory outside the application. The default is `data` under the application root. Always supply the same directory when upgrading.
 - `--port` changes the app port. `--model-port` changes the separate local model port. Use a free port. The full launcher starts and stops its own model process.
