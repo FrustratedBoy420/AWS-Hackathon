@@ -836,7 +836,8 @@ $("nav-list").onclick = () => {
   $("library").focus();
   $("library").scrollIntoView();
 };
-if (location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+if (document.documentElement.dataset.cloudStorage === "true" ||
+    (location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(location.hostname))) {
   for (const name of ["consent", "local", "photoHint"]) {
     document.querySelector('[data-i18n="' + name + '"]').dataset.i18n = "hosted_" + name;
   }
