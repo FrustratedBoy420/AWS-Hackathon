@@ -4,6 +4,12 @@ Miraaz keeps a recipe while a cook explains gajar ka halwa in Hindi, English or 
 
 This is a single-machine prototype. Typed input and sample text replay work without model downloads. Live microphone and WAV replay need local Whisper weights. The optional agent uses the open-source AWS Strands SDK with a local llama.cpp server. No AWS credentials or paid inference are required.
 
+## Deploy the local app
+
+From a checkout or extracted release with Python 3.13, run `python3.13 deploy/install.py` on Linux or `py -3.13 deploy/install.py` on Windows. This sets up the environment, downloads and verifies the local models, launches llama.cpp, warms the services and checks the sample correction, cue, restart and exports. Open <http://127.0.0.1:8765/> after startup.
+
+Choose `--mode voice` for Whisper with rules or `--mode text` for a laptop without models. Use `--check` to verify and exit. See [deployment, service management and recovery](deploy/README.md) for offline startup, private storage, the optional Linux user service and the verification procedure. Package the committed app with `python scripts/package_release.py ../Miraaz-release.zip` using a new output filename.
+
 ## Import audio
 
 With Whisper enabled, choose **Import a recording** in the recipe book. Review the timestamped transcript, play retained voice clips and correct a separate text copy if needed. [Recording setup and verification](docs/RECORDINGS.md) covers phone files, offline setup, privacy, cancellation and testing. The explicit recording language is separate from the screen language.
@@ -38,6 +44,8 @@ In **Type lines**, use the cook lines from [the demo fixture](fixtures/halwa.jso
 For an existing checkout, run `python -m pip install -r requirements-dev.txt` again in the activated environment to install the image, recording and PDF dependencies. Restart the app after updating.
 
 - Choose **English**, **हिन्दी** or **اردو** in the header. The browser remembers your interface language. The original quotes stay intact. Switching languages does not change speech recognition.
+- Use **Write a recipe** for precise instructions in your own words. Choose **Edit steps in a copy** on a finished capture to add, remove or reorder steps and enter amounts and cues directly. Review the new draft before saving. Original evidence and custom photos stay with the original.
+- Search the book by dish name. Filter for saved recipes, drafts needing review or incomplete recipes. A saved incomplete recipe belongs to both saved and incomplete views.
 - Open a saved recipe and choose **Add photo** or **Change photo**. Pick one of the seven kitchen photos or a still JPEG, PNG or WebP up to 8 MiB and 24 megapixels. The recipe book shows a thumbnail and the open recipe shows a full-width cover.
 - A custom cover and thumbnail stay in the local database until replaced, removed or deleted with the recipe. The seven included photos are public app assets. Palak chicken and mutton nihari use matching default photos.
 - Select **Download PDF** on a saved recipe. The A4 file uses the selected interface language, current cover, ingredients, corrected amounts and steps. Cooking cues stay in the cook’s words. Incomplete recipes carry a warning. Review the photo and quotes before sharing. Deleting the recipe leaves downloaded files on your device.
@@ -46,7 +54,7 @@ For an existing checkout, run `python -m pip install -r requirements-dev.txt` ag
 ## Use local audio and the recipe agent
 
 1. Run `python scripts/fetch_models.py whisper` for faster-whisper small. For the agent also run `python scripts/fetch_models.py qwen`. The script checks the pinned weight digests. Downloads require access to Hugging Face and its file hosts.
-2. For the agent, run llama.cpp b13368 with the Qwen3.5-4B Q4_K_M GGUF in a separate terminal. On Windows, `python scripts/fetch_models.py llama` installs the pinned Windows binary at `tools/llama.cpp-b13368/llama-server.exe`. Other operating systems need a compatible native llama-server on PATH.
+2. For the agent, run llama.cpp b13368 with the Qwen3.5-4B Q4_K_M GGUF in a separate terminal. On Windows, `python scripts/fetch_models.py llama` installs the pinned Windows binary at `tools/llama.cpp-b13368/llama-server.exe`. On Linux x64 the same command installs the CPU build at `tools/llama.cpp-b13368/llama-b13368/llama-server`. Use the full executable path in the example below if it is outside PATH.
 3. Start the app with the desired flags. In PowerShell set each flag with `$env:NAME = "value"` before running the module. Omit MIRAAZ_AGENT to use rules alone. Omit MIRAAZ_ASR to use typed input or sample text only.
 
 ```bash

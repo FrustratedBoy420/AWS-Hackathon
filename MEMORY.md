@@ -146,3 +146,7 @@ Synthetic audio only: Windows TTS voice "Microsoft Zira Desktop" (English, the o
 
 ### Recipe PDF · 20 Dec
 - The owner requested PDF export. Saved recipes use the local Typst template and the web cookbook’s translations and fonts. Rerun the requirements installation on existing machines. Downloaded copies are outside the app’s deletion scope.
+
+### Household release · 20 Dec
+- PR #14 merged. The next release adds explicit written drafts, microphone language selection, recipe search and local service management. The launcher runs a disposable end-to-end check before startup. Keep the data directory private and use the same path after upgrades.
+- The Linux CPU runtime archive for llama.cpp build 13368 was verified against its published SHA-256. Real Qwen execution still needs the pinned weights. See BUILD-STATUS.md for the voice and SDK evidence.

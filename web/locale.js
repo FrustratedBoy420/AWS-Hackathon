@@ -1,5 +1,26 @@
 // Interface copy only. Never translate or rewrite evidence, model data or user-entered names.
 const copy = {
+  written: ["Written recipe", "लिखी हुई रेसिपी", "اپنی تحریر"],
+  writeNew: ["Write a recipe", "रेसिपी लिखें", "ترکیب لکھیں"],
+  writeCopy: ["Edit steps in a copy", "कॉपी में चरण बदलें", "نقل میں مراحل بدلیں"],
+  writeHelp: ["Write each step as an instruction. Check any planned steps before saving. Your words stay in the original language. The new draft has no audio or custom photo.", "हर चरण को निर्देश के रूप में लिखें। सहेजने से पहले आगे के चरण जाँचें। आपके शब्द उसी भाषा में रहेंगे। नए मसौदे में ऑडियो या आपकी तस्वीर नहीं होगी।", "ہر مرحلہ ہدایت کے طور پر لکھیں۔ محفوظ کرنے سے پہلے آئندہ کے مراحل دیکھ لیں۔ آپ کے الفاظ اسی زبان میں رہیں گے۔ نئے مسودے میں آواز یا آپ کی تصویر نہیں ہوگی۔"],
+  recipeTitle: ["Dish name", "पकवान का नाम", "پکوان کا نام"],
+  addStep: ["Add a step", "चरण जोड़ें", "مرحلہ شامل کریں"],
+  moveUp: ["Move up", "ऊपर करें", "اوپر کریں"],
+  moveDown: ["Move down", "नीचे करें", "نیچے کریں"],
+  removeStep: ["Remove", "हटाएँ", "ہٹائیں"],
+  reviewDraft: ["Review draft", "मसौदा जाँचें", "مسودہ دیکھیں"],
+  unfinished: ["This recipe is incomplete", "यह रेसिपी अधूरी है", "یہ ترکیب نامکمل ہے"],
+  ingredientName: ["Ingredient", "सामग्री", "جزو"],
+  measure: ["Amount and unit", "मात्रा और इकाई", "مقدار اور اکائی"],
+  cueOptional: ["What to look for first (optional)", "पहले क्या देखें (वैकल्पिक)", "پہلے کیا دیکھیں (اختیاری)"],
+  needIngredient: ["Enter an ingredient for this amount.", "इस मात्रा के लिए सामग्री लिखें।", "اس مقدار کے لیے جزو لکھیں۔"],
+  writeError: ["The draft couldn’t be created. Check the name and instructions and try again.", "मसौदा नहीं बना। नाम और निर्देश जाँचकर फिर कोशिश करें।", "مسودہ نہیں بنا۔ نام اور ہدایات دیکھ کر دوبارہ کوشش کریں۔"],
+  findRecipe: ["Find by name", "नाम से ढूँढें", "نام سے تلاش کریں"],
+  filterStatus: ["Show", "दिखाएँ", "دکھائیں"],
+  allRecipes: ["All recipes", "सभी रेसिपियाँ", "سب ترکیبیں"],
+  clearFind: ["Clear", "साफ़ करें", "صاف کریں"],
+  noMatches: ["No matching recipes", "कोई रेसिपी नहीं मिली", "کوئی ترکیب نہیں ملی"],
   imported: ["Imported audio", "रिकॉर्डिंग", "ریکارڈنگ"],
   edited: ["Edited text", "संपादित पाठ", "ترمیم شدہ تحریر"],
   editCopy: ["Correct a copy", "कॉपी में सुधारें", "نقل میں ترمیم کریں"],
@@ -209,7 +230,8 @@ export function kitchenCover(name) {
   if (["mutton nihari", "मटन निहारी", "مٹن نہاری"].includes(title)) return "nihari";
   return null;
 }
-export function dish(name) {
+export function dish(name, mode) {
+  if (mode === "written" && name) return name;
   if (!name) return t("untitled");
   if (name.toLowerCase() === "gajar ka halwa") return t("dish");
   if (kitchenCover(name)) return t(kitchenCover(name));

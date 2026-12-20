@@ -245,6 +245,8 @@ class Imports:
                     await self.pipe.stop(sid)
                 except Exception:
                     job.error = "importFailed"
+                finally:
+                    self.pipe.forget(sid)
             job.stage = ("failed" if job.error else
                          "cancelled" if job.processed < job.total else "done")
 

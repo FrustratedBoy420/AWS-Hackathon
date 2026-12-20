@@ -17,13 +17,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from server import covers, pdf
+from server import covers, pdf, written
 from server.asr import LiveSpeech, SpeechEngine
 from server.contracts import AudioSink, Delta, Pipeline, Utterance
 from server.imports import Imports
 from server.local import LocalAccess
 from server.pipeline import RealPipeline
 from server.recordings import locate, reconcile
+from server.runtime import household
 
 log = logging.getLogger("miraaz.app")
 
@@ -38,7 +39,8 @@ class StartMsg(BaseModel):
     clips_allowed: bool = Field(False, strict=True)
     mode: Literal["live", "replay", "typed", "wav"] = "live"
     consent: bool = Field(False, strict=True)
-    dish: Literal["gajar ka halwa"] | None = None
+    dish: str | None = Field(None, max_length=100)
+    language: Literal["hi", "en", "auto"] = "auto"
     fixture: str = Field(default="halwa", pattern=r"^[A-Za-z0-9_-]{1,40}$")
     speed: float = Field(default=1.0, gt=0, le=10000)
 
@@ -156,12 +158,21 @@ def create_app(
     if real:
         app.include_router(covers.routes(real.store))
         app.include_router(pdf.routes(real.store))
+        app.include_router(written.routes(real.store))
         real.store.recover()
         reconcile(real.store, clips_dir)
 
     @app.get("/api/capabilities")
     async def capabilities() -> dict[str, bool]:
         return {"speech": speech is not None}
+
+    @app.get("/readyz", include_in_schema=False)
+    async def ready() -> Response:
+        # Only status, never model details, session IDs or user content.
+        if real is None or not await asyncio.to_thread(real.store.ready):
+            return Response(status_code=503)
+        check = getattr(real.agent, "ready", None)
+        return Response(status_code=503 if check and not await check() else 204)
 
     @app.get("/api/health")
     async def health() -> dict[str, object]:
@@ -364,13 +375,13 @@ def create_app(
             state = await pipeline.start(s.id, msg.clips_allowed)
             if real:
                 real.store.begin_capture(s.id, msg.mode)
-                if msg.dish:
-                    state = real.title(s.id, msg.dish)
+                if msg.dish and msg.dish.strip():
+                    state = real.title(s.id, msg.dish.strip())
             await s.send([Delta(type="state", session_id=s.id, state=state)])
             if msg.mode in ("live", "wav") and speech:
                 s.live = LiveSpeech(speech, s.id, pipeline, s.send,
                                     clips_dir if state.clips_allowed else None,
-                                    replay=msg.mode == "wav")
+                                    replay=msg.mode == "wav", language=msg.language)
             s.tasks.append(asyncio.create_task(ticker(s)))
             if msg.mode == "replay":
                 s.tasks.append(asyncio.create_task(replay(s, msg.fixture, msg.speed)))
@@ -415,6 +426,8 @@ def create_app(
         elif isinstance(msg, StopMsg):
             await finish(s, drain=True)
             state = await pipeline.stop(s.id)
+            if real and not state.steps:
+                real.store.incident(s.id, "noMethod")
             active.pop(s.id, None)
             await s.send([Delta(type="state", session_id=s.id, state=state)])
         return True
@@ -433,6 +446,8 @@ def create_app(
                 if data is not None:
                     if started and not s.paused and not s.stopped and s.mode in ("live", "wav"):
                         if len(data) != FRAME_HEADER + 1024:
+                            if real:
+                                real.store.incident(s.id, "missing_audio")
                             await s.error("invalid_audio_frame")
                             continue
                         seq = int.from_bytes(data[:FRAME_HEADER], "little")
@@ -479,6 +494,8 @@ def create_app(
                 with contextlib.suppress(Exception):
                     await pipeline.stop(s.id)
             active.pop(s.id, None)
+            if real and started:
+                real.forget(s.id)
             with contextlib.suppress(RuntimeError, WebSocketDisconnect):
                 await ws.close()
 
@@ -502,10 +519,11 @@ def main() -> None:
     else:
         from server.store import Store
 
-        data = Path(__file__).resolve().parent.parent / "data"
-        data.mkdir(exist_ok=True)
+        root = Path(__file__).resolve().parent.parent
+        data = Path(os.environ.get("MIRAAZ_DATA", root / "data"))
+        data.mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.environ.get("MIRAAZ_ASR") == "1":
-            default = data.parent / "models" / "faster-whisper-small"
+            default = root / "models" / "faster-whisper-small"
             speech = SpeechEngine.local(Path(os.environ.get("MIRAAZ_WHISPER_DIR", default)))
         agent = None
         if os.environ.get("MIRAAZ_AGENT") == "1":
@@ -516,7 +534,13 @@ def main() -> None:
             from server.warmup import warmup
 
             print("Local warm-up (ms)", warmup(speech, agent), flush=True)
-        pipeline = RealPipeline(Store(data / "miraaz.db"), agent)
+        with household(data), contextlib.closing(Store(data / "miraaz.db")) as store:
+            pipeline = RealPipeline(store, agent)
+            app = create_app(pipeline, speech=speech, protected=True,
+                             fixtures_dir=root / "fixtures", clips_dir=data / "clips/cues")
+            uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("MIRAAZ_PORT", "8000")),
+                        access_log=False, proxy_headers=False, ws_max_size=65536)
+        return
     port = int(os.environ.get("MIRAAZ_PORT", "8000"))
     uvicorn.run(create_app(pipeline, speech=speech, protected=True),
                 host="127.0.0.1", port=port, access_log=False)

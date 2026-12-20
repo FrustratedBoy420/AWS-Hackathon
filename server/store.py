@@ -151,6 +151,9 @@ class Store:
         self._conn = sqlite3.connect(self._path, check_same_thread=False, isolation_level=None)
         self._conn.row_factory = sqlite3.Row
         with self._lock:
+            if self._conn.execute("PRAGMA user_version").fetchone()[0] > 1:
+                self._conn.close()
+                raise RuntimeError("This cookbook needs a newer Miraaz release.")
             if self._path != ":memory:":
                 self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute("PRAGMA synchronous=FULL")
@@ -158,6 +161,14 @@ class Store:
             self._conn.execute("PRAGMA secure_delete=ON")
             self._conn.executescript(_SCHEMA)
             self._conn.execute("PRAGMA user_version=1")
+
+    def ready(self) -> bool:
+        with self._lock:
+            try:
+                self._conn.execute("SELECT session_id FROM sessions LIMIT 1").fetchone()
+                return True
+            except sqlite3.Error:
+                return False
 
     def close(self) -> None:
         with self._lock:
@@ -238,6 +249,49 @@ class Store:
 
     # ---- state ----------------------------------------------------------
 
+    def _append_revisions(self, session_id: str, result: ApplyResult) -> None:
+        self._conn.executemany(
+            "INSERT INTO revisions (session_id, rev, op, step_id, field, old_value,"
+            " new_value, utterance_id, decided_by, proposal_json)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            [
+                (
+                    session_id,
+                    r.rev,
+                    r.op,
+                    r.step_id,
+                    r.field,
+                    _dump_value(r.old_value),
+                    _dump_value(r.new_value),
+                    r.utterance_id,
+                    r.decided_by,
+                    r.proposal_json,
+                )
+                for r in result.revisions
+            ],
+        )
+
+    def create_written(self, result: ApplyResult, evidence: list[Utterance],
+                       incomplete: bool) -> None:
+        """Create all evidence, journal and projection rows together or none of them."""
+        sid = result.state.session_id
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self.create_session(sid, False)
+                self.begin_capture(sid, "written")
+                for utt in evidence:
+                    if utt.session_id != sid or not self.add_utterance(utt):
+                        raise ValueError("Invalid written evidence")
+                if incomplete:
+                    self.incident(sid, "unfinished")
+                self._append_revisions(sid, result)
+                self._write_state(result.state)
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
+
     def commit(self, session_id: str, expected_revision: int, result: ApplyResult) -> bool:
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
@@ -248,26 +302,7 @@ class Store:
                 if cur is None or cur["revision"] != expected_revision:
                     self._conn.execute("ROLLBACK")
                     return False
-                self._conn.executemany(
-                    "INSERT INTO revisions (session_id, rev, op, step_id, field, old_value,"
-                    " new_value, utterance_id, decided_by, proposal_json)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    [
-                        (
-                            session_id,
-                            r.rev,
-                            r.op,
-                            r.step_id,
-                            r.field,
-                            _dump_value(r.old_value),
-                            _dump_value(r.new_value),
-                            r.utterance_id,
-                            r.decided_by,
-                            r.proposal_json,
-                        )
-                        for r in result.revisions
-                    ],
-                )
+                self._append_revisions(session_id, result)
                 self._write_state(result.state)
                 self._conn.execute("COMMIT")
             except BaseException:

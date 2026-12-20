@@ -151,6 +151,30 @@ def review(browser: Browser, url: str) -> None:
     print("Review target selection passed", flush=True)
 
 
+def disconnected(browser: Browser, url: str) -> None:
+    page = browser.new_page()
+    page.add_init_script("""
+      window.WebSocket = class extends WebSocket {
+        constructor(...args) { super(...args); window.socket = this; }
+      }""")
+    start(page, url)
+    page.check("[value=typed]")
+    page.click("#btn-start")
+    page.wait_for_selector("#typed-text:enabled")
+    page.fill("#typed-text", "Add a cup of milk.")
+    page.press("#typed-text", "Enter")
+    page.wait_for_selector("#live-card .steps li")
+    page.evaluate("window.socket.close()")
+    page.wait_for_selector("#recover-list")
+    page.click("#recover-list")
+    page.locator("#recipes li button").first.click()
+    page.wait_for_selector("#save:text('Save as incomplete')")
+    assert "milk" in page.inner_text("#view-card")
+    delete(page)
+    page.close()
+    print("Disconnect, return to book and incomplete recovery passed", flush=True)
+
+
 def microphone(browser: Browser, url: str) -> None:
     page = browser.new_page()
     page.add_init_script("""navigator.mediaDevices.getUserMedia = async () => {
@@ -316,6 +340,59 @@ def audio_import(browser: Browser, url: str) -> None:
     print("Audio import failure, transcript, clip and corrected text copy passed", flush=True)
 
 
+def written(browser: Browser, url: str) -> None:
+    page = browser.new_page(viewport={"width": 320, "height": 780})
+    page.goto(url)
+    page.wait_for_selector("#import-recipe")
+    for language in ("ur", "hi", "en"):
+        page.select_option("#language", language)
+        page.click("#write-new")
+        check_width(page)
+        assert page.locator("#writer").evaluate("d => d.scrollWidth <= d.clientWidth")
+        if language != "en":
+            page.keyboard.press("Escape")
+    page.fill("#writer-title", "Home rice")
+    page.fill("[name=method]", "Drain the rice")
+    page.fill("[name=cue]", "When the grains turn white")
+    page.click("#add-step")
+    page.locator("[name=method]").last.fill("Soak rice")
+    page.locator("[name=amount]").last.fill("2 small bowls")
+    page.click("#write-review")
+    page.wait_for_selector("#writer-error")
+    page.locator("[name=ingredient]").last.fill("rice")
+    page.locator("#writer button:text('Move up')").last.click()
+    page.click("#write-review")
+    page.wait_for_selector("#save")
+    assert "Soak rice" in page.locator(".steps > li").first.inner_text()
+    page.click("#save")
+    download_pdf(page, "Home rice")
+    page.click("#write-copy")
+    assert page.locator("[name=amount]").first.input_value() == "2 small bowls"
+    page.fill("#writer-title", "Rice variation")
+    page.check("#unfinished")
+    page.click("#write-review")
+    page.wait_for_selector("#save:text('Save as incomplete')")
+    page.click("#view-back")
+    page.wait_for_selector("#search")
+    page.select_option("#filter", "saved")
+    assert page.locator("#recipes li").count() == 1
+    page.fill("#search", "variation")
+    page.wait_for_selector("#matches:text('No matching')")
+    page.select_option("#filter", "incomplete")
+    page.locator("#recipes li button").first.click()
+    page.wait_for_selector("#h-view:text('Rice variation')")
+    page.click("#delete")
+    page.click("#delete-yes")
+    page.wait_for_selector("#reset-find")
+    page.click("#reset-find")
+    page.locator("#recipes li button").first.click()
+    page.wait_for_selector("#h-view:text('Home rice')")
+    check_width(page)
+    delete(page)
+    page.close()
+    print("Written steps, reorder, copy, PDF and recipe filters passed", flush=True)
+
+
 def main() -> None:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -329,8 +406,10 @@ def main() -> None:
         with server(folder, port):
             for width in (390, 1280):
                 typed(browser, url, width)
+            written(browser, url)
             language_and_covers(browser, url)
             review(browser, url)
+            disconnected(browser, url)
             microphone(browser, url)
             assert not list(folder.rglob("*.wav"))
             audio_import(browser, url)

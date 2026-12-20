@@ -232,6 +232,32 @@ def _dish(toks: list[str]) -> str | None:
     return None
 
 
+class _ContinuedAdd(Utterance):
+    """A literal measured phrase governed by the same explicit 'add' command."""
+
+
+def _measured_list(command: str) -> list[str]:
+    """Split only unambiguous additions with a separate amount AND unit per item."""
+    start = re.match(r"(?:(?:now|then|please)\s+)?add\s+", command, re.I)
+    if not start or re.search(r"\d\s*[/⁄]\s*\d|[¼½¾]|\d,\d", command):
+        return [command]
+    items = re.split(r",\s*(?:and\s+)?|\s+and\s+", command[start.end():], flags=re.I)
+    if not 2 <= len(items) <= 12:
+        return [command]
+    seen = set()
+    for item in items:
+        tokens = lx.tokens(item)
+        if len(tokens) not in (3, 4) or (len(tokens) == 4 and tokens[2] != "of"):
+            return [command]
+        if (tokens[1] not in _UNITS or tokens[-1] not in _INGREDIENTS
+                or tokens[-1] in seen
+                or (_num(tokens[0]) is None and tokens[0] not in {"a", "an"})):
+            return [command]
+        seen.add(tokens[-1])
+    items[0] = command[:start.end()] + items[0]
+    return items
+
+
 def statements(state: SessionState, utt: Utterance) -> list[Utterance]:
     q = _pending(state)
     if q is not None and q.kind == "cue":
@@ -241,16 +267,24 @@ def statements(state: SessionState, utt: Utterance) -> list[Utterance]:
     parts = [p for p in (_SPLIT.split(utt.text.strip())) if _clean(p)]
     # Separate explicit commands while retaining the parent clip and literal quotes.
     # Never split away a condition or negation that may govern the entire sentence.
-    parts = [piece for part in parts for piece in (
-        [part] if _EN_NEGATED.search(part) or set(lx.tokens(part)) & (
-            lx.NEGATION | lx.HYPOTHETICAL | {"if", "unless", "will", "would", "could"}
-        ) or part.endswith("?") else _CLAUSE.split(part)
-    )]
-    if len(parts) <= 1:
+    pieces: list[tuple[str, bool]] = []
+    for part in parts:
+        if (_EN_NEGATED.search(part) or set(lx.tokens(part)) & (
+            lx.NEGATION | lx.HYPOTHETICAL | {"if", "unless", "will", "would", "could",
+                                            "might", "yesterday", "asked"}
+        ) or part.endswith(("?", "？"))):
+            pieces.append((part, False))
+            continue
+        for command in _CLAUSE.split(part):
+            pieces.extend((piece, i > 0) for i, piece in enumerate(_measured_list(command)))
+    if len(pieces) <= 1:
         return [utt]
-    return [utt.model_copy(update={"id": f"{utt.id}.{n}", "text": p,
-                                   "segment_key": f"{utt.segment_key}.{n}"})
-            for n, p in enumerate(parts, start=1)]
+    result = []
+    for n, (text, continuation) in enumerate(pieces, start=1):
+        item = utt.model_copy(update={"id": f"{utt.id}.{n}", "text": text,
+                                      "segment_key": f"{utt.segment_key}.{n}"})
+        result.append(_ContinuedAdd.model_validate(item.model_dump()) if continuation else item)
+    return result
 
 
 def join(fragment: Utterance, nxt: Utterance) -> Utterance:
@@ -374,7 +408,7 @@ def propose(
               "qty": amt.qty if amt else None, "qty_max": amt.qty_max if amt else None,
               "amount_text": amt.text if amt else None, "unit": amt.unit if amt else None,
               "phase": _phase(toks, raw, future), "cue_text": cue}
-    if reserve and norm.startswith(("set aside ", "reserve ")):
+    if isinstance(utt, _ContinuedAdd) or (reserve and norm.startswith(("set aside ", "reserve "))):
         fields["phase"] = "instruction"
     last = state.steps[-1] if state.steps else None
     if last is not None and fields["phase"] == "completed" and last.phase == "completed" and \

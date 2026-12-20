@@ -224,3 +224,37 @@ def test_spoken_preparation_and_ranges(tmp_path: Path, monkeypatch: pytest.Monke
         assert [(s["action"], s["qty"], s["qty_max"]) for s in data["state"]["steps"]] == [
             ("lena", 4, None), ("reserve", 1, None),
             ("daalna", 2.5, None), ("daalna", 2, 3)]
+
+
+def test_measured_list_shares_verb_and_preserves_voice(tmp_path: Path,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    text = "Add 2 cups of milk, now add 1 cup of sugar, and a spoon of butter."
+    monkeypatch.setattr(imports, "intervals", lambda pcm: [(0, 16000)])
+    engine = SpeechEngine(lambda pcm: (text, "en"))
+    app = create_app(RealPipeline(Store(":memory:")), clips_dir=tmp_path, speech=engine)
+    with TestClient(app) as client:
+        job = client.post("/api/imports", headers=CONSENT | {"clips": "yes"},
+                          content=recording()).json()
+        sid = wait_for(client, job["id"])["session_id"]
+        data = client.get("/api/sessions/" + sid).json()
+        assert data["status"] == "review"
+        assert data["evidence"][0]["clip"] and data["evidence"][0]["text"] == text
+        steps = data["state"]["steps"]
+        assert [(s["ingredient"], s["qty"], s["unit"]) for s in steps] == [
+            ("doodh", 2, "cup"), ("cheeni", 1, "cup"), ("makkhan", 1, "chamach")]
+        assert all(s["phase"] == "instruction" for s in steps)
+        assert all(u["text"] in text for u in data["evidence"])
+
+
+@pytest.mark.parametrize("line", [
+    "Do not add one cup of milk and two cups of sugar.",
+    "If needed, add one cup of milk and two cups of sugar.",
+    "Add one cup of milk and sugar.",
+    "Add one cup of milk or two cups of sugar.",
+    "Add one cup of milk and two cups of sugar?",
+    "Add a cup of milk and half a spoon of sugar unless already sweet.",
+])
+def test_measured_list_does_not_infer_ambiguous_additions(line: str) -> None:
+    from tests.test_delivery import session
+
+    assert not session(line).load("s")[0].steps

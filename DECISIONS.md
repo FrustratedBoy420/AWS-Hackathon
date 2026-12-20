@@ -34,6 +34,8 @@ Each decision has a status: **Agreed** (owner endorsed, keep it), **Proposed** (
 | D-028 | 20 Dec | Add owner-requested recipe covers and English, Hindi and Urdu screens. Keep photos separate from the recipe journal and store local uploads only for saved recipes. | Owner requested | The owner approved publishing seven kitchen photographs. Gallery choices never infer recipe facts or change speech processing. | docs/COOKBOOK.md, tests/test_covers.py |
 | D-029 | 20 Dec | Support recording import through a single bounded worker. Preserve replay evidence. A transcript correction makes a separate typed draft. | Owner requested | Long files can be checked without microphone playback. Manual changes cannot fabricate recorded evidence. | docs/RECORDINGS.md, tests/test_imports.py |
 | D-030 | 20 Dec | Export saved recipes as tagged A4 PDFs using Typst, the cookbook fonts and shared localized terms. | Owner requested | Carry the selected cover, current values and cook’s cues offline. Exclude audio and transcript history. | docs/COOKBOOK.md, tests/test_pdf.py |
+| D-031 | 20 Dec | Write independent, text-only review drafts from explicit instructions and measures. | Implementation | A cook can repair unsupported speech while preserving the original evidence and correction history. | server/written.py, tests/test_written.py |
+| D-032 | 20 Dec | Deploy the local app with a single household lock and a disposable startup check. Full mode manages its own model server. | Implementation | Verify the selected mode before live capture and keep a failed agent check visible. No automatic cloud fallback. | deploy/README.md, server/preflight.py |
 
 ## Open questions for the owner
 

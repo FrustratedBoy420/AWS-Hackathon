@@ -26,10 +26,12 @@ class LocalAccess:
         origin = headers.get("origin")
         page = scope["path"] in ("/", "/index.html")
         cookie = f"miraaz={self.key}"
+        probe = scope["path"] == "/readyz" and scope.get("method") == "GET"
         denied = (
             host.split(":")[0] not in allowed
             or (origin is not None and origin != f"http://{host}")
-            or (self.protected and not page and cookie not in headers.get("cookie", "").split("; "))
+            or (self.protected and not page and not probe
+                and cookie not in headers.get("cookie", "").split("; "))
         )
         if denied:
             if scope["type"] == "websocket":

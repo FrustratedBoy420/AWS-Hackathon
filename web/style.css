@@ -289,3 +289,30 @@ html[dir=rtl]{--body:Naskh,Source,Devanagari,serif;line-height:1.7}
 #copy-edit,#edit-form{margin-block:1rem}
 .library-heading h3{flex:1 1 12rem}
 .library-heading{margin-bottom:.65rem}
+
+/* Recipe book and handwritten copies */
+#find{margin-block:1rem;padding-block:.8rem;border-block:1px solid var(--line);align-items:end}
+#find label:first-child{flex:2 1 15rem}
+#find label:nth-child(2){flex:1 1 10rem}
+#find label span,#writer label span{display:block;font-weight:600}
+#find input,#find select,#spoken,#writer textarea{width:100%;border:1px solid #887c64;border-radius:4px;background:#fffdf7;color:inherit;padding:.55rem;font:inherit}
+#spoken{margin-top:.4rem}
+#spoken-choice,#name-choice{margin-top:1rem}
+#find label{min-width:0}
+#matches{margin:0}
+#write-copy{margin-block:1rem;margin-inline-end:.5rem}
+#writer input[type=text],#writer textarea{display:block;width:100%;margin-block:.32rem .65rem;resize:vertical}
+#writer fieldset{border-block-start:1px solid var(--brass);margin:1.2rem 0 .6rem}
+#writer legend{padding-inline-end:1rem;font:600 1.55rem var(--display);color:var(--teal)}
+#writer .row button{padding-inline:.7rem;flex-grow:1}
+#writer .opt{margin-top:1.2rem}
+#unfinished{min-width:22px}
+#writer-reference{margin-bottom:1rem}
+#writer-reference ol{padding-inline-start:1.45rem}
+#writer-reference li+li{margin-top:.6rem}
+#writer textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(max-width:600px){
+  .library-heading h3{flex-basis:100%;margin-bottom:.4rem}
+  .library-heading button{flex-grow:1;padding-inline:.65rem}
+  #writer .row button{font-size:.94rem}
+}
