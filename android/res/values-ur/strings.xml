@@ -1,0 +1,23 @@
+<resources>
+    <string name="heading">اپنے گھر کی ترکیبوں کی کتاب کھولیں</string>
+    <string name="usb">USB کے ذریعے لیپ ٹاپ سے جڑیں</string>
+    <string name="usb_help">پہلے کمپیوٹر پر Miraaz اور USB کنیکٹر چلائیں۔ ترکیب اور ریکارڈنگ پر کام اسی کمپیوٹر پر ہوگا۔</string>
+    <string name="https">نجی HTTPS سرور استعمال کریں</string>
+    <string name="server_help">اپنے قابل اعتماد Miraaz سرور کا پتہ درج کریں۔ آپ کی ترکیبیں اور آواز اسی سرور پر جائیں گی۔</string>
+    <string name="connect">جڑیں</string>
+    <string name="sample">نمونے کی ترکیبیں دیکھیں</string>
+    <string name="sample_help">یہ آف لائن بھی دستیاب ہیں۔ ریکارڈنگ، وائس نوٹ اور ترکیب محفوظ کرنے کے لیے کنکشن چاہیے۔</string>
+    <string name="checking">کنکشن کی جانچ ہو رہی ہے…</string>
+    <string name="invalid">صرف HTTPS پتہ درج کریں۔ راستہ، پاس ورڈ یا استفسار شامل نہ کریں۔</string>
+    <string name="unavailable">Miraaz سرور دستیاب نہیں۔ عوامی ڈیمو کا بیک اینڈ نہیں ہے۔ پتہ دیکھ کر دوبارہ کوشش کریں۔</string>
+    <string name="offline">USB کیبل دیکھیں۔ لیپ ٹاپ پر سرور شروع کرکے adb reverse tcp:8765 tcp:8765 چلائیں اور دوبارہ جڑیں۔</string>
+    <string name="close">کنکشن کی سکرین پر واپس جائیں؟</string>
+    <string name="unfinished">پہلے ریکارڈنگ مکمل کریں یا تبدیلیاں محفوظ کریں۔ یہ صفحہ بند ہو جائے گا۔</string>
+    <string name="leave">کنکشن ختم کریں</string>
+    <string name="no_picker">فائل منتخب کرنے کی سہولت دستیاب نہیں۔</string>
+    <string name="failed">PDF محفوظ نہیں ہوئی۔ کنکشن چیک کرکے دوبارہ کوشش کریں۔</string>
+    <string name="saved">ترکیب کی PDF محفوظ ہوگئی۔</string>
+    <string name="webview_error">ترکیب کا صفحہ بند ہو گیا۔ Android System WebView کو اپ ڈیٹ کر کے دوبارہ کوشش کریں۔ ادھوری ترکیبیں مسودوں میں دیکھیں۔</string>
+    <string name="browser">براؤزر میں کھولیں</string>
+    <string name="no_browser">براؤزر نہیں ملا۔ Android System WebView کو اپ ڈیٹ کر کے دوبارہ کوشش کریں۔</string>
+</resources>

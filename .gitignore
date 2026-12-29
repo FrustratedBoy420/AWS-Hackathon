@@ -33,3 +33,10 @@ baseline/weights/
 # Claude Code local files
 .claude/worktrees/
 .claude/settings.local.json
+
+# Android packages and local test signing material
+*.apk
+*.idsig
+*.jks
+*.keystore
+android/out/

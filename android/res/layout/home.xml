@@ -1,0 +1,33 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ScrollView android:id="@+id/setup" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:fillViewport="true">
+        <LinearLayout android:orientation="vertical" android:gravity="center_horizontal|center_vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingHorizontal="24dp" android:paddingVertical="24dp">
+            <ImageView android:src="@drawable/flower" android:importantForAccessibility="no"
+                android:layout_width="82dp" android:layout_height="82dp"/>
+            <TextView android:text="Miraaz" android:textSize="45sp" android:fontFamily="serif"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <TextView style="@style/Body" android:text="@string/heading" android:gravity="center"
+                android:layout_marginBottom="24dp" android:textColor="#98441f"/>
+            <Button style="@style/Action" android:id="@+id/usb" android:text="@string/usb"/>
+            <TextView style="@style/Body" android:text="@string/usb_help"/>
+            <Button style="@style/Quiet" android:id="@+id/toggle" android:text="@string/https"/>
+            <LinearLayout android:orientation="vertical" android:visibility="gone" android:id="@+id/remote"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView style="@style/Body" android:labelFor="@+id/address" android:text="@string/server_help"/>
+                <EditText android:id="@id/address" android:inputType="textUri" android:singleLine="true"
+                    android:autofillHints="" android:hint="https://…" android:imeOptions="actionGo"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp"/>
+                <Button style="@style/Action" android:id="@+id/connect" android:text="@string/connect"/>
+            </LinearLayout>
+            <TextView android:id="@+id/status" style="@style/Body" android:accessibilityLiveRegion="polite"
+                android:textColor="#8d351b" android:visibility="gone"/>
+            <View android:background="#cdb485" android:layout_width="match_parent"
+                android:layout_height="1dp" android:layout_marginVertical="18dp"/>
+            <Button style="@style/Quiet" android:id="@+id/sample" android:text="@string/sample"/>
+            <TextView style="@style/Body" android:text="@string/sample_help"/>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
