@@ -164,3 +164,7 @@ Linux CPU, four CPUs of quota, build `023a63a`. The app used Strands with llama.
 `python -m scripts.evaluate --agent-port 18789` ran against an already loaded service. The first case took 4,958 ms. For the remaining 22 the median was 5,039.5 ms, p95 was 9,420 ms and maximum was 13,492 ms. These are wall times per text case, including all turns. The automated test suite overlapped part of the run. The 23 cases are development checks. They do not measure microphone accuracy, speed on the demo laptop or unseen recordings.
 
 A 390 px Chromium sample replay showed the model selecting e1 from e1 and e2. The guard and reducer accepted the single correction and the interface kept the cue before milk after save and reopen. See [build status](BUILD-STATUS.md) for model provenance, audio checks and remaining work.
+
+### English negation · 29 Dec 2026
+
+Seven regression cases failed before the fix. Afterward, all 288 tests passed on Linux with Python 3.13.18. Ruff and mypy passed. The rules evaluation returned 21 correct results and two expected clarifications across 23 text cases. The halwa test used simulated recognition and agent proposals. No live microphone or model run was performed.

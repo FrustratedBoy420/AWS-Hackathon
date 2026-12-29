@@ -130,3 +130,6 @@ Design, development, QA and release checks cover saved recipe downloads, three s
 
 ### Codex household release
 Design, architecture, development, QA and release work covers written review, recipe discovery, measured ingredient lists and the one-command local installer. The [deployment guide](deploy/README.md) lists the final target-machine checks.
+
+### T16 follow-up · Shreyash and Mridul
+English negation fix in review. Regression tests cover compound commands, missing apostrophes and a conflicting agent proposal.

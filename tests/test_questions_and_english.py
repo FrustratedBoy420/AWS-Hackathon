@@ -78,6 +78,7 @@ STATEMENTS = [
     ("दो चम्मच घी डाला।", "ghee", "completed"),
     ("I added two spoons of ghee.", "ghee", "completed"),
     ("Now add the milk.", "doodh", "instruction"),
+    ("Don't add sugar. Now add the milk.", "doodh", "instruction"),
     ("I will add milk later.", "doodh", "planned"),
 ]
 
@@ -94,6 +95,12 @@ def test_statement_still_records(text: str, ingredient: str, phase: str) -> None
 ENGLISH_NO_CHANGE = [
     "Don't add sugar.",
     "I did not add any ghee.",
+    "I haven't added milk yet.",
+    "I won’t add sugar.",
+    "We shouldn’t add milk and stir the carrots.",
+    "I didnt add two spoons of ghee",
+    "Dont add sugar",
+    "You cannot add milk yet.",
     "If I had added four onions it would taste different.",
     "My mother asked if she should add ghee.",
     "My neighbour adds two spoons of ghee.",
@@ -106,6 +113,7 @@ def test_english_no_change(text: str) -> None:
     before = drv.state.model_copy(deep=True)
     drv.say(text, 60_000)
     assert drv.state.steps == before.steps, text
+    assert drv.revisions == []
 
 
 def _utt(uid: str, text: str, t: int = 0) -> Utterance:
@@ -142,3 +150,13 @@ def test_english_question_add_from_agent_is_not_written() -> None:
          "ingredient": "ghee", "phase": "completed"}, "Should I add more ghee")
     assert reason == "guard_disagreement"
     assert state.steps == [] and history == []
+
+
+def test_agent_cannot_record_a_negated_addition() -> None:
+    text = "I haven’t added milk yet."
+    reason, _, (state, history) = _run(
+        {"op": "add", "quote": text, "action": "daalna",
+         "ingredient": "doodh", "phase": "completed"}, text)
+    assert reason == "guard_disagreement"
+    assert state.steps == [] and history == []
+    assert state.pending_utterance_ids == ["u1"]
