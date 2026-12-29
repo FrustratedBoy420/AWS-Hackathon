@@ -44,7 +44,13 @@ def _is_question(text: str, norm: str, raw: list[str], toks: list[str]) -> bool:
             or (bool(set(raw) & _HI_QWORDS) and raw[-1] in _MODAL_END))
 
 
-_EN_NEGATED = re.compile(r"\b(?:don['’]t|didn['’]t|never|not|without|no|avoid|skip)\b", re.I)
+# Speech transcripts can omit apostrophes. Match whole contractions before splitting
+# commands so a negation still covers the second verb in "shouldn't add milk and stir".
+_EN_NEGATED = re.compile(
+    r"\b(?:never|not|without|no|avoid|skip|cannot|"
+    r"(?:don|doesn|didn|haven|hasn|hadn|isn|aren|wasn|weren|can|won|wouldn|"
+    r"shouldn|couldn|mustn|needn|mightn|shan|ain)['’]?t)\b", re.I
+)
 _CLAUSE = re.compile(
     r"(?:,\s*|\s+(?:and|then|and then)\s+)(?=(?:now |then )?(?:add|pour|stir|grate|chop|"
     r"cut|cook|boil|sauté|saute)\b)", re.I

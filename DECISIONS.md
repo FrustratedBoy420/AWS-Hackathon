@@ -58,3 +58,7 @@ Each decision has a status: **Agreed** (owner endorsed, keep it), **Proposed** (
 
 - Command tense and open readiness questions caused disagreements during real Strands inference. Added contextual guidance for those distinctions, ambiguous targets, reported questions and same-sentence repairs. The rules still evaluate the original words separately and the reducer still rejects conflicting changes.
 - Model output can put an English article and measure together or in separate fields. Require whole-word evidence and parse the complete measure. Use the same verb precedence for compound actions in both parsers. Startup failures identify the conflicting field and omit raw audio, text and model output.
+
+### English negation · 29 Dec 2026
+
+- “We shouldn’t add milk and stir the carrots” created two steps. The shared guard now recognizes negative contractions with or without apostrophes and “cannot” before splitting commands and when checking proposals. A new sentence can still give a separate instruction.
